@@ -90,10 +90,21 @@ jobs:
       env:
         Configuration: ${{ matrix.configuration }}
 
-    - name: Setup publish folder
+    - name: Setup and validate publish folder
       run: |
+        $dotnetFound = dotnet --list-runtimes | Where-Object { $_ -match 'Microsoft\.WindowsDesktop\.App 8\.' }
+        if (-not $dotnetFound) {
+          Write-Error 'Please install .NET 8 Desktop Runtime before running WC3MapDeprotector.'
+          exit 1
+        }
+
         ren WC3MapDeprotector\bin\Release\net8.0-windows v1.3.0.4
-        copy Launch_WC3MapDeprotector.bat WC3MapDeprotector\bin\Release
+
+        $applicationPath = Join-Path $PWD 'WC3MapDeprotector\bin\Release\v1.3.0.4\WC3MapDeprotector.exe'
+        $process = Start-Process -FilePath $applicationPath -WorkingDirectory (Split-Path $applicationPath) -PassThru
+        if (-not $process.WaitForExit(10000)) {
+          Stop-Process -Id $process.Id -Force
+        }
 
     - name: Upload build artifacts
       uses: actions/upload-artifact@v4

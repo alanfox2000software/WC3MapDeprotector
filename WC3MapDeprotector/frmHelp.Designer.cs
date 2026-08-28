@@ -54,7 +54,6 @@
             MinimumSize = new Size(700, 400);
             Name = "frmHelp";
             Text = "Help";
-            Load += frmDisclaimer_Load;
             ResumeLayout(false);
         }
 

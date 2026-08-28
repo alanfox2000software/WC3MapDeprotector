@@ -352,8 +352,8 @@ namespace WC3MapDeprotector
         }
 
         private void btnHelp_Click(object sender, EventArgs e)
-        { // Open online help doc 
-            Process.Start("explorer", "https://github.com/speige/WC3MapDeprotector/blob/main/help_doc.md");
+        { // Open online help documentation
+            Process.Start("explorer", "https://github.com/speige/WC3MapDeprotector#depanare");
         }
 
         private void btnYoutube_Click(object sender, EventArgs e)

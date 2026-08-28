@@ -94,13 +94,9 @@ Fluxul principal este implementat în `Deprotector.Deprotect()`.
 
 ## Rulare
 
-Distribuția poate fi pornită cu `Launch_WC3MapDeprotector.bat`. Scriptul:
+Distribuția conține folderul `v1.3.0.4`; pornește `WC3MapDeprotector.exe` direct din acest folder. Workflow-ul de release verifică existența .NET 8 Desktop Runtime și testează pornirea aplicației înainte de împachetare.
 
-1. verifică existența .NET 8 Desktop Runtime;
-2. schimbă directorul în `v1.3.0.4`;
-3. pornește `WC3MapDeprotector.exe`.
-
-Alternativ, executabilul poate fi pornit direct din directorul de release.
+Arhiva programului poate fi descărcată de pe [ultima versiune GitHub](https://github.com/speige/WC3MapDeprotector/releases/latest/download/WC3MapDeprotector.zip). Nu selectați **Source code**; descărcați `WC3MapDeprotector.zip`.
 
 La prima rulare, aplicația cere căile către:
 
@@ -394,6 +390,44 @@ Resursele externe de runtime sunt păstrate în `WC3MapDeprotector\RuntimeDepend
 
 ## Depanare
 
+Deprotejarea nu este perfectă. Testează întotdeauna harta rezultată manual în World Editor și apoi în joc. Cele mai frecvente probleme sunt erorile de compilare JASS, obiectele duplicate sau lipsă, valorile incorecte ale obiectelor pre-plasate și resursele cu nume nerecuperate.
+
+### Crash-uri în World Editor
+
+World Editor poate produce crash-uri mai ales în modul HD. Pentru editare, deschide `File > Preferences` și selectează `SD` la `Asset Mode`. Această setare afectează doar editorul; harta poate fi jucată în continuare în modul HD.
+
+### JASS și JassHelper
+
+Codul JASS deprotejat este disponibil ca text simplu din editorul de triggere. Înainte de modificări, activează JassHelper; acesta ajută la identificarea erorilor și la depanare. Pentru erori, copiază mesajul și codul generat de JassHelper într-un instrument de analiză a codului, apoi înlocuiește codul afectat în secțiunea `Custom Script Code`. Procesul poate necesita mai multe iterații.
+
+### Fișiere necunoscute
+
+Formatul MPQ folosește hash-uri în locul numelor de fișiere. Protectorii pot șterge numele, iar rezultatul apare ca `File########.blp`, `.mdx`, `.wav` sau `.mp3`. Un fișier „unknown” nu este neapărat lipsă sau corupt; poate fi deschis cu un editor de imagini sau un vizualizator de modele. Modelele necunoscute apar de obicei ca pătrate verzi, iar texturile ca unități complet albe; pătratele mov sunt blocatoare de pathing și pot fi ignorate.
+
+Pentru recuperare manuală:
+
+1. exportă `(listfile)` din harta deprotejat cu MPQEditor și importă-l în harta originală;
+2. extrage fișierele rămase `File########` și inspectează-le cu un vizualizator, cum este [Hive Model Checker](https://www.hiveworkshop.com/pages/model-checker);
+3. alege nume noi în `Module > Asset Manager` și actualizează referințele din Object Editor sau JASS;
+4. pentru modele MDX, actualizează și referințele către texturi;
+5. dacă numele original poate fi găsit, [Hive Asset Scanner](https://www.hiveworkshop.com/asset-scanner) poate identifica hărți cu date identice.
+
+Pentru mai multe nume recuperate, folosește listfile merging în MPQEditor: `Tools > W3X Name Scanner > Scan > Merge Listfiles`, indicând listfile-ul din `%APPDATA%\WC3MapDeprotector`. Repornește apoi deprotejarea. Listfile-ul inclus este cuprinzător, dar nu poate acoperi toate resursele hărților noi.
+
+### Unități duplicate
+
+World Editor generează obiectele pre-plasate din `war3mapUnits.doo` și funcția `CreateAllUnits` din `war3map.j`. Dacă protectorul a alterat scriptul, ambele surse pot rămâne active. Caută în triggere funcția `main_old` și apelurile către ea, apoi comentează manual crearea duplicată. Aceeași problemă poate apărea la item-uri, camere, sunete și regiuni.
+
+### Object Manager
+
+Protectorii pot goli Object Manager-ul și pot redenumi funcții precum `CreateUnitsForPlayer1`. Deprotectorul încearcă să le descifreze și să reconstruiască obiectele, dar unele unități sau atribute pot lipsi ori pot reveni la valori implicite. Compară codul JASS recuperat cu obiectele din editor și re-adaugă manual obiectele necesare.
+
+Pentru verificare, extrage `war3map.j` din harta deprotejat și compară-l cu triggerele salvate de World Editor folosind WinMerge. Zonele comentate parțial indică adesea o descifrare nereușită. Reține că atributele din Object Manager aparțin unei instanțe plasate, nu valorilor implicite din Object Editor.
+
+### Campanii `.w3n`
+
+Campaniile folosesc același format MPQ, dar conțin mai multe hărți `.w3x`. Aplicația procesează direct doar hărți `.w3x`; folosește [Xetanth87's Campaign Splitter](https://www.hiveworkshop.com/threads/xetanth87s-campaign-splitter-turn-custom-campaigns-into-separate-maps-now-with-archon-mode.340521) pentru a separa misiunile, apoi deprotejează fiecare fișier rezultat.
+
 După generarea hărții:
 
 1. deschide harta în World Editor;
@@ -448,6 +482,6 @@ Proiectul este distribuit sub [MIT License](LICENSE).
 ## Resurse
 
 - [Tutorial video](https://www.youtube.com/watch?v=MiIXexjbcQ0)
-- [Documentație de depanare](help_doc.md)
+- [Ultima versiune pentru descărcare](https://github.com/speige/WC3MapDeprotector/releases/latest/download/WC3MapDeprotector.zip)
 - [Issue tracker](https://github.com/speige/WC3MapDeprotector/issues)
 - [War3Net](https://github.com/Drake53/War3Net)

@@ -86,9 +86,6 @@
     <None Update="RuntimeDependencies\GameVersionCompatability.rtf">
       <CopyToOutputDirectory>Always</CopyToOutputDirectory>
     </None>
-    <None Update="Help.rtf">
-      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
-    </None>
     <None Update="RuntimeDependencies\listfile.zip">
       <CopyToOutputDirectory>Always</CopyToOutputDirectory>
     </None>
