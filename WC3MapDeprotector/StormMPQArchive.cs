@@ -42,6 +42,31 @@ public partial class StormMPQArchive : IDisposable
 
         Utils.SafeDeleteFile(extractedFilePath);
     }
+
+    protected bool TryCopyFile(string sourceFilePath, string destinationFilePath)
+    {
+        try
+        {
+            if (!File.Exists(sourceFilePath))
+            {
+                _logEvent($"Skipping copy because the source file no longer exists: {sourceFilePath}");
+                return false;
+            }
+
+            File.Copy(sourceFilePath, destinationFilePath, true);
+            return true;
+        }
+        catch (FileNotFoundException)
+        {
+            _logEvent($"Skipping copy because the source file disappeared during discovery: {sourceFilePath}");
+            return false;
+        }
+        catch (IOException ex)
+        {
+            _logEvent($"Skipping copy because the source file is unavailable: {sourceFilePath} ({ex.Message})");
+            return false;
+        }
+    }
     protected DeprotectionResult _deprotectionResult;
 
     //NOTE: Due to fake hash entries in some corrupted MPQs we can't use the MPQFullHash as a unique key, so we're created our own by calculating the MD5 hash of the extracted file instead
@@ -535,7 +560,10 @@ public partial class StormMPQArchive : IDisposable
                             }
                             else
                             {
-                                File.Copy(currentFileLocation, pseudoFileFullPath);
+                                if (!TryCopyFile(currentFileLocation, pseudoFileFullPath))
+                                {
+                                    return false;
+                                }
                             }
 
                             _md5ToLocalDiskFileName[md5Hash] = pseudoFileFullPath;
