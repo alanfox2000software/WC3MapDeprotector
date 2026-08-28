@@ -55,6 +55,12 @@ public static class UnitExcelExporter
                 continue;
             }
 
+            var damageRange = CalculateDamageRange(data);
+            if (string.IsNullOrWhiteSpace(damageRange))
+            {
+                continue;
+            }
+
             var abilityIds = GetAbilityIds(data);
             var abilityDescriptions = new List<string>();
             foreach (var abilityId in abilityIds)
@@ -72,7 +78,7 @@ public static class UnitExcelExporter
 
             WriteRow(units, row++, new[]
             {
-                GetDisplayValue(data, "unam"), FormatNumber(goldCost), CalculateDamageRange(data),
+                GetDisplayValue(data, "unam"), FormatNumber(goldCost), damageRange,
                 GetDisplayValue(data, "ua1r"), GetDisplayValue(data, "udef"), GetDisplayValue(data, "udty"),
                 GetDisplayValue(data, "ua1t"), string.Join(Environment.NewLine, abilityDescriptions)
             });
