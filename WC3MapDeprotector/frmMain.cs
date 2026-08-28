@@ -4,6 +4,7 @@ using System.Diagnostics;
 using System.Reflection;
 using System.Windows;
 using System.Windows.Threading;
+using System.Collections.Concurrent;
 
 namespace WC3MapDeprotector;
 
@@ -15,6 +16,8 @@ public partial class frmMain : Window
     private CancellationTokenSource _bruteForceCancellationToken;
     private readonly Stopwatch _rebuildStopwatch = new();
     private readonly DispatcherTimer _rebuildTimer;
+    private readonly DispatcherTimer _debugLogTimer;
+    private readonly ConcurrentQueue<string> _pendingDebugLogs = new();
 
     public frmMain()
     {
@@ -22,6 +25,9 @@ public partial class frmMain : Window
         InitializeComponent();
         _rebuildTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(250) };
         _rebuildTimer.Tick += (_, _) => tbElapsed.Text = $"Elapsed: {_rebuildStopwatch.Elapsed:hh\\:mm\\:ss}";
+        _debugLogTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(100) };
+        _debugLogTimer.Tick += (_, _) => FlushDebugLog();
+        _debugLogTimer.Start();
         WindowUITracker.Tracker.Track(this);
         this.Title = $"WC3MapDeprotector {Assembly.GetEntryAssembly().GetName().Version} by http://www.youtube.com/@ai-gamer";
 
@@ -143,6 +149,16 @@ public partial class frmMain : Window
             (message ?? "").Split(Environment.NewLine, StringSplitOptions.None)
                 .Select(line => $"[{timestamp}] {line}"));
         tbDebugLog.AppendText(timestampedMessage + Environment.NewLine);
+    }
+
+    private void QueueDebugLog(string message) => _pendingDebugLogs.Enqueue(message ?? "");
+
+    private void FlushDebugLog()
+    {
+        if (_pendingDebugLogs.IsEmpty) return;
+        var messages = new List<string>();
+        while (_pendingDebugLogs.TryDequeue(out var message)) messages.Add(message);
+        foreach (var message in messages) AppendDebugLog(message);
     }
 
     protected string PromptUserForFileInstallPath(string fileName, string defaultPath)
@@ -317,6 +333,7 @@ public partial class frmMain : Window
         }
 
         tbDebugLog.Clear();
+        while (_pendingDebugLogs.TryDequeue(out _)) { }
         tbWarningMessages.Clear();
         tcLog.SelectedIndex = 1;
 
@@ -331,10 +348,7 @@ public partial class frmMain : Window
             EnableControls();
             using (var deprotector = new Deprotector(tbInputFile.Text, tbOutputFile.Text, new DeprotectionSettings { ExportUnitExcel = cbExportUnitExcel.IsChecked == true, ExportOnlyMapUnits = cbExportOnlyMapUnits.IsChecked == true }, log =>
             {
-                Dispatcher.BeginInvoke(() =>
-                {
-                    AppendDebugLog(log);
-                });
+                QueueDebugLog(log);
 
                 if (_cancel)
                 {

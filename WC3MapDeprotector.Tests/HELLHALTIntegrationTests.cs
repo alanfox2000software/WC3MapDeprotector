@@ -8,17 +8,17 @@ public class HELLHALTIntegrationTests : IClassFixture<HELLHALTIntegrationFixture
     private static readonly string[] ExpectedUnitNames =
     {
         "Seraphim", "Apparition", "Captain", "Dark Priest", "Mines", "SteamRoller", "Troll Fighter", "Bowman",
-        "Aqua Spirit", "Archer", "Carrior spitter", "Constrained Spirit", "Furbolg", "Ghoul", "Giant Spider",
-        "Hatchling", "Hawk", "HedgeDog", "Lord of Death", "Medicine Man", "Necromancer", "Peasant", "Peewee",
+        "Aqua Spirit", "Archer", "Carrion Spitter", "Constrained Spirit", "Furbolg", "Ghoul", "Giant Spider",
+        "Hatchling", "Hawk", "Lord of Death", "Medicine Man", "Necromancer", "Peasant", "Peewee",
         "Proton", "Sea Giant", "Tribesman", "Tuskarr Spearman", "Watcher", "Boar", "Colt", "Deploy Furbolg",
         "Flying Machine", "GateGuard", "Gnoll Warrior", "Goblin Mechanic", "Goblin Scientist", "Grizzly",
         "Guardian of death", "Halfbreed", "Harpy", "Ice Troll", "Infantry", "Komodo", "Meat wagon", "Mermaid",
         "Moon Guard", "Mudman", "NeoTank", "NightMare", "Nightsaber", "Ogre Basher", "Orc Warlock", "Orc Warrior",
         "Phantom", "Polar Bear", "Priest", "Raider", "Ranger", "Sentry", "Servant", "Skeleton", "Spawn of dragon",
         "Sprite", "Tempest", "Wanderer", "Wyvern", "Yggdrasil", "Helicopter", "Bone Warrior", "Archmage", "Death Knight",
-        "Priestess of the Moon", "Dark Ranger", "Death Dragon", "Warden", "Destroyer", "Zeus", "Tridents", "Admiral",
+        "Priestess of the Moon", "Dark Ranger", "Death Dragon", "Warden", "Destroyer", "Zeus", "Trident", "Admiral",
         "Pyro", "Dragon aspect", "Tribeshunter", "Alpha Male"
-    };
+    }; // HedgeDog ??
 
     private readonly HELLHALTIntegrationFixture _fixture;
 

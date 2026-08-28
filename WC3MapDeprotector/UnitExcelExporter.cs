@@ -35,12 +35,12 @@ public static class UnitExcelExporter
     public static void Export(string fileName, ObjectEditor objectEditor, Map map, bool onlyMapUnits = false)
     {
         using var workbook = new XLWorkbook();
+        var unitDefinitions = (onlyMapUnits ? GetUnitDefinitionsForMap(objectEditor, map) : objectEditor.GetEffectiveUnitDefinitions()).ToList();
         var definitions = workbook.Worksheets.Add("UnitDefinitions");
         var definitionHeaders = RequestedFields.Select(x => x.Header).Concat(new[] { "Unit ID", "Parent", "Raw Properties" }).ToArray();
         WriteHeaders(definitions, definitionHeaders);
 
         var row = 2;
-        var unitDefinitions = onlyMapUnits ? GetUnitDefinitionsForMap(objectEditor, map) : objectEditor.GetEffectiveUnitDefinitions();
         foreach (var (id, data) in unitDefinitions)
         {
             var values = RequestedFields.Select(field => GetDisplayValue(data, field.Id)).ToList();
@@ -55,7 +55,7 @@ public static class UnitExcelExporter
         WriteHeaders(units, headers: new[] { "Unit Name", "Gold Cost", "Damage", "Range", "Armor", "Armor Type", "Damage Type", "Abilities" });
         row = 2;
         var exportedAbilities = new Dictionary<string, (string Id, string Name, string Tooltip, string Description, string Area)>(StringComparer.InvariantCultureIgnoreCase);
-        unitDefinitions = onlyMapUnits ? GetUnitDefinitionsForMap(objectEditor, map) : objectEditor.GetEffectiveUnitDefinitions();
+        var abilityCache = new Dictionary<string, (string Id, string Name, string Tooltip, string Description, string Area)>(StringComparer.InvariantCultureIgnoreCase);
         foreach (var (id, data) in unitDefinitions)
         {
             if (!TryGetNumber(data, "ugol", out var goldCost) || goldCost <= 0)
@@ -73,7 +73,11 @@ public static class UnitExcelExporter
             var abilityDescriptions = new List<string>();
             foreach (var abilityId in abilityIds)
             {
-                var ability = GetAbilityDescription(objectEditor, abilityId);
+                if (!abilityCache.TryGetValue(abilityId, out var ability))
+                {
+                    ability = GetAbilityDescription(objectEditor, abilityId);
+                    abilityCache[abilityId] = ability;
+                }
                 exportedAbilities[ability.Id] = ability;
                 if (!IgnoredAbilityIds.Contains(abilityId))
                 {
