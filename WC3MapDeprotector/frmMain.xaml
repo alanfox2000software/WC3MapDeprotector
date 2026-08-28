@@ -21,7 +21,7 @@
                     <Button x:Name="btnInputFileBrowse" Grid.Column="2" Content="..." Width="67" Click="btnInputFileBrowse_Click"/>
                     <TextBlock x:Name="label2" Grid.Row="1" Text="Output File" VerticalAlignment="Center" Margin="0,0,10,5"/>
                     <TextBox x:Name="tbOutputFile" Grid.Row="1" Grid.Column="1" Margin="0,0,5,5" TextChanged="tbOutputFile_TextChanged"/>
-                    <Button x:Name="btnOutputFileBrowse" Grid.Row="1" Grid.Column="2" Content="..." Width="67" Click="btnOutputFileBrowse_Click"/>
+                    <StackPanel Grid.Row="1" Grid.Column="2"><Button x:Name="btnOutputFileBrowse" Content="..." Width="67" Click="btnOutputFileBrowse_Click"/><Button x:Name="btnExploreOutputFolder" Content="Explore" Width="67" Click="btnExploreOutputFolder_Click"/></StackPanel>
                     <TextBlock x:Name="label5" Grid.Row="2" Text="Output Format" VerticalAlignment="Center" Margin="0,0,10,5"/>
                     <ComboBox x:Name="cbOutputFormat" Grid.Row="2" Grid.Column="1" Grid.ColumnSpan="2" Width="170" HorizontalAlignment="Right" SelectionChanged="cbOutputFormat_SelectedValueChanged">
                         <ComboBoxItem Content="Reforged"/>
@@ -33,6 +33,7 @@
                     <StackPanel Grid.Row="4" Grid.Column="2" VerticalAlignment="Top">
                         <Button x:Name="btnRebuildMap" Content="Rebuild Map" Width="168" Height="38" Click="btnRebuildMap_Click"/>
                         <CheckBox x:Name="cbExportUnitExcel" Content="Export units to Excel" Margin="5,12,5,0" IsChecked="True"/>
+                        <CheckBox x:Name="cbExportOnlyMapUnits" Content="Only map units" Margin="5,8,5,0" IsChecked="False" ToolTip="Exclude the default Warcraft III unit catalog from the simplified Excel sheet"/>
                     </StackPanel>
                     <TabControl x:Name="tcLog" Grid.Row="4" Grid.Column="0" Grid.ColumnSpan="2" Margin="0,12,10,0">
                         <TabItem x:Name="tpWarnings" Header="Warnings">

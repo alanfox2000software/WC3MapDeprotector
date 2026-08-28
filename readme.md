@@ -110,7 +110,11 @@ La prima rulare, aplicația cere căile către:
 <directorul hărții>\deprotected\<nume>_deprotected.w3x
 ```
 
+Butonul **Explore** de lângă output deschide în Windows Explorer folderul în care va fi creată harta.
+
 Dacă este bifată opțiunea **Export units to Excel**, aplicația creează lângă hartă și fișierul `<nume>_deprotected.xlsx`. Workbook-ul conține foile `UnitDefinitions` (date tehnice complete), `PlacedUnits` (unitățile plasate și valorile lor de instanță), `Simplified Units` (listă simplificată, doar unități cu cost gold pozitiv, damage în format min-max și range numeric) și `Abilities` (ID, nume, tooltip, descriere și area of effect pe niveluri). Unitățile cu gold cost zero sau fără gold cost sunt excluse din foaia simplificată, iar informațiile de splash apar în coloana `Abilities` doar când există valori reale. Abilitățile `A774` și `A008` sunt ignorate intenționat.
+
+Bifează **Only map units** pentru ca `Simplified Units` să excludă catalogul implicit Warcraft III și să păstreze doar unitățile cu definiții/override-uri provenite din hartă. Pentru unitățile plasate efectiv pe teren, consultă foaia `PlacedUnits`.
 
 Hărțile de campanie `.w3n` nu sunt procesate direct. Misiunile trebuie mai întâi extrase ca hărți `.w3x`.
 

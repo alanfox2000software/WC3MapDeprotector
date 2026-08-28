@@ -32,7 +32,7 @@ public static class UnitExcelExporter
         ("Abilities", "uabi"),
     };
 
-    public static void Export(string fileName, ObjectEditor objectEditor, Map map)
+    public static void Export(string fileName, ObjectEditor objectEditor, Map map, bool onlyMapUnits = false)
     {
         using var workbook = new XLWorkbook();
         var definitions = workbook.Worksheets.Add("UnitDefinitions");
@@ -40,7 +40,8 @@ public static class UnitExcelExporter
         WriteHeaders(definitions, definitionHeaders);
 
         var row = 2;
-        foreach (var (id, data) in objectEditor.GetEffectiveUnitDefinitions())
+        var unitDefinitions = onlyMapUnits ? objectEditor.GetMapUnitDefinitions() : objectEditor.GetEffectiveUnitDefinitions();
+        foreach (var (id, data) in unitDefinitions)
         {
             var values = RequestedFields.Select(field => GetDisplayValue(data, field.Id)).ToList();
             values[7] = CalculateAverageDamage(data);
@@ -54,7 +55,8 @@ public static class UnitExcelExporter
         WriteHeaders(units, headers: new[] { "Unit Name", "Gold Cost", "Damage", "Range", "Armor", "Armor Type", "Damage Type", "Abilities" });
         row = 2;
         var exportedAbilities = new Dictionary<string, (string Id, string Name, string Tooltip, string Description, string Area)>(StringComparer.InvariantCultureIgnoreCase);
-        foreach (var (id, data) in objectEditor.GetEffectiveUnitDefinitions())
+        unitDefinitions = onlyMapUnits ? objectEditor.GetMapUnitDefinitions() : objectEditor.GetEffectiveUnitDefinitions();
+        foreach (var (id, data) in unitDefinitions)
         {
             if (!TryGetNumber(data, "ugol", out var goldCost) || goldCost <= 0)
             {

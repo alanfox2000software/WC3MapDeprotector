@@ -145,6 +145,21 @@ public partial class ObjectEditor
         }
     }
 
+    public IEnumerable<(FourCC Id, GenericObjectData<FourCC> Data)> GetMapUnitDefinitions()
+    {
+        foreach (var unitId in _objectDataCollection_overrides
+            .Where(x => x.Value.ObjectDataType == ObjectDataType.Unit)
+            .Select(x => x.Key)
+            .OrderBy(x => x.ToString(), StringComparer.InvariantCultureIgnoreCase))
+        {
+            var data = GetObjectDataForID_ReadOnly(unitId);
+            if (data != null)
+            {
+                yield return (unitId, data);
+            }
+        }
+    }
+
     public ObjectDataType? GetObjectDataTypeForID(FourCC objectId, bool includeInheritedValues = true)
     {
         if (_objectDataCollection_overrides.TryGetValue(objectId, out var objectData) || _objectDataCollection_baseGame.TryGetValue(objectId, out objectData))

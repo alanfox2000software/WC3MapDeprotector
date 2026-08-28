@@ -124,6 +124,8 @@ public partial class frmMain : Window
         tbInputFile.IsEnabled = !_deprotectRunning;
         tbOutputFile.IsEnabled = !_deprotectRunning;
         cbExportUnitExcel.IsEnabled = !_deprotectRunning;
+        cbExportOnlyMapUnits.IsEnabled = !_deprotectRunning;
+        btnExploreOutputFolder.IsEnabled = !_deprotectRunning;
         tbWC3ExePath.IsEnabled = !_deprotectRunning;
         btnWC3ExePathBrowse.IsEnabled = !_deprotectRunning;
 
@@ -279,6 +281,18 @@ public partial class frmMain : Window
         }
     }
 
+    private void btnExploreOutputFolder_Click(object sender, RoutedEventArgs e)
+    {
+        var folder = Path.GetDirectoryName(tbOutputFile.Text);
+        if (string.IsNullOrWhiteSpace(folder) || !Directory.Exists(folder))
+        {
+            System.Windows.MessageBox.Show("The output folder does not exist yet.", "Output Folder");
+            return;
+        }
+
+        Process.Start(new ProcessStartInfo("explorer.exe", $"\"{folder}\"") { UseShellExecute = true });
+    }
+
     private void MainWindow_Closing(object sender, System.ComponentModel.CancelEventArgs e)
     {
         UserSettings.LastInputMapPath = tbInputFile.Text;
@@ -315,7 +329,7 @@ public partial class frmMain : Window
             pbRebuildProgress.Value = 0;
             tbProgress.Text = "0% — Starting";
             EnableControls();
-            using (var deprotector = new Deprotector(tbInputFile.Text, tbOutputFile.Text, new DeprotectionSettings { ExportUnitExcel = cbExportUnitExcel.IsChecked == true }, log =>
+            using (var deprotector = new Deprotector(tbInputFile.Text, tbOutputFile.Text, new DeprotectionSettings { ExportUnitExcel = cbExportUnitExcel.IsChecked == true, ExportOnlyMapUnits = cbExportOnlyMapUnits.IsChecked == true }, log =>
             {
                 Dispatcher.BeginInvoke(() =>
                 {
