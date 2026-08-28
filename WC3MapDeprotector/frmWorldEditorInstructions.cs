@@ -1,12 +1,11 @@
 ﻿using System.Windows;
 
-namespace WC3MapDeprotector
+namespace WC3MapDeprotector;
+
+public partial class frmWorldEditorInstructions : Window
 {
-    public partial class frmWorldEditorInstructions : Window
+    public frmWorldEditorInstructions()
     {
-        public frmWorldEditorInstructions()
-        {
-            InitializeComponent();
-        }
+        InitializeComponent();
     }
 }

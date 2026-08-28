@@ -1,8 +1,7 @@
-﻿namespace WC3MapDeprotector
+﻿namespace WC3MapDeprotector;
+
+public class DeprotectionSettings
 {
-    public class DeprotectionSettings
-    {
-        public bool BruteForceUnknowns { get; set; }
-        public CancellationTokenSource BruteForceCancellationToken { get; } = new CancellationTokenSource();
-    }
+    public bool BruteForceUnknowns { get; set; }
+    public CancellationTokenSource BruteForceCancellationToken { get; } = new CancellationTokenSource();
 }

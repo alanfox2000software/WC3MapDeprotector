@@ -1,45 +1,37 @@
 ﻿using System.Security.Cryptography;
-using System.Text;
-using System.IO;
 
-namespace WC3MapDeprotector
+namespace WC3MapDeprotector;
+
+public static class ExtensionMethods
 {
-    public static class ExtensionMethods
+    public static string CalculateMD5(this Stream stream)
     {
-        public static string CalculateMD5(this Stream stream)
+        using var md5 = MD5.Create();
+        return Convert.ToHexString(md5.ComputeHash(stream));
+    }
+
+    public static string CalculateMD5(this byte[] byteArray)
+    {
+        return Convert.ToHexString(MD5.HashData(byteArray));
+    }
+
+    public static string TrimStart(this string text, string trim)
+    {
+        if (text.StartsWith(trim))
         {
-            using (var md5 = MD5.Create())
-            {
-                return BitConverter.ToString(md5.ComputeHash(stream)).Replace("-", "");
-            }
+            return text[trim.Length..];
         }
 
-        public static string CalculateMD5(this byte[] byteArray)
+        return text;
+    }
+
+    public static string TrimEnd(this string text, string trim)
+    {
+        if (text.EndsWith(trim))
         {
-            using (var md5 = MD5.Create())
-            {
-                return BitConverter.ToString(md5.ComputeHash(byteArray)).Replace("-", "");
-            }
+            return text[..^trim.Length];
         }
 
-        public static string TrimStart(this string text, string trim)
-        {
-            if (text.StartsWith(trim))
-            {
-                return text.Substring(trim.Length);
-            }
-
-            return text;
-        }
-
-        public static string TrimEnd(this string text, string trim)
-        {
-            if (text.EndsWith(trim))
-            {
-                return text.Substring(0, text.Length - trim.Length);
-            }
-
-            return text;
-        }
+        return text;
     }
 }

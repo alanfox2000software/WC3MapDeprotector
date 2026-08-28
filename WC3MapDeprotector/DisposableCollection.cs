@@ -1,36 +1,35 @@
 ﻿using System.Collections.ObjectModel;
 
-namespace WC3MapDeprotector
+namespace WC3MapDeprotector;
+
+public class DisposableCollection<T> : IDisposable where T : IDisposable
 {
-    public class DisposableCollection<T> : IDisposable where T : IDisposable
+    public ReadOnlyCollection<T> Collection {  get; }
+    private bool _disposed = false;
+
+    public DisposableCollection(ReadOnlyCollection<T> collection)
     {
-        public ReadOnlyCollection<T> Collection {  get; }
-        private bool _disposed = false;
+        Collection = collection;
+    }
 
-        public DisposableCollection(ReadOnlyCollection<T> collection)
+    public void Dispose()
+    {
+        if (_disposed)
         {
-            Collection = collection;
+            return;
         }
 
-        public void Dispose()
+        foreach (var disposable in Collection)
         {
-            if (_disposed)
+            try
             {
-                return;
+                disposable.Dispose();
             }
-
-            foreach (var disposable in Collection)
+            catch (Exception ex)
             {
-                try
-                {
-                    disposable.Dispose();
-                }
-                catch (Exception ex)
-                {
-                }
             }
-
-            _disposed = true;
         }
+
+        _disposed = true;
     }
 }

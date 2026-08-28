@@ -1,67 +1,66 @@
 ﻿using System.Windows;
 
-namespace WC3MapDeprotector
+namespace WC3MapDeprotector;
+
+public partial class frmLiveGameScanner : Window
 {
-    public partial class frmLiveGameScanner : Window
+    public delegate void Delegate();
+    public event Delegate RestartGameRequested;
+
+    public string WC3ExePath
     {
-        public delegate void Delegate();
-        public event Delegate RestartGameRequested;
-
-        public string WC3ExePath
+        get
         {
-            get
+            return tbWC3ExePath.Text;
+        }
+        set
+        {
+            tbWC3ExePath.Text = value;
+        }
+    }
+
+    public frmLiveGameScanner()
+    {
+        InitializeComponent();
+    }
+
+    public void UpdateLabels(StormMPQArchive archive)
+    {
+        tbUnknownFileCount.Text = archive.UnknownFileCount.ToString();
+        tbDiscoveredFileCount.Text = archive.GetDiscoveredFileNames().Count.ToString();
+    }
+
+    public void RequestGameRestart()
+    {
+        if (RestartGameRequested != null)
+        {
+            try
             {
-                return tbWC3ExePath.Text;
+                RestartGameRequested();
             }
-            set
+            catch (Exception e)
             {
-                tbWC3ExePath.Text = value;
-            }
-        }
-
-        public frmLiveGameScanner()
-        {
-            InitializeComponent();
-        }
-
-        public void UpdateLabels(StormMPQArchive archive)
-        {
-            tbUnknownFileCount.Text = archive.UnknownFileCount.ToString();
-            tbDiscoveredFileCount.Text = archive.GetDiscoveredFileNames().Count.ToString();
-        }
-
-        public void RequestGameRestart()
-        {
-            if (RestartGameRequested != null)
-            {
-                try
-                {
-                    RestartGameRequested();
-                }
-                catch (Exception e)
-                {
-                    System.Windows.MessageBox.Show("Unable to start WC3 process: " + e.Message);
-                }
+                System.Windows.MessageBox.Show("Unable to start WC3 process: " + e.Message);
             }
         }
+    }
 
-        private void btnQuit_Click(object sender, RoutedEventArgs e)
-        {
-            Close();
-        }
+    private void btnQuit_Click(object sender, RoutedEventArgs e)
+    {
+        Close();
+    }
 
-        private void btnRestartGame_Click(object sender, RoutedEventArgs e)
-        {
-            RequestGameRestart();
-        }
+    private void btnRestartGame_Click(object sender, RoutedEventArgs e)
+    {
+        RequestGameRestart();
+    }
 
-        private void btnWC3ExePathBrowse_Click(object sender, RoutedEventArgs e)
+    private void btnWC3ExePathBrowse_Click(object sender, RoutedEventArgs e)
+    {
+        var fdOpen = new Microsoft.Win32.OpenFileDialog { FileName = WC3ExePath, Filter = "Executable files (*.exe)|*.exe" };
+        if (fdOpen.ShowDialog() == true && File.Exists(fdOpen.FileName))
         {
-            var fdOpen = new Microsoft.Win32.OpenFileDialog { FileName = WC3ExePath, Filter = "Executable files (*.exe)|*.exe" };
-            if (fdOpen.ShowDialog() == true && File.Exists(fdOpen.FileName))
-            {
-                WC3ExePath = fdOpen.FileName;
-            }
+            WC3ExePath = fdOpen.FileName;
         }
     }
 }
