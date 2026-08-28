@@ -90,6 +90,11 @@ jobs:
       env:
         Configuration: ${{ matrix.configuration }}
 
+    - name: Run unit tests
+      run: dotnet test WC3MapDeprotector.Tests\WC3MapDeprotector.Tests.csproj --no-restore --configuration $env:Configuration
+      env:
+        Configuration: ${{ matrix.configuration }}
+
     - name: Setup and validate publish folder
       run: |
         $dotnetFound = dotnet --list-runtimes | Where-Object { $_ -match 'Microsoft\.WindowsDesktop\.App 8\.' }

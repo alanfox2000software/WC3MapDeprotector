@@ -987,13 +987,16 @@ public partial class Deprotector(string inMapFile, string outMapFile, Deprotecti
         {
             autoUpgradeError = true;
         }
-        try
+        if (!Settings.SkipExternalEditorAutomation)
         {
-            RepairW3XNativeFilesInEditor();
-        }
-        catch
-        {
-            autoUpgradeError = true;
+            try
+            {
+                RepairW3XNativeFilesInEditor();
+            }
+            catch
+            {
+                autoUpgradeError = true;
+            }
         }
         if (autoUpgradeError)
         {

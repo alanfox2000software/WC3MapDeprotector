@@ -40,7 +40,7 @@ public static class UnitExcelExporter
         WriteHeaders(definitions, definitionHeaders);
 
         var row = 2;
-        var unitDefinitions = onlyMapUnits ? objectEditor.GetMapUnitDefinitions() : objectEditor.GetEffectiveUnitDefinitions();
+        var unitDefinitions = onlyMapUnits ? GetUnitDefinitionsForMap(objectEditor, map) : objectEditor.GetEffectiveUnitDefinitions();
         foreach (var (id, data) in unitDefinitions)
         {
             var values = RequestedFields.Select(field => GetDisplayValue(data, field.Id)).ToList();
@@ -55,7 +55,7 @@ public static class UnitExcelExporter
         WriteHeaders(units, headers: new[] { "Unit Name", "Gold Cost", "Damage", "Range", "Armor", "Armor Type", "Damage Type", "Abilities" });
         row = 2;
         var exportedAbilities = new Dictionary<string, (string Id, string Name, string Tooltip, string Description, string Area)>(StringComparer.InvariantCultureIgnoreCase);
-        unitDefinitions = onlyMapUnits ? objectEditor.GetMapUnitDefinitions() : objectEditor.GetEffectiveUnitDefinitions();
+        unitDefinitions = onlyMapUnits ? GetUnitDefinitionsForMap(objectEditor, map) : objectEditor.GetEffectiveUnitDefinitions();
         foreach (var (id, data) in unitDefinitions)
         {
             if (!TryGetNumber(data, "ugol", out var goldCost) || goldCost <= 0)
@@ -73,14 +73,12 @@ public static class UnitExcelExporter
             var abilityDescriptions = new List<string>();
             foreach (var abilityId in abilityIds)
             {
-                if (IgnoredAbilityIds.Contains(abilityId))
-                {
-                    continue;
-                }
-
                 var ability = GetAbilityDescription(objectEditor, abilityId);
                 exportedAbilities[ability.Id] = ability;
-                abilityDescriptions.Add(FormatAbilitySummary(ability));
+                if (!IgnoredAbilityIds.Contains(abilityId))
+                {
+                    abilityDescriptions.Add(FormatAbilitySummary(ability));
+                }
             }
 
             var attackSplash = FormatAttackSplash(data);
@@ -131,12 +129,28 @@ public static class UnitExcelExporter
 
     private static string GetDisplayValue(GenericObjectData<FourCC> data, string propertyId)
     {
-        if (data == null)
+        return UnitExcelFormatting.GetDisplayValue(data, propertyId);
+    }
+
+    private static IEnumerable<(FourCC Id, GenericObjectData<FourCC> Data)> GetUnitDefinitionsForMap(ObjectEditor objectEditor, Map map)
+    {
+        var mapUnitIds = new HashSet<string>(StringComparer.InvariantCultureIgnoreCase);
+        foreach (var unit in map?.Units?.Units ?? new List<UnitData>())
         {
-            return "";
+            var unitId = ReadProperty(unit, "TypeId");
+            if (!string.IsNullOrWhiteSpace(unitId))
+            {
+                mapUnitIds.Add(unitId);
+            }
         }
 
-        return string.Join(", ", Enumerable.Range(1, data.GetLevelCount((FourCC)propertyId)).Select(level => data.GetValue((FourCC)propertyId, level)?.ToString() ?? ""));
+        foreach (var (id, _) in objectEditor.GetMapUnitDefinitions())
+        {
+            mapUnitIds.Add(id.ToString());
+        }
+
+        return objectEditor.GetEffectiveUnitDefinitions()
+            .Where(x => mapUnitIds.Contains(x.Id.ToString()));
     }
 
     private static string CalculateAverageDamage(GenericObjectData<FourCC> data)
@@ -147,26 +161,19 @@ public static class UnitExcelExporter
 
     private static string CalculateDamageRange(GenericObjectData<FourCC> data)
     {
-        if (!TryGetNumber(data, "ua1d", out var dice) || !TryGetNumber(data, "ua1s", out var sides) || !TryGetNumber(data, "ua1b", out var bonus)) return "";
-        return $"{FormatNumber(bonus + dice)}-{FormatNumber(bonus + dice * sides)}";
+        return UnitExcelFormatting.CalculateDamageRange(data);
     }
 
     private static bool TryGetNumber(GenericObjectData<FourCC> data, string propertyId, out double value)
     {
-        return double.TryParse(GetDisplayValue(data, propertyId), NumberStyles.Float, CultureInfo.InvariantCulture, out value) ||
-            double.TryParse(GetDisplayValue(data, propertyId), NumberStyles.Float, CultureInfo.CurrentCulture, out value);
+        return UnitExcelFormatting.TryGetNumber(data, propertyId, out value);
     }
 
-    private static string FormatNumber(double value) => value.ToString("0.##", CultureInfo.InvariantCulture);
+    private static string FormatNumber(double value) => UnitExcelFormatting.FormatNumber(value);
 
     private static List<string> GetAbilityIds(GenericObjectData<FourCC> data)
     {
-        return new[] { GetDisplayValue(data, "uabi"), GetDisplayValue(data, "uhab") }
-            .SelectMany(x => x.Split(',', ';', StringSplitOptions.RemoveEmptyEntries))
-            .Select(x => x.Trim())
-            .Where(x => x.Length == 4 && x != "_")
-            .Distinct(StringComparer.InvariantCultureIgnoreCase)
-            .ToList();
+        return UnitExcelFormatting.GetAbilityIds(data);
     }
 
     private static (string Id, string Name, string Tooltip, string Description, string Area) GetAbilityDescription(ObjectEditor objectEditor, string abilityId)
@@ -175,7 +182,7 @@ public static class UnitExcelExporter
         var name = CleanText(GetDisplayValue(data, "anam"));
         var tooltip = NormalizeOptionalText(CleanText(GetDisplayValue(data, "atp1")));
         var description = NormalizeOptionalText(CleanText(GetDisplayValue(data, "aub1")));
-        var area = NormalizeOptionalText(GetDisplayValue(data, "aare"));
+        var area = UnitExcelFormatting.NormalizeOptionalText(GetDisplayValue(data, "aare"));
         return (abilityId, string.IsNullOrWhiteSpace(name) ? abilityId : name, tooltip, description, area);
     }
 
@@ -193,12 +200,7 @@ public static class UnitExcelExporter
         var small = GetDisplayValue(data, "ua1q");
         var radius = GetDisplayValue(data, "usr1");
         var targets = GetDisplayValue(data, "ua1p");
-        if (!HasNumericValue(full) && !HasNumericValue(medium) && !HasNumericValue(small) && !HasNumericValue(radius) && !HasTargetValue(targets))
-        {
-            return "";
-        }
-
-        return $"Full: {full}; Medium: {medium}; Small: {small}; Radius: {radius}; Targets: {targets}";
+        return UnitExcelFormatting.FormatAttackSplash(data);
     }
 
     private static bool HasNumericValue(string value)

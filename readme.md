@@ -114,16 +114,17 @@ Butonul **Explore** de lângă output deschide în Windows Explorer folderul în
 
 Dacă este bifată opțiunea **Export units to Excel**, aplicația creează lângă hartă și fișierul `<nume>_deprotected.xlsx`. Workbook-ul conține foile `UnitDefinitions` (date tehnice complete), `PlacedUnits` (unitățile plasate și valorile lor de instanță), `Simplified Units` (listă simplificată, doar unități cu cost gold pozitiv, damage în format min-max și range numeric) și `Abilities` (ID, nume, tooltip, descriere și area of effect pe niveluri). Unitățile cu gold cost zero sau fără gold cost sunt excluse din foaia simplificată, iar informațiile de splash apar în coloana `Abilities` doar când există valori reale. Abilitățile `A774` și `A008` sunt ignorate intenționat.
 
-Bifează **Only map units** pentru ca `Simplified Units` să excludă catalogul implicit Warcraft III și să păstreze doar unitățile cu definiții/override-uri provenite din hartă. Pentru unitățile plasate efectiv pe teren, consultă foaia `PlacedUnits`.
+Bifează **Only map units** pentru ca `Simplified Units` să excludă catalogul implicit Warcraft III și să păstreze unitățile plasate efectiv pe hartă, împreună cu unitățile custom/override ale hărții. Astfel sunt incluse și unități standard precum `Seraphim` dacă apar efectiv în `war3mapUnits.doo`. Pentru unitățile plasate efectiv și valorile lor de instanță, consultă foaia `PlacedUnits`.
 
 Hărțile de campanie `.w3n` nu sunt procesate direct. Misiunile trebuie mai întâi extrase ca hărți `.w3x`.
 
 ## Dezvoltare și build
 
-Soluția `WC3MapDeprotector.sln` conține în prezent un singur proiect:
+Soluția `WC3MapDeprotector.sln` conține proiectul aplicației și proiectul de teste:
 
 ```text
 WC3MapDeprotector\WC3MapDeprotector.csproj
+WC3MapDeprotector.Tests\WC3MapDeprotector.Tests.csproj
 ```
 
 Proprietăți importante ale proiectului:
@@ -145,7 +146,7 @@ Resursele necesare build-ului și rulării sunt copiate în output, printre care
 - `listfile.zip`;
 - șabloane Lua și fișiere RTF pentru interfață.
 
-Build-ul se poate face din Visual Studio sau cu .NET CLI folosind soluția existentă. Nu există în repository un proiect de teste automat vizibil; verificarea principală se face prin build și testarea manuală a hărții în World Editor.
+Build-ul și testele se pot rula din Visual Studio sau cu .NET CLI folosind soluția existentă. Proiectul `WC3MapDeprotector.Tests` conține teste unitare headless și un test de integrare pentru `TestData\HELLHALT--v5.0.80fix.w3x`. Testul de integrare setează `BulkDeprotect=true` și `SkipExternalEditorAutomation=true`, deci verifică deprotejarea fără să pornească Warcraft III sau World Editor, confirmă crearea Excel-ului și verifică detectarea unității `Seraphim`.
 
 ## Arhitectura proiectului
 
