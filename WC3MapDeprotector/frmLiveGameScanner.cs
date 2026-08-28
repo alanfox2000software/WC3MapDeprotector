@@ -16,12 +16,28 @@ public partial class frmLiveGameScanner : Window
         set
         {
             tbWC3ExePath.Text = value;
+            UpdateLaunchCommand();
+        }
+    }
+
+    public string MapFilePath
+    {
+        get => tbMapFilePath.Text;
+        set
+        {
+            tbMapFilePath.Text = value;
+            UpdateLaunchCommand();
         }
     }
 
     public frmLiveGameScanner()
     {
         InitializeComponent();
+    }
+
+    private void UpdateLaunchCommand()
+    {
+        tbLaunchCommand.Text = $"\"{WC3ExePath}\" -loadfile \"{MapFilePath}\"";
     }
 
     public void UpdateLabels(StormMPQArchive archive)
@@ -62,5 +78,10 @@ public partial class frmLiveGameScanner : Window
         {
             WC3ExePath = fdOpen.FileName;
         }
+    }
+
+    private void tbWC3ExePath_TextChanged(object sender, System.Windows.Controls.TextChangedEventArgs e)
+    {
+        UpdateLaunchCommand();
     }
 }

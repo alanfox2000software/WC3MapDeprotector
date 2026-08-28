@@ -256,7 +256,8 @@ public partial class Deprotector(string inMapFile, string outMapFile, Deprotecti
                 {
                     form = new frmLiveGameScanner
                     {
-                        WC3ExePath = UserSettings.WC3ExePath
+                        WC3ExePath = UserSettings.WC3ExePath,
+                        MapFilePath = tempMapLocation
                     };
                 });
                 scanner.FileAccessed += fileName =>
