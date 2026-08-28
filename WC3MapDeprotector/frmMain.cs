@@ -12,11 +12,15 @@ public partial class frmMain : Window
     protected bool _deprotectRunning = false;
     protected volatile bool _cancel = false;
     private CancellationTokenSource _bruteForceCancellationToken;
+    private readonly Stopwatch _rebuildStopwatch = new();
+    private readonly DispatcherTimer _rebuildTimer;
 
     public frmMain()
     {
         //todo: add gear icon for advanced settings?
         InitializeComponent();
+        _rebuildTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(250) };
+        _rebuildTimer.Tick += (_, _) => tbElapsed.Text = $"Elapsed: {_rebuildStopwatch.Elapsed:hh\\:mm\\:ss}";
         WindowUITracker.Tracker.Track(this);
         this.Title = $"WC3MapDeprotector {Assembly.GetEntryAssembly().GetName().Version} by http://www.youtube.com/@ai-gamer";
 
@@ -119,6 +123,8 @@ public partial class frmMain : Window
         tbInputFile.IsEnabled = !_deprotectRunning;
         tbOutputFile.IsEnabled = !_deprotectRunning;
         cbExportUnitExcel.IsEnabled = !_deprotectRunning;
+        tbWC3ExePath.IsEnabled = !_deprotectRunning;
+        btnWC3ExePathBrowse.IsEnabled = !_deprotectRunning;
 
         if (_deprotectRunning)
         {
@@ -156,6 +162,7 @@ public partial class frmMain : Window
         UserSettings.WC3ExePath = PromptUserForFileInstallPath("Warcraft III.exe", UserSettings.WC3ExePath);
         UserSettings.WorldEditExePath = PromptUserForFileInstallPath("World Editor.exe", UserSettings.WorldEditExePath);
         tbInputFile.Text = UserSettings.LastInputMapPath;
+        tbWC3ExePath.Text = UserSettings.WC3ExePath;
         cbOutputFormat.SelectedIndex = 0;
 
         if (DebugSettings.BulkDeprotect)
@@ -183,6 +190,29 @@ public partial class frmMain : Window
     protected void tbOutputFile_TextChanged(object sender, System.Windows.Controls.TextChangedEventArgs e)
     {
         EnableControls();
+    }
+
+    private void tbWC3ExePath_TextChanged(object sender, System.Windows.Controls.TextChangedEventArgs e)
+    {
+        if (File.Exists(tbWC3ExePath.Text))
+        {
+            UserSettings.WC3ExePath = tbWC3ExePath.Text;
+        }
+    }
+
+    private void btnWC3ExePathBrowse_Click(object sender, RoutedEventArgs e)
+    {
+        var dialog = new Microsoft.Win32.OpenFileDialog
+        {
+            FileName = UserSettings.WC3ExePath,
+            Filter = "Warcraft III game client|Warcraft III.exe|Executable files (*.exe)|*.exe"
+        };
+
+        if (dialog.ShowDialog() == true && File.Exists(dialog.FileName))
+        {
+            tbWC3ExePath.Text = dialog.FileName;
+            UserSettings.WC3ExePath = dialog.FileName;
+        }
     }
 
     protected void btnInputFileBrowse_Click(object sender, RoutedEventArgs e)
@@ -243,6 +273,10 @@ public partial class frmMain : Window
         {
             _cancel = false;
             _deprotectRunning = true;
+            _rebuildStopwatch.Restart();
+            _rebuildTimer.Start();
+            pbRebuildProgress.Value = 0;
+            tbProgress.Text = "0% — Starting";
             EnableControls();
             using (var deprotector = new Deprotector(tbInputFile.Text, tbOutputFile.Text, new DeprotectionSettings { ExportUnitExcel = cbExportUnitExcel.IsChecked == true }, log =>
             {
@@ -322,6 +356,7 @@ public partial class frmMain : Window
         }
         finally
         {
+            _rebuildTimer.Stop();
             _deprotectRunning = false;
             EnableControls();
         }

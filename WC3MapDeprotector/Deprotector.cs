@@ -227,6 +227,19 @@ public partial class Deprotector(string inMapFile, string outMapFile, Deprotecti
         return Utils.ExecuteCommand(executablePath, $"-loadfile \"{mapFileName}\"", ProcessWindowStyle.Maximized);
     }
 
+    protected static void StopProcessIfRunning(Process process)
+    {
+        if (process == null) return;
+        try
+        {
+            if (!process.HasExited) process.Kill();
+        }
+        catch (InvalidOperationException)
+        {
+            // The process exited between the HasExited check and Kill.
+        }
+    }
+
     protected void LiveGameScanForUnknownFiles(StormMPQArchive archive)
     {
         var alreadyDiscoveredFileNames = new HashSet<string>(archive.GetDiscoveredFileNames(), StringComparer.InvariantCultureIgnoreCase);
@@ -295,7 +308,7 @@ public partial class Deprotector(string inMapFile, string outMapFile, Deprotecti
                         if (!archive.ShouldKeepScanningForUnknowns)
                         {
                             dispatcher.BeginInvoke(() => form.Close());
-                            process?.Kill();
+                            StopProcessIfRunning(process);
                             return;
                         }
                     }
@@ -311,13 +324,31 @@ public partial class Deprotector(string inMapFile, string outMapFile, Deprotecti
 
                     if (process != null)
                     {
-                        process.Kill();
+                        StopProcessIfRunning(process);
                     }
 
                     UserSettings.WC3ExePath = executablePath;
                     scanner.MonitorFolderPath = UserSettings.WC3LocalFilesPath;
                     process = LaunchWC3(tempMapLocation, executablePath);
                     scanner.ProcessId = process.Id;
+                    process.EnableRaisingEvents = true;
+                    var monitoredProcess = process;
+                    monitoredProcess.Exited += (_, _) =>
+                    {
+                        if (!ReferenceEquals(process, monitoredProcess))
+                        {
+                            return;
+                        }
+
+                        _logEvent("Warcraft III client exited. Closing Live Game Scanner.");
+                        dispatcher.BeginInvoke(() =>
+                        {
+                            if (form.IsVisible)
+                            {
+                                form.Close();
+                            }
+                        });
+                    };
                 };
 
                 form.RestartGameRequested += () => { restartProcess(); };
@@ -343,7 +374,21 @@ public partial class Deprotector(string inMapFile, string outMapFile, Deprotecti
         {
             if (process != null)
             {
-                process.Kill();
+                try
+                {
+                    if (!process.HasExited)
+                    {
+                        process.Kill();
+                    }
+                }
+                catch (InvalidOperationException)
+                {
+                    // The client already exited.
+                }
+                finally
+                {
+                    process.Dispose();
+                }
             }
 
             Registry.SetValue(REGISTRY_KEY, REGISTRY_VALUE, oldEnableLocalFiles);
