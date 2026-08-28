@@ -147,6 +147,7 @@ Resursele necesare build-ului și rulării sunt copiate în output, printre care
 - șabloane Lua și fișiere RTF pentru interfață.
 
 Build-ul și testele se pot rula din Visual Studio sau cu .NET CLI folosind soluția existentă. Proiectul `WC3MapDeprotector.Tests` conține teste unitare headless și un test de integrare pentru `TestData\HELLHALT--v5.0.80fix.w3x`. Testul de integrare setează `BulkDeprotect=true` și `SkipExternalEditorAutomation=true`, deci verifică deprotejarea fără să pornească Warcraft III sau World Editor, confirmă crearea Excel-ului și verifică detectarea unității `Seraphim`.
+Testul de integrare verifică și abilitățile `Soul Transfer` și `Sell` în foaia `Abilities`; pentru `Soul Transfer` verifică descrierea `Transfer Soul to Seraphim`, iar pentru `Sell` validează textul real recuperat de hartă, inclusiv valoarea `50%`.
 
 ## Arhitectura proiectului
 

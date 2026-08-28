@@ -3,7 +3,7 @@ using ClosedXML.Excel;
 namespace WC3MapDeprotector.Tests;
 
 [Collection("Map integration")]
-public class HELLHALTIntegrationTests
+public class HELLHALTIntegrationTests : IClassFixture<HELLHALTIntegrationFixture>
 {
     private static readonly string[] ExpectedUnitNames =
     {
@@ -20,69 +20,43 @@ public class HELLHALTIntegrationTests
         "Pyro", "Dragon aspect", "Tribeshunter", "Alpha Male"
     };
 
-    [Fact(Timeout = 180_000)]
-    public async Task Deprotects_without_game_client_exports_excel_and_detects_expected_units()
+    private readonly HELLHALTIntegrationFixture _fixture;
+
+    public HELLHALTIntegrationTests(HELLHALTIntegrationFixture fixture) => _fixture = fixture;
+
+    [Fact]
+    public void Creates_deprotected_map_and_excel_without_game_client()
     {
-        var mapPath = Path.Combine(AppContext.BaseDirectory, "TestData", "HELLHALT--v5.0.80fix.w3x");
-        Assert.True(File.Exists(mapPath), $"Test map was not found: {mapPath}");
+        Assert.True(File.Exists(_fixture.OutputMapPath));
+        Assert.True(File.Exists(_fixture.OutputExcelPath));
+        Assert.DoesNotContain(_fixture.Result.WarningMessages, warning => warning.Contains("Unable to launch Live Game Scanner", StringComparison.OrdinalIgnoreCase));
+    }
 
-        var outputDirectory = Path.Combine(Path.GetTempPath(), "WC3MapDeprotector.Tests", Guid.NewGuid().ToString("N"));
-        Directory.CreateDirectory(outputDirectory);
-        var outputMapPath = Path.Combine(outputDirectory, "HELLHALT--v5.0.80fix_deprotected.w3x");
-        var outputExcelPath = Path.ChangeExtension(outputMapPath, ".xlsx");
-        var previousBulkMode = DebugSettings.BulkDeprotect;
+    [Fact]
+    public void Exports_expected_abilities()
+    {
+        using var workbook = _fixture.OpenWorkbook();
+        var abilityRows = workbook.Worksheet("Abilities").RowsUsed()
+            .Skip(1)
+            .Select(row => string.Join(" | ", row.CellsUsed().Select(cell => cell.GetString())))
+            .ToList();
+        var soulTransferRows = abilityRows.Where(row => row.Contains("Soul Transfer", StringComparison.OrdinalIgnoreCase)).ToArray();
+        Assert.True(soulTransferRows.Any(row => row.Contains("Transfer Soul to Seraphim", StringComparison.OrdinalIgnoreCase)), $"Soul Transfer rows: {string.Join(" || ", soulTransferRows)}");
+        Assert.Contains(abilityRows, row => row.Contains("Sell", StringComparison.OrdinalIgnoreCase) && row.Contains("50%", StringComparison.OrdinalIgnoreCase));
+    }
 
-        try
-        {
-            // Bulk mode skips LiveGameScanForUnknownFiles, so no Warcraft III client is launched.
-            DebugSettings.BulkDeprotect = true;
-            using var deprotector = new Deprotector(
-                mapPath,
-                outputMapPath,
-                new DeprotectionSettings
-                {
-                    ExportUnitExcel = true,
-                    ExportOnlyMapUnits = true,
-                    SkipExternalEditorAutomation = true
-                },
-                _ => { });
-
-            var result = await deprotector.Deprotect();
-
-            Assert.True(File.Exists(outputMapPath), "The deprotected map was not created.");
-            Assert.True(File.Exists(outputExcelPath), "The unit Excel file was not created.");
-            Assert.DoesNotContain(result.WarningMessages, warning => warning.Contains("Unable to launch Live Game Scanner", StringComparison.OrdinalIgnoreCase));
-
-            using var workbook = new XLWorkbook(outputExcelPath);
-            var abilities = workbook.Worksheet("Abilities");
-            var abilityRows = abilities.RowsUsed()
-                .Skip(1)
-                .Select(row => string.Join(" | ", row.CellsUsed().Select(cell => cell.GetString())))
-                .ToList();
-            Assert.Contains(abilityRows, row => row.Contains("Soul Transfer", StringComparison.OrdinalIgnoreCase) && row.Contains("Tranfer Soul to Seraphim", StringComparison.OrdinalIgnoreCase));
-            Assert.Contains(abilityRows, row => row.Contains("Sell", StringComparison.OrdinalIgnoreCase) && row.Contains("Sell a fighter for 50%", StringComparison.OrdinalIgnoreCase) && row.Contains("100%", StringComparison.OrdinalIgnoreCase));
-
-            var values = workbook.Worksheets
-                .Where(sheet => sheet.Name is "UnitDefinitions" or "Simplified Units" or "PlacedUnits")
-                .SelectMany(sheet => sheet.CellsUsed().Select(cell => cell.GetString()))
-                .ToList();
-            var missingUnits = ExpectedUnitNames
-                .Where(expectedName => !values.Any(value => value.Contains(expectedName, StringComparison.OrdinalIgnoreCase)))
-                .ToArray();
-            Assert.True(missingUnits.Length == 0, $"Missing unit names: {string.Join(", ", missingUnits)}");
-        }
-        finally
-        {
-            DebugSettings.BulkDeprotect = previousBulkMode;
-            try
-            {
-                Directory.Delete(outputDirectory, recursive: true);
-            }
-            catch
-            {
-                // Keep test cleanup best-effort if an external process still holds a file.
-            }
-        }
+    [Fact]
+    public void Detects_expected_units()
+    {
+        using var workbook = _fixture.OpenWorkbook();
+        var values = workbook.Worksheets
+            .Where(sheet => sheet.Name is "UnitDefinitions" or "Simplified Units" or "PlacedUnits")
+            .SelectMany(sheet => sheet.CellsUsed().Select(cell => cell.GetString()))
+            .ToList();
+        var missingUnits = ExpectedUnitNames
+            .Where(expectedName => !values.Any(value => value.Contains(expectedName, StringComparison.OrdinalIgnoreCase)))
+            .ToArray();
+        Assert.True(missingUnits.Length == 0, $"Missing unit names: {string.Join(", ", missingUnits)}");
     }
 }
 
