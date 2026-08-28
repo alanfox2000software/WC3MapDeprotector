@@ -122,7 +122,7 @@ public partial class frmMain : Window
 
         if (_deprotectRunning)
         {
-            btnDonate.Focus();
+            btnHelp.Focus();
         }
     }
 
@@ -304,11 +304,6 @@ public partial class frmMain : Window
             _deprotectRunning = false;
             EnableControls();
         }
-    }
-
-    protected void btnDonate_Click(object sender, RoutedEventArgs e)
-    {
-        Process.Start("explorer", "https://github.com/sponsors/speige");
     }
 
     protected void btnBugReport_Click(object sender, RoutedEventArgs e)
