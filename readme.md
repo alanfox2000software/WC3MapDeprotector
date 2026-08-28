@@ -373,7 +373,7 @@ Listfile-ul global este stocat în:
 
 Resursele externe de runtime sunt păstrate în `WC3MapDeprotector\RuntimeDependencies\` și sunt copiate în `RuntimeDependencies\` lângă executabil la build. Programul caută acolo arhivele `BlankMapFiles_2.0.0.22389.zip`, `GameDataFiles_2.0.0.22389.zip`, `listfile.zip`, DLL-urile native/managed și documentele RTF.
 
-`fdf.g` nu este o resursă runtime folosită de aplicația actuală. Este o gramatică păstrată pentru dezvoltare și cercetare, menționată doar în comentarii ca posibil punct de pornire pentru un parser FDF viitor.
+`fdf.g` nu este o resursă runtime folosită de aplicația actuală. Este o gramatică păstrată pentru dezvoltare și cercetare, menționată doar în comentarii ca posibil punct de pornire pentru un parser FDF viitor. Fișierul este păstrat în `RuntimeDependencies\fdf.g` pentru a rămâne împreună cu celelalte resurse auxiliare.
 
 În mod normal, fișierele temporare sunt șterse la începutul unei procesări noi. În caz de avertismente sau erori, calea către folderul de lucru poate fi afișată în log.
 

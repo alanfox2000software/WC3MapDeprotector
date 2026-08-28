@@ -271,7 +271,7 @@ namespace WC3MapDeprotector
                     return ".mdl";
                 }
 
-                //todo: [LowPriority] add real FDF parser? (none online, would need to build my own based on included fdf.g grammar file)
+                //todo: [LowPriority] add real FDF parser? (none online, would need to build my own based on RuntimeDependencies\fdf.g grammar file)
                 if (lines.Count(x => x.Contains("frame", StringComparison.InvariantCultureIgnoreCase) || x.Contains("WithChildren", StringComparison.InvariantCultureIgnoreCase) || x.Contains("IncludeFile", StringComparison.InvariantCultureIgnoreCase) || x.Contains("Template", StringComparison.InvariantCultureIgnoreCase) || x.Contains("Control", StringComparison.InvariantCultureIgnoreCase) || x.Contains("INHERITS", StringComparison.InvariantCultureIgnoreCase)) >= Math.Max(lines.Count / 10, 1))
                 {
                     return ".fdf";

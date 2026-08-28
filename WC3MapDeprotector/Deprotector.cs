@@ -2678,7 +2678,7 @@ namespace WC3MapDeprotector
                 catch { }
             }
 
-            //todo: [LowPriority] add real FDF parser? (none online, would need to build my own based on included fdf.g grammar file)
+            //todo: [LowPriority] add real FDF parser? (none online, would need to build my own based on RuntimeDependencies\fdf.g grammar file)
 
             if (fileExtension.Equals(".lua", StringComparison.InvariantCultureIgnoreCase))
             {

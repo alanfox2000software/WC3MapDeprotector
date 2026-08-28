@@ -80,6 +80,9 @@
     <None Update="RuntimeDependencies\GameDataFiles_2.0.0.22389.zip">
       <CopyToOutputDirectory>Always</CopyToOutputDirectory>
     </None>
+    <None Update="RuntimeDependencies\fdf.g">
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    </None>
     <None Update="RuntimeDependencies\GameVersionCompatability.rtf">
       <CopyToOutputDirectory>Always</CopyToOutputDirectory>
     </None>
