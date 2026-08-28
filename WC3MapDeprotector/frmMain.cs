@@ -167,6 +167,11 @@ public partial class frmMain : Window
         tbOutputFile.Text = UserSettings.LastOutputMapPath;
         tbWC3ExePath.Text = UserSettings.WC3ExePath;
         _restoringPaths = false;
+        if (string.IsNullOrWhiteSpace(tbOutputFile.Text) && File.Exists(tbInputFile.Text))
+        {
+            tbOutputFile.Text = GetDefaultOutputPath(tbInputFile.Text);
+            UserSettings.LastOutputMapPath = tbOutputFile.Text;
+        }
         EnableControls();
         cbOutputFormat.SelectedIndex = 0;
 
@@ -186,13 +191,22 @@ public partial class frmMain : Window
         {
             if (!_restoringPaths)
             {
-                tbOutputFile.Text = File.Exists(tbInputFile.Text) ? Path.Combine(Path.GetDirectoryName(tbInputFile.Text), "deprotected", Path.GetFileNameWithoutExtension(tbInputFile.Text) + "_deprotected" + Path.GetExtension(tbInputFile.Text)) : "";
+                tbOutputFile.Text = File.Exists(tbInputFile.Text) ? GetDefaultOutputPath(tbInputFile.Text) : "";
+                if (File.Exists(tbInputFile.Text))
+                {
+                    UserSettings.LastOutputMapPath = tbOutputFile.Text;
+                }
             }
         }
         catch
         {
             tbOutputFile.Text = "";
         }
+    }
+
+    private static string GetDefaultOutputPath(string inputPath)
+    {
+        return Path.Combine(Path.GetDirectoryName(inputPath), "deprotected", Path.GetFileNameWithoutExtension(inputPath) + "_deprotected" + Path.GetExtension(inputPath));
     }
 
     protected void tbOutputFile_TextChanged(object sender, System.Windows.Controls.TextChangedEventArgs e)
