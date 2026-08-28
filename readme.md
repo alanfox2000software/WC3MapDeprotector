@@ -136,7 +136,8 @@ Resursele necesare build-ului și rulării sunt copiate în output, printre care
 
 - DLL-urile locale de runtime (`FastMDX.dll`, `MdxLib.dll`, `StormLib_x64.dll` și `StormLib_x86.dll`);
 - arhivele runtime din `RuntimeDependencies\`;
-- `Blizzard.j` și `common.j`;
+- fișierele JASS auxiliare `Blizzard.j` și `common.j`;
+- documentele runtime `Disclaimer.rtf` și `GameVersionCompatability.rtf`;
 - arhivele cu date de bază Warcraft III;
 - `listfile.zip`;
 - șabloane Lua și fișiere RTF pentru interfață.
@@ -370,7 +371,9 @@ Listfile-ul global este stocat în:
 %APPDATA%\WC3MapDeprotector\listfile.txt
 ```
 
-Arhivele runtime originale sunt păstrate în `WC3MapDeprotector\RuntimeDependencies\` și sunt copiate în `RuntimeDependencies\` lângă executabil la build. Programul caută acolo `BlankMapFiles_2.0.0.22389.zip`, `GameDataFiles_2.0.0.22389.zip` și `listfile.zip`.
+Resursele externe de runtime sunt păstrate în `WC3MapDeprotector\RuntimeDependencies\` și sunt copiate în `RuntimeDependencies\` lângă executabil la build. Programul caută acolo arhivele `BlankMapFiles_2.0.0.22389.zip`, `GameDataFiles_2.0.0.22389.zip`, `listfile.zip`, DLL-urile native/managed și documentele RTF.
+
+`fdf.g` nu este o resursă runtime folosită de aplicația actuală. Este o gramatică păstrată pentru dezvoltare și cercetare, menționată doar în comentarii ca posibil punct de pornire pentru un parser FDF viitor.
 
 În mod normal, fișierele temporare sunt șterse la începutul unei procesări noi. În caz de avertismente sau erori, calea către folderul de lucru poate fi afișată în log.
 

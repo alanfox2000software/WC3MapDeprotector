@@ -12,7 +12,7 @@ namespace WC3MapDeprotector
 
         protected void frmDisclaimer_Load(object sender, EventArgs e)
         {
-            rtbExplanation.LoadFile(Path.Combine(Directory.GetCurrentDirectory(), "GameVersionCompatability.rtf"));
+            rtbExplanation.LoadFile(Path.Combine(Utils.ExeFolderPath, "RuntimeDependencies", "GameVersionCompatability.rtf"));
         }
 
         private void rtbExplanation_LinkClicked(object sender, LinkClickedEventArgs e)

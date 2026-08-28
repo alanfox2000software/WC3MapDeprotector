@@ -68,19 +68,19 @@
     <None Update="RuntimeDependencies\BlankMapFiles_2.0.0.22389.zip">
       <CopyToOutputDirectory>Always</CopyToOutputDirectory>
     </None>
-    <None Update="Blizzard.j">
+    <None Update="RuntimeDependencies\Blizzard.j">
       <CopyToOutputDirectory>Always</CopyToOutputDirectory>
     </None>
-    <None Update="common.j">
+    <None Update="RuntimeDependencies\common.j">
       <CopyToOutputDirectory>Always</CopyToOutputDirectory>
     </None>
-    <None Update="Disclaimer.rtf">
+    <None Update="RuntimeDependencies\Disclaimer.rtf">
       <CopyToOutputDirectory>Always</CopyToOutputDirectory>
     </None>
     <None Update="RuntimeDependencies\GameDataFiles_2.0.0.22389.zip">
       <CopyToOutputDirectory>Always</CopyToOutputDirectory>
     </None>
-    <None Update="GameVersionCompatability.rtf">
+    <None Update="RuntimeDependencies\GameVersionCompatability.rtf">
       <CopyToOutputDirectory>Always</CopyToOutputDirectory>
     </None>
     <None Update="Help.rtf">

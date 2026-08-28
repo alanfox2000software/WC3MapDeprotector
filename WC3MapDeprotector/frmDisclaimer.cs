@@ -12,7 +12,7 @@ namespace WC3MapDeprotector
 
         protected void frmDisclaimer_Load(object sender, EventArgs e)
         {
-            rtbDisclaimer.LoadFile(Path.Combine(Directory.GetCurrentDirectory(), "Disclaimer.rtf"));
+            rtbDisclaimer.LoadFile(Path.Combine(Utils.ExeFolderPath, "RuntimeDependencies", "Disclaimer.rtf"));
         }
 
         protected void btnEasterEgg_Click(object sender, EventArgs e)
