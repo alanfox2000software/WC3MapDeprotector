@@ -44,8 +44,8 @@ public static class UnitExcelExporter
             WriteRow(definitions, row++, values);
         }
 
-        var units = workbook.Worksheets.Add("Units");
-        WriteHeaders(units, new[] { "Unit ID", "Unit Name", "Gold Cost", "Damage", "Armor", "Armor Type", "Damage Type", "Attack Splash", "Abilities" });
+        var units = workbook.Worksheets.Add("Simplified Units");
+        WriteHeaders(units, new[] { "Unit Name", "Gold Cost", "Damage", "Range", "Armor", "Armor Type", "Damage Type", "Abilities" });
         row = 2;
         var exportedAbilities = new Dictionary<string, (string Id, string Name, string Tooltip, string Description, string Area)>(StringComparer.InvariantCultureIgnoreCase);
         foreach (var (id, data) in objectEditor.GetEffectiveUnitDefinitions())
@@ -64,11 +64,17 @@ public static class UnitExcelExporter
                 abilityDescriptions.Add(FormatAbilitySummary(ability));
             }
 
+            var attackSplash = FormatAttackSplash(data);
+            if (!string.IsNullOrWhiteSpace(attackSplash))
+            {
+                abilityDescriptions.Add($"Attack splash: {attackSplash}");
+            }
+
             WriteRow(units, row++, new[]
             {
-                id.ToString(), GetDisplayValue(data, "unam"), FormatNumber(goldCost),
-                CalculateDamageRange(data), GetDisplayValue(data, "udef"), GetDisplayValue(data, "udty"),
-                GetDisplayValue(data, "ua1t"), FormatAttackSplash(data), string.Join(Environment.NewLine, abilityDescriptions)
+                GetDisplayValue(data, "unam"), FormatNumber(goldCost), CalculateDamageRange(data),
+                GetDisplayValue(data, "ua1r"), GetDisplayValue(data, "udef"), GetDisplayValue(data, "udty"),
+                GetDisplayValue(data, "ua1t"), string.Join(Environment.NewLine, abilityDescriptions)
             });
         }
 
@@ -148,18 +154,17 @@ public static class UnitExcelExporter
     {
         var data = objectEditor.GetObjectDataForID_ReadOnly((FourCC)abilityId);
         var name = CleanText(GetDisplayValue(data, "anam"));
-        var tooltip = CleanText(GetDisplayValue(data, "atp1"));
-        var description = CleanText(GetDisplayValue(data, "aub1"));
-        var area = GetDisplayValue(data, "aare");
+        var tooltip = NormalizeOptionalText(CleanText(GetDisplayValue(data, "atp1")));
+        var description = NormalizeOptionalText(CleanText(GetDisplayValue(data, "aub1")));
+        var area = NormalizeOptionalText(GetDisplayValue(data, "aare"));
         return (abilityId, string.IsNullOrWhiteSpace(name) ? abilityId : name, tooltip, description, area);
     }
 
     private static string FormatAbilitySummary((string Id, string Name, string Tooltip, string Description, string Area) ability)
     {
-        var text = string.IsNullOrWhiteSpace(ability.Description) ? ability.Tooltip : ability.Description;
-        if (string.IsNullOrWhiteSpace(text)) text = "No description available";
-        if (!string.IsNullOrWhiteSpace(ability.Area)) text += $" | AoE: {ability.Area}";
-        return $"{ability.Name} ({ability.Id}) — {text}";
+        var description = NormalizeOptionalText(ability.Description);
+        var area = NormalizeOptionalText(ability.Area);
+        return $"{ability.Name} ({ability.Id}) — Description: {description} | AoE: {area}";
     }
 
     private static string FormatAttackSplash(GenericObjectData<FourCC> data)
@@ -169,12 +174,25 @@ public static class UnitExcelExporter
         var small = GetDisplayValue(data, "ua1q");
         var radius = GetDisplayValue(data, "usr1");
         var targets = GetDisplayValue(data, "ua1p");
-        if (string.IsNullOrWhiteSpace(full) && string.IsNullOrWhiteSpace(medium) && string.IsNullOrWhiteSpace(small) && string.IsNullOrWhiteSpace(radius) && string.IsNullOrWhiteSpace(targets))
+        if (!HasValue(full) && !HasValue(medium) && !HasValue(small) && !HasValue(radius) && !HasValue(targets))
         {
-            return "None";
+            return "";
         }
 
         return $"Full: {full}; Medium: {medium}; Small: {small}; Radius: {radius}; Targets: {targets}";
+    }
+
+    private static bool HasValue(string value)
+    {
+        if (string.IsNullOrWhiteSpace(value) || value == "-") return false;
+        return !double.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out var number) || number != 0;
+    }
+
+    private static string NormalizeOptionalText(string value)
+    {
+        if (string.IsNullOrWhiteSpace(value)) return "N/A";
+        var values = value.Split(',', StringSplitOptions.RemoveEmptyEntries).Select(x => x.Trim()).ToList();
+        return values.Count == 0 || values.All(x => string.IsNullOrWhiteSpace(x) || x == "-") ? "N/A" : value;
     }
 
     private static string CleanText(string value)
