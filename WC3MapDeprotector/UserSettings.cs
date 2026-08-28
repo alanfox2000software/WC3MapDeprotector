@@ -22,7 +22,6 @@ public static class UserSettings
 
             Properties.Settings.Default.WC3ExePath = value;
             Properties.Settings.Default.Save();
-            CorrectPaths();
         }
     }
 
@@ -41,7 +40,6 @@ public static class UserSettings
 
             Properties.Settings.Default.WorldEditExePath = value;
             Properties.Settings.Default.Save();
-            CorrectPaths();
         }
     }
 
@@ -77,21 +75,33 @@ public static class UserSettings
 
     private static void CorrectPaths()
     {
-        var directories = new List<string>() { Path.GetDirectoryName(WorldEditExePath), Path.GetDirectoryName(WC3ExePath) };
+        var directories = new List<string>() { Path.GetDirectoryName(WorldEditExePath), Path.GetDirectoryName(WC3ExePath) }
+            .Where(x => !string.IsNullOrWhiteSpace(x))
+            .Distinct(StringComparer.InvariantCultureIgnoreCase)
+            .ToList();
+        var settings = Properties.Settings.Default;
+        var changed = false;
 
         foreach (var directory in directories)
         {
             var wc3ExePath = Path.Combine(directory, "Warcraft III.exe");
-            if (File.Exists(wc3ExePath))
+            if (File.Exists(wc3ExePath) && !File.Exists(settings.WC3ExePath))
             {
-                WC3ExePath = wc3ExePath;
+                settings.WC3ExePath = wc3ExePath;
+                changed = true;
             }
 
             var worldEditPath = Path.Combine(directory, "World Editor.exe");
-            if (File.Exists(worldEditPath))
+            if (File.Exists(worldEditPath) && !File.Exists(settings.WorldEditExePath))
             {
-                WorldEditExePath = worldEditPath;
+                settings.WorldEditExePath = worldEditPath;
+                changed = true;
             }
+        }
+
+        if (changed)
+        {
+            settings.Save();
         }
     }
 }

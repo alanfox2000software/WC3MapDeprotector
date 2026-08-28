@@ -84,9 +84,5 @@ public partial class frmLiveGameScanner : Window
     private void tbWC3ExePath_TextChanged(object sender, System.Windows.Controls.TextChangedEventArgs e)
     {
         UpdateLaunchCommand();
-        if (File.Exists(tbWC3ExePath.Text))
-        {
-            UserSettings.WC3ExePath = tbWC3ExePath.Text;
-        }
     }
 }
