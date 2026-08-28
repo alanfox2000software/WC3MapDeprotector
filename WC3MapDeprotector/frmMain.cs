@@ -10,7 +10,7 @@ namespace WC3MapDeprotector;
 public partial class frmMain : Window
 {
     protected bool _deprotectRunning = false;
-    protected bool _cancel = false;
+    protected volatile bool _cancel = false;
     private CancellationTokenSource _bruteForceCancellationToken;
 
     public frmMain()
@@ -238,7 +238,7 @@ public partial class frmMain : Window
             }))
             {
                 _bruteForceCancellationToken = deprotector.Settings.BruteForceCancellationToken;
-                var deprotectionResult = await deprotector.Deprotect();
+                var deprotectionResult = await Task.Run(() => deprotector.Deprotect());
 
                 if (deprotectionResult.WarningMessages.Count > 0)
                 {
