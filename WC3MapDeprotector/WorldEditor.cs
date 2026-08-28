@@ -18,15 +18,18 @@ public partial class WorldEditor : IDisposable
 
     protected void SleepUntilTrue(Func<bool> predicate, int maxSleepMS, string errorMessageOnFailure, int sleepBetweenChecksMS = 1000)
     {
+        var elapsed = 0;
+        var currentDelay = Math.Min(100, sleepBetweenChecksMS);
         while (!predicate())
         {
-            if (Process.HasExited || maxSleepMS < 0)
+            if (Process == null || Process.HasExited || elapsed >= maxSleepMS)
             {
                 throw new Exception(errorMessageOnFailure);
             }
 
-            Thread.Sleep(sleepBetweenChecksMS);
-            maxSleepMS -= sleepBetweenChecksMS;
+            Thread.Sleep(currentDelay);
+            elapsed += currentDelay;
+            currentDelay = Math.Min(Math.Max(currentDelay * 2, 100), sleepBetweenChecksMS);
         }
     }
 

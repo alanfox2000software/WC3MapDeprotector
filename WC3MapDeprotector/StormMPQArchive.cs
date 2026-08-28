@@ -15,32 +15,7 @@ public partial class StormMPQArchive : IDisposable
 
     protected bool TryGetSafeExtractedFilePath(string archiveFileName, out string extractedFilePath)
     {
-        extractedFilePath = null;
-        if (string.IsNullOrWhiteSpace(archiveFileName))
-        {
-            return false;
-        }
-
-        try
-        {
-            var extractRoot = Path.GetFullPath(_extractFolder).TrimEnd(Path.DirectorySeparatorChar) + Path.DirectorySeparatorChar;
-            var candidate = Path.GetFullPath(Path.Combine(_extractFolder, archiveFileName.TrimStart('\\', '/')));
-            if (!candidate.StartsWith(extractRoot, StringComparison.InvariantCultureIgnoreCase))
-            {
-                return false;
-            }
-
-            extractedFilePath = candidate;
-            return true;
-        }
-        catch (ArgumentException)
-        {
-            return false;
-        }
-        catch (NotSupportedException)
-        {
-            return false;
-        }
+        return ExtractPathPolicy.TryResolve(_extractFolder, archiveFileName, out extractedFilePath);
     }
 
     protected bool TryGetStoredExtractedFilePath(string storedFileName, out string extractedFilePath)
@@ -242,16 +217,9 @@ public partial class StormMPQArchive : IDisposable
         {
             if (ExtractFile(archiveFileName, extractedPath, out fileIndex, out encryptionKey))
             {
-                bool isEmpty = false;
                 string predictedExtension = "";
 
-                byte[] bytes;
-                using (var stream = File.OpenRead(extractedPath))
-                using (var memoryStream = new MemoryStream())
-                {
-                    stream.CopyTo(memoryStream);
-                    bytes = memoryStream.ToArray();
-                }
+                var bytes = File.ReadAllBytes(extractedPath);
 
                 if (bytes.Length == 0)
                 {

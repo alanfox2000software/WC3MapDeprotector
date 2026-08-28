@@ -696,6 +696,7 @@ public partial class Deprotector(string inMapFile, string outMapFile, Deprotecti
             }
 
             var alreadyScannedMD5WithFileExtension = new ConcurrentDictionary<string, string>(StringComparer.InvariantCultureIgnoreCase);
+            var parsedFileCache = new ConcurrentDictionary<string, (long Length, DateTime LastWriteUtc, List<string> Candidates)>(StringComparer.InvariantCultureIgnoreCase);
             bool keepScanning;
             do
             {
@@ -716,8 +717,23 @@ public partial class Deprotector(string inMapFile, string outMapFile, Deprotecti
                 var allExtractedFiles = discoveredFilePaths.Concat(unknownFilePaths).ToList();
                 Parallel.ForEach(allExtractedFiles, fileName =>
                 {
-                    if (!File.Exists(fileName))
+                    FileInfo fileInfo;
+                    try
                     {
+                        fileInfo = new FileInfo(fileName);
+                        if (!fileInfo.Exists)
+                        {
+                            return;
+                        }
+                    }
+                    catch (IOException)
+                    {
+                        return;
+                    }
+
+                    if (parsedFileCache.TryGetValue(fileName, out var cached) && cached.Length == fileInfo.Length && cached.LastWriteUtc == fileInfo.LastWriteTimeUtc)
+                    {
+                        possibleFileNames_parsed.UnionWith(cached.Candidates);
                         return;
                     }
 
@@ -733,8 +749,9 @@ public partial class Deprotector(string inMapFile, string outMapFile, Deprotecti
 
                     _logEvent($"Searching {fileName} ...");
                     var scannedFiles = ParseFileToDetectPossibleUnknowns(fileContents, Path.GetExtension(fileName), unknownFileExtensions);
-                    possibleFileNames_parsed.UnionWith(scannedFiles);
-                    possibleFileNames_parsed.UnionWith(scannedFiles.SelectMany(x => GetAlternateUnknownRecoveryFileNames(x)));
+                    var candidates = scannedFiles.Concat(scannedFiles.SelectMany(x => GetAlternateUnknownRecoveryFileNames(x))).Distinct(StringComparer.InvariantCultureIgnoreCase).ToList();
+                    parsedFileCache[fileName] = (fileInfo.Length, fileInfo.LastWriteTimeUtc, candidates);
+                    possibleFileNames_parsed.UnionWith(candidates);
                 });
 
                 var newScannedFiles = possibleFileNames_parsed.Where(x => !previousScannedFiles.Contains(x)).ToList();
@@ -1790,8 +1807,10 @@ public partial class Deprotector(string inMapFile, string outMapFile, Deprotecti
         //todo: If directory name is blank, do check for each shorter version of file.ext (ile.ext le.ext l.ext e.ext .ext)
         var originalUnknownCount = archive.UnknownFileCount;
         var foundFileLock = new object();
-        var finishedSearching = false;
-        Parallel.ForEach(directories, directory =>
+        var finishedSearching = 0;
+        var distinctDirectories = directories.Distinct(StringComparer.InvariantCultureIgnoreCase).ToList();
+        var distinctBaseFileNames = baseFileNames.Distinct(StringComparer.InvariantCultureIgnoreCase).ToList();
+        Parallel.ForEach(distinctDirectories, directory =>
         {
             _logEvent($"Deep scanning - {directory}");
 
@@ -1802,9 +1821,9 @@ public partial class Deprotector(string inMapFile, string outMapFile, Deprotecti
                 return;
             }
 
-            foreach (var fileName in baseFileNames)
+            foreach (var fileName in distinctBaseFileNames)
             {
-                if (finishedSearching)
+                if (Volatile.Read(ref finishedSearching) != 0)
                 {
                     return;
                 }
@@ -1823,7 +1842,7 @@ public partial class Deprotector(string inMapFile, string outMapFile, Deprotecti
                                 //NOTE: If it has fake files, we keep scanning until entire file list is exhausted, because we may find a better name for an already resolved file
                                 if (!archive.ShouldKeepScanningForUnknowns)
                                 {
-                                    finishedSearching = true;
+                                    Volatile.Write(ref finishedSearching, 1);
                                 }
                             }
                         }

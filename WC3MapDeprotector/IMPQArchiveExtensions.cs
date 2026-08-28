@@ -73,10 +73,18 @@ public static class StormMPQArchiveExtensions
         directories.AddRange(scannedFileNames.Select(x => Path.GetDirectoryName(x.Replace("/", "\\").Trim('\\'))).Where(x => x != null));
         foreach (var directory in directories.ToList())
         {
-            var split = directory.Split('\\');
-            for (int i = 1; i <= split.Length; i++)
+            var start = 0;
+            while (start < directory.Length)
             {
-                directories.Add(split.Take(i).Aggregate((x, y) => $"{x}\\{y}"));
+                var separator = directory.IndexOf('\\', start);
+                if (separator < 0)
+                {
+                    directories.Add(directory);
+                    break;
+                }
+
+                directories.Add(directory[..separator]);
+                start = separator + 1;
             }
         }
 
@@ -92,8 +100,10 @@ public static class StormMPQArchiveExtensions
         //todo: If directory name is blank, do check for each shorter version of file.ext (ile.ext le.ext l.ext e.ext .ext)
         var originalUnknownCount = archive.UnknownFileCount;
         var foundFileLock = new object();
-        var finishedSearching = false;
-        Parallel.ForEach(directories, directory =>
+        var finishedSearching = 0;
+        var distinctDirectories = directories.Distinct(StringComparer.InvariantCultureIgnoreCase).ToList();
+        var distinctBaseFileNames = baseFileNames.Distinct(StringComparer.InvariantCultureIgnoreCase).ToList();
+        Parallel.ForEach(distinctDirectories, directory =>
         {
             _logEvent($"Deep scanning - {directory}");
 
@@ -104,9 +114,9 @@ public static class StormMPQArchiveExtensions
                 return;
             }
 
-            foreach (var fileName in baseFileNames)
+            foreach (var fileName in distinctBaseFileNames)
             {
-                if (finishedSearching)
+                if (Volatile.Read(ref finishedSearching) != 0)
                 {
                     return;
                 }
@@ -125,7 +135,7 @@ public static class StormMPQArchiveExtensions
                                 //NOTE: If it has fake files, we keep scanning until entire file list is exhausted, because we may find a better name for an already resolved file
                                 if (!archive.ShouldKeepScanningForUnknowns)
                                 {
-                                    finishedSearching = true;
+                                    Volatile.Write(ref finishedSearching, 1);
                                 }
                             }
                         }
