@@ -26,6 +26,8 @@ using System.Diagnostics;
 using War3Net.Build.Import;
 using War3Net.IO.Slk;
 using Jass2Lua;
+using System.Windows;
+using System.Windows.Threading;
 
 namespace WC3MapDeprotector
 {
@@ -261,8 +263,8 @@ namespace WC3MapDeprotector
                 }
 
                 using (var scanner = new ProcessFileAccessScanner())
-                using (var form = new frmLiveGameScanner())
                 {
+                    var form = new frmLiveGameScanner();
                     form.WC3ExePath = UserSettings.WC3ExePath;
 
                     scanner.FileAccessed += fileName =>
@@ -281,7 +283,7 @@ namespace WC3MapDeprotector
                             if (recoveredFileNames.Any())
                             {
                                 alreadyDiscoveredFileNames.UnionWith(recoveredFileNames);
-                                form.BeginInvoke(() => form.UpdateLabels(archive));
+                                form.Dispatcher.BeginInvoke(() => form.UpdateLabels(archive));
                                 AddToGlobalListFile(recoveredFileNames);
                                 foreach (var recoveredFile in recoveredFileNames)
                                 {
@@ -319,7 +321,7 @@ namespace WC3MapDeprotector
             }
             catch (Exception e)
             {
-                MessageBox.Show("Unable to launch Live Game Scanner: " + e.Message);
+                System.Windows.MessageBox.Show("Unable to launch Live Game Scanner: " + e.Message);
             }
             finally
             {
@@ -397,13 +399,13 @@ namespace WC3MapDeprotector
 
             while (WorldEditor.GetRunningInstanceOfEditor() != null)
             {
-                MessageBox.Show("A running \"World Editor.exe\" process has been detected. Please close it while performing deprotection");
+                System.Windows.MessageBox.Show("A running \"World Editor.exe\" process has been detected. Please close it while performing deprotection");
 
                 var process = WorldEditor.GetRunningInstanceOfEditor();
                 if (process != null)
                 {
-                    DialogResult dialogResult = MessageBox.Show($"Running Editor still detected. Force close? You will lose any unsaved work. The Exe that will be closed is: {UserSettings.WorldEditExePath}", "Force Close Editor?", MessageBoxButtons.YesNo);
-                    if (dialogResult == DialogResult.Yes)
+                    var dialogResult = System.Windows.MessageBox.Show($"Running Editor still detected. Force close? You will lose any unsaved work. The Exe that will be closed is: {UserSettings.WorldEditExePath}", "Force Close Editor?", MessageBoxButton.YesNo);
+                    if (dialogResult == MessageBoxResult.Yes)
                     {
                         process.Kill();
                     }
@@ -1224,13 +1226,13 @@ namespace WC3MapDeprotector
             var tempMapFileName = Path.Combine(repairNativesFolder, "map.w3x");
             BuildW3X(tempMapFileName, repairNativesFolder, allFiles.Select(x => @$"{repairNativesFolder}\{x}").Where(x => File.Exists(x)).ToList());
 
-            using (var form = new frmWorldEditorInstructions())
+            var form = new frmWorldEditorInstructions();
             using (var editor = new WorldEditor())
             {
                 form.Show();
-                Application.DoEvents();
                 editor.LoadMapFile(tempMapFileName);
                 editor.SaveMap();
+                form.Close();
             }
 
             var map = War3NetExtensions.OpenMap_WithoutCorruptingInternationalCharactersInScript(tempMapFileName);

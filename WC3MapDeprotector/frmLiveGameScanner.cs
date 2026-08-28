@@ -1,6 +1,8 @@
-﻿namespace WC3MapDeprotector
+﻿using System.Windows;
+
+namespace WC3MapDeprotector
 {
-    public partial class frmLiveGameScanner : Form
+    public partial class frmLiveGameScanner : Window
     {
         public delegate void Delegate();
         public event Delegate RestartGameRequested;
@@ -38,25 +40,25 @@
                 }
                 catch (Exception e)
                 {
-                    MessageBox.Show("Unable to start WC3 process: " + e.Message);
+                    System.Windows.MessageBox.Show("Unable to start WC3 process: " + e.Message);
                 }
             }
         }
 
-        private void btnQuit_Click(object sender, EventArgs e)
+        private void btnQuit_Click(object sender, RoutedEventArgs e)
         {
             Close();
         }
 
-        private void btnRestartGame_Click(object sender, EventArgs e)
+        private void btnRestartGame_Click(object sender, RoutedEventArgs e)
         {
             RequestGameRestart();
         }
 
-        private void btnWC3ExePathBrowse_Click(object sender, EventArgs e)
+        private void btnWC3ExePathBrowse_Click(object sender, RoutedEventArgs e)
         {
-            fdOpen.FileName = WC3ExePath;
-            if (fdOpen.ShowDialog() == DialogResult.OK && File.Exists(fdOpen.FileName))
+            var fdOpen = new Microsoft.Win32.OpenFileDialog { FileName = WC3ExePath, Filter = "Executable files (*.exe)|*.exe" };
+            if (fdOpen.ShowDialog() == true && File.Exists(fdOpen.FileName))
             {
                 WC3ExePath = fdOpen.FileName;
             }

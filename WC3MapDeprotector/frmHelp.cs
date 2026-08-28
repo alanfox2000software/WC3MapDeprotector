@@ -1,6 +1,8 @@
-﻿namespace WC3MapDeprotector
+﻿using System.Windows;
+
+namespace WC3MapDeprotector
 {
-    public partial class frmHelp : Form
+    public partial class frmHelp : Window
     {
         public frmHelp()
         {

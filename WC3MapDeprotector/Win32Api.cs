@@ -12,5 +12,17 @@ namespace WC3MapDeprotector
 
         [DllImport("user32.dll", SetLastError = true)]
         public static extern bool ShowWindow(IntPtr hWnd, int nCmdShow);
+
+        [DllImport("user32.dll")]
+        private static extern void keybd_event(byte virtualKey, byte scanCode, uint flags, UIntPtr extraInfo);
+
+        public static void SendCtrlS()
+        {
+            const uint keyUp = 0x0002;
+            keybd_event(0x11, 0, 0, UIntPtr.Zero);
+            keybd_event(0x53, 0, 0, UIntPtr.Zero);
+            keybd_event(0x53, 0, keyUp, UIntPtr.Zero);
+            keybd_event(0x11, 0, keyUp, UIntPtr.Zero);
+        }
     }
 }

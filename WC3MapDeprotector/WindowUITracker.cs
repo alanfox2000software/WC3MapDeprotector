@@ -1,4 +1,5 @@
 ﻿using Jot;
+using System.Windows;
 
 namespace WC3MapDeprotector
 {
@@ -8,10 +9,10 @@ namespace WC3MapDeprotector
 
             static WindowUITracker()
             {
-                Tracker.Configure<Form>()
+                Tracker.Configure<Window>()
                     .Id(w => w.Name)
                     .Properties(w => new { w.Height, w.Width, w.Left, w.Top, w.WindowState })
-                    .PersistOn(nameof(Form.FormClosed));
+                    .PersistOn(nameof(Window.Closed));
             }
     }
 }

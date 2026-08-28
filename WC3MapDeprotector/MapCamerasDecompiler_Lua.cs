@@ -2,6 +2,8 @@
 using War3Net.Build.Common;
 using Region = War3Net.Build.Environment.Region;
 
+using System.Drawing;
+
 namespace WC3MapDeprotector
 {
     public partial class ObjectManagerDecompiler_Lua

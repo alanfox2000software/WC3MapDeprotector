@@ -1,6 +1,6 @@
 # WC3 Map Deprotector
 
-`WC3MapDeprotector` este o aplicație Windows care încearcă să reconstruiască hărți Warcraft III protejate, astfel încât acestea să poată fi deschise și întreținute în World Editor.
+`WC3MapDeprotector` este o aplicație Windows WPF care încearcă să reconstruiască hărți Warcraft III protejate, astfel încât acestea să poată fi deschise și întreținute în World Editor.
 
 Proiectul nu este un editor de hărți. Este un pipeline de recuperare care combină analiza arhivelor MPQ, detectarea formatelor de fișiere, parsarea JASS/Lua și reconstrucția formatelor interne Warcraft III.
 
@@ -81,20 +81,20 @@ Fluxul principal este implementat în `Deprotector.Deprotect()`.
 ### Pentru rularea aplicației
 
 - Windows;
-- [.NET Desktop Runtime 8.0 – Windows x64](https://dotnet.microsoft.com/en-us/download/dotnet/thank-you/runtime-desktop-8.0.0-windows-x64-installer);
+- [.NET Desktop Runtime 10.0 – Windows x64](https://dotnet.microsoft.com/en-us/download/dotnet/thank-you/runtime-desktop-10.0.0-windows-x64-installer);
 - Warcraft III instalat, dacă se dorește scanarea live;
 - World Editor instalat, pentru verificarea și salvarea hărții rezultate.
 
 ### Pentru dezvoltare
 
-- Visual Studio 2022 sau VS Code cu suport C#;
-- .NET 8 SDK;
+- Visual Studio 2022 sau VS Code cu suport C# și WPF;
+- .NET 10 SDK;
 - acces la DLL-urile și binarele locale din directoarele `External\War3Net`, `External\Jass2Lua` și `External\NAudio`;
-- Windows, deoarece proiectul folosește Windows Forms, StormLib și API-uri Windows.
+- Windows, deoarece proiectul folosește WPF, StormLib și API-uri Windows.
 
 ## Rulare
 
-Distribuția conține folderul `v1.3.0.4`; pornește `WC3MapDeprotector.exe` direct din acest folder. Workflow-ul de release verifică existența .NET 8 Desktop Runtime și testează pornirea aplicației înainte de împachetare.
+Distribuția conține folderul `v1.3.0.4`; pornește `WC3MapDeprotector.exe` direct din acest folder. Workflow-ul de release verifică existența .NET 10 Desktop Runtime și testează pornirea aplicației înainte de împachetare.
 
 Arhiva programului poate fi descărcată de pe [ultima versiune GitHub](https://github.com/speige/WC3MapDeprotector/releases/latest/download/WC3MapDeprotector.zip). Nu selectați **Source code**; descărcați `WC3MapDeprotector.zip`.
 
@@ -122,8 +122,8 @@ WC3MapDeprotector\WC3MapDeprotector.csproj
 Proprietăți importante ale proiectului:
 
 - tip: `WinExe`;
-- framework: `net8.0-windows`;
-- Windows Forms activat;
+- framework: `net10.0-windows10.0.26100.0`;
+- WPF activat prin `UseWPF=true`;
 - `AllowUnsafeBlocks=true`, necesar pentru interop cu StormLib;
 - assembly version curentă: `1.3.0.4`;
 - manifest Windows inclus.

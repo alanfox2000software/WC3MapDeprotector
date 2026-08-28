@@ -1,23 +1,15 @@
-﻿using System;
-using System.Collections.Generic;
-using System.ComponentModel;
-using System.Data;
-using System.Drawing;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
-using System.Windows.Forms;
+﻿using System.Windows;
 
 namespace WC3MapDeprotector
 {
-    public partial class frmDiscord : Form
+    public partial class frmDiscord : Window
     {
         public frmDiscord()
         {
             InitializeComponent();
         }
 
-        private void frmDiscord_Load(object sender, EventArgs e)
+        private void frmDiscord_Load(object sender, RoutedEventArgs e)
         {
             tbUserName.SelectAll();
         }

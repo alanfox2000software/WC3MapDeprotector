@@ -114,7 +114,7 @@ namespace WC3MapDeprotector
                             Thread.Sleep(1000);
                             if (Win32Api.GetForegroundWindow() == Process.MainWindowHandle)
                             {
-                                SendKeys.SendWait("^s");
+                                Win32Api.SendCtrlS();
                                 Thread.Sleep(1000);
                                 return true;
                             }

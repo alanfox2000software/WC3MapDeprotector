@@ -1,16 +1,8 @@
-﻿using System;
-using System.Collections.Generic;
-using System.ComponentModel;
-using System.Data;
-using System.Drawing;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
-using System.Windows.Forms;
+﻿using System.Windows;
 
 namespace WC3MapDeprotector
 {
-    public partial class frmWorldEditorInstructions : Form
+    public partial class frmWorldEditorInstructions : Window
     {
         public frmWorldEditorInstructions()
         {

@@ -2,9 +2,9 @@
 
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
-    <TargetFramework>net8.0-windows</TargetFramework>
+    <TargetFramework>net10.0-windows10.0.26100.0</TargetFramework>
     <Nullable>disable</Nullable>
-    <UseWindowsForms>true</UseWindowsForms>
+    <UseWPF>true</UseWPF>
     <ImplicitUsings>enable</ImplicitUsings>
     <ApplicationIcon>Icons\grunt.ico</ApplicationIcon>
     <SignAssembly>False</SignAssembly>
@@ -39,12 +39,6 @@
   </ItemGroup>
 
   <ItemGroup>
-    <Compile Update="frmHelp.cs">
-      <SubType>Form</SubType>
-    </Compile>
-    <Compile Update="frmGameVersionCompatability.cs">
-      <SubType>Form</SubType>
-    </Compile>
     <Compile Update="Properties\Resources.Designer.cs">
       <DesignTime>True</DesignTime>
       <AutoGen>True</AutoGen>
@@ -156,9 +150,6 @@
     </Reference>
     <Reference Include="NAudio.Wasapi">
       <HintPath>..\External\NAudio\NAudio.Wasapi.dll</HintPath>
-    </Reference>
-    <Reference Include="NAudio.WinForms">
-      <HintPath>..\External\NAudio\NAudio.WinForms.dll</HintPath>
     </Reference>
     <Reference Include="NAudio.WinMM">
       <HintPath>..\External\NAudio\NAudio.WinMM.dll</HintPath>

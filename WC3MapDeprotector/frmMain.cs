@@ -2,10 +2,12 @@ using NLua;
 using SpanJson;
 using System.Diagnostics;
 using System.Reflection;
+using System.Windows;
+using System.Windows.Threading;
 
 namespace WC3MapDeprotector
 {
-    public partial class frmMain : Form
+    public partial class frmMain : Window
     {
         protected bool _deprotectRunning = false;
         protected bool _cancel = false;
@@ -17,7 +19,7 @@ namespace WC3MapDeprotector
             //todo: add gear icon for advanced settings?
             InitializeComponent();
             WindowUITracker.Tracker.Track(this);
-            this.Text = $"WC3MapDeprotector {Assembly.GetEntryAssembly().GetName().Version} by http://www.youtube.com/@ai-gamer";
+            this.Title = $"WC3MapDeprotector {Assembly.GetEntryAssembly().GetName().Version} by http://www.youtube.com/@ai-gamer";
 
             if (!typeof(Lua).Assembly.FullName.Contains("Version=1.4.32.0"))
             {
@@ -36,7 +38,7 @@ namespace WC3MapDeprotector
                 {
                     //todo: copy debug/output logs to file
                     tbInputFile.Text = fileName;
-                    tbInputFile_TextChanged(this, new EventArgs());
+                    tbInputFile_TextChanged(this, null);
 
                     if (File.Exists(tbOutputFile.Text))
                     {
@@ -49,7 +51,7 @@ namespace WC3MapDeprotector
                     }
                     catch { }
 
-                    btnRebuildMap_Click(this, new EventArgs());
+                    btnRebuildMap_Click(this, null);
                     var task = Task.Run(async () =>
                     {
                         while (_deprotectRunning)
@@ -99,7 +101,7 @@ namespace WC3MapDeprotector
 
                 if (!string.Equals(githubVersion.name.Trim(), currentVersion.Trim(), StringComparison.InvariantCultureIgnoreCase))
                 {
-                    if (MessageBox.Show("There is a new version of the app available. Would you like to download it?", "Update Available", MessageBoxButtons.YesNo) == DialogResult.Yes)
+                    if (System.Windows.MessageBox.Show("There is a new version of the app available. Would you like to download it?", "Update Available", MessageBoxButton.YesNo) == MessageBoxResult.Yes)
                     {
                         Process.Start("explorer", "https://github.com/speige/WC3MapDeprotector/releases/latest/download/WC3MapDeprotector.zip");
                     }
@@ -110,14 +112,13 @@ namespace WC3MapDeprotector
 
         protected void EnableControls()
         {
-            btnRebuildMap.Text = _deprotectRunning ? "Cancel" : "Rebuild Map";
-            btnRebuildMap.Enabled = _deprotectRunning || File.Exists(tbInputFile.Text) && !string.IsNullOrWhiteSpace(tbOutputFile.Text);
+            btnRebuildMap.Content = _deprotectRunning ? "Cancel" : "Rebuild Map";
+            btnRebuildMap.IsEnabled = _deprotectRunning || File.Exists(tbInputFile.Text) && !string.IsNullOrWhiteSpace(tbOutputFile.Text);
 
-            btnInputFileBrowse.Enabled = !_deprotectRunning;
-            btnOutputFileBrowse.Enabled = !_deprotectRunning;
-            tbInputFile.Enabled = !_deprotectRunning;
-            tbOutputFile.Enabled = !_deprotectRunning;
-            btnRebuildMap.TabStop = !_deprotectRunning;
+            btnInputFileBrowse.IsEnabled = !_deprotectRunning;
+            btnOutputFileBrowse.IsEnabled = !_deprotectRunning;
+            tbInputFile.IsEnabled = !_deprotectRunning;
+            tbOutputFile.IsEnabled = !_deprotectRunning;
 
             if (_deprotectRunning)
             {
@@ -130,46 +131,32 @@ namespace WC3MapDeprotector
             var result = defaultPath;
             while (!File.Exists(result))
             {
-                using (OpenFileDialog fileDialog = new OpenFileDialog())
-                {
-                    fileDialog.Title = $"{fileName} not found. Please select install location.";
-                    fileDialog.Filter = "Exe Files (*.exe)|*.exe";
-                    fileDialog.FilterIndex = 1;
-                    fileDialog.Multiselect = false;
-                    fileDialog.InitialDirectory = Path.GetDirectoryName(defaultPath);
-                    fileDialog.CheckFileExists = true;
-                    fileDialog.CheckPathExists = true;
-                    fileDialog.FileName = fileName;
-
-                    if (fileDialog.ShowDialog() == DialogResult.OK)
-                    {
-                        result = fileDialog.FileName;
-                    }
-                }
+                var fileDialog = new Microsoft.Win32.OpenFileDialog { Title = $"{fileName} not found. Please select install location.", Filter = "Exe Files (*.exe)|*.exe", InitialDirectory = Path.GetDirectoryName(defaultPath), FileName = fileName, CheckFileExists = true };
+                if (fileDialog.ShowDialog() == true) result = fileDialog.FileName;
             }
 
             return result;
         }
 
-        protected void MainForm_Load(object sender, EventArgs e)
+        protected void MainForm_Load(object sender, RoutedEventArgs e)
         {
             EnableControls();
             CheckForUpdates();
 
             UserSettings.WC3ExePath = PromptUserForFileInstallPath("Warcraft III.exe", UserSettings.WC3ExePath);
             UserSettings.WorldEditExePath = PromptUserForFileInstallPath("World Editor.exe", UserSettings.WorldEditExePath);
-            cbOutputFormat.SelectedItem = "Reforged";
+            cbOutputFormat.SelectedIndex = 0;
 
             if (DebugSettings.BulkDeprotect)
             {
-                BeginInvoke(() =>
+                Dispatcher.BeginInvoke(() =>
                 {
                     BulkDeprotect();
                 });
             }
         }
 
-        protected void tbInputFile_TextChanged(object sender, EventArgs e)
+        protected void tbInputFile_TextChanged(object sender, System.Windows.Controls.TextChangedEventArgs e)
         {
             EnableControls();
             try
@@ -182,19 +169,20 @@ namespace WC3MapDeprotector
             }
         }
 
-        protected void tbOutputFile_TextChanged(object sender, EventArgs e)
+        protected void tbOutputFile_TextChanged(object sender, System.Windows.Controls.TextChangedEventArgs e)
         {
             EnableControls();
         }
 
-        protected void btnInputFileBrowse_Click(object sender, EventArgs e)
+        protected void btnInputFileBrowse_Click(object sender, RoutedEventArgs e)
         {
-            if (fdInputFile.ShowDialog() == DialogResult.OK)
+            var fdInputFile = new Microsoft.Win32.OpenFileDialog { Filter = "Warcraft 3 Maps|*.w3m;*.w3x;*.w3n" };
+            if (fdInputFile.ShowDialog() == true)
             {
                 if (fdInputFile.FileName.EndsWith(".w3n", StringComparison.InvariantCultureIgnoreCase))
                 {
                     tbInputFile.Text = "";
-                    MessageBox.Show("w3n file format is a custom campaign file with a separate embedded map file for each mission. You must split the files into separate w3x files first before running this tool. Please see \"Campaigns\" in Help document");
+                    System.Windows.MessageBox.Show("w3n file format is a custom campaign file with a separate embedded map file for each mission. You must split the files into separate w3x files first before running this tool. Please see \"Campaigns\" in Help document");
                     btnHelp_Click(sender, e);
                     return;
                 }
@@ -204,21 +192,22 @@ namespace WC3MapDeprotector
             }
         }
 
-        protected void btnOutputFileBrowse_Click(object sender, EventArgs e)
+        protected void btnOutputFileBrowse_Click(object sender, RoutedEventArgs e)
         {
-            if (fdOutputFile.ShowDialog() == DialogResult.OK)
+            var fdOutputFile = new Microsoft.Win32.SaveFileDialog { Filter = "Warcraft 3 Maps|*.w3m;*.w3x" };
+            if (fdOutputFile.ShowDialog() == true)
             {
                 tbOutputFile.Text = fdOutputFile.FileName;
                 EnableControls();
             }
         }
 
-        protected async void btnRebuildMap_Click(object sender, EventArgs e)
+        protected async void btnRebuildMap_Click(object sender, RoutedEventArgs e)
         {
             if (_deprotectRunning)
             {
                 _cancel = true;
-                btnRebuildMap.Enabled = false;
+                btnRebuildMap.IsEnabled = false;
                 if (_bruteForceCancellationToken != null)
                 {
                     _bruteForceCancellationToken.Cancel();
@@ -230,13 +219,11 @@ namespace WC3MapDeprotector
             tbWarningMessages.Clear();
             tcLog.SelectedIndex = 1;
 
-            using (var form = new frmDisclaimer())
+            var form = new frmDisclaimer { Owner = this };
+            if (!_disclaimerApproved && form.ShowDialog() != true)
             {
-                if (!_disclaimerApproved && form.ShowDialog() != DialogResult.OK)
-                {
-                    MessageBox.Show("Sorry, you can only deprotect a map if you promise not to be toxic to the community");
-                    return;
-                }
+                System.Windows.MessageBox.Show("Sorry, you can only deprotect a map if you promise not to be toxic to the community");
+                return;
             }
 
             _disclaimerApproved = true;
@@ -248,12 +235,11 @@ namespace WC3MapDeprotector
                 EnableControls();
                 using (var deprotector = new Deprotector(tbInputFile.Text, tbOutputFile.Text, new DeprotectionSettings() { }, log =>
                 {
-                    BeginInvoke(() =>
+                    Dispatcher.BeginInvoke(() =>
                     {
                         tbDebugLog.AppendText(log + Environment.NewLine);
                     });
 
-                    Application.DoEvents();
                     if (_cancel)
                     {
                         throw new Exception("User Cancelled");
@@ -265,7 +251,7 @@ namespace WC3MapDeprotector
 
                     if (deprotectionResult.WarningMessages.Count > 0)
                     {
-                        tbWarningMessages.Lines = deprotectionResult.WarningMessages.ToArray();
+                        tbWarningMessages.Text = string.Join(Environment.NewLine, deprotectionResult.WarningMessages);
                     }
                     else
                     {
@@ -297,7 +283,7 @@ namespace WC3MapDeprotector
                     System.Media.SystemSounds.Hand.Play();
                     if (!DebugSettings.BulkDeprotect)
                     {
-                        MessageBox.Show(statusMessage);
+                        System.Windows.MessageBox.Show(statusMessage);
                     }
                 }
             }
@@ -307,7 +293,7 @@ namespace WC3MapDeprotector
                 System.Media.SystemSounds.Exclamation.Play();
                 if (!DebugSettings.BulkDeprotect)
                 {
-                    MessageBox.Show(ex.Message, "ERROR");
+                    System.Windows.MessageBox.Show(ex.Message, "ERROR");
                 }
                 tbDebugLog.AppendText(ex.Message);
                 tbWarningMessages.AppendText(ex.Message);
@@ -319,57 +305,53 @@ namespace WC3MapDeprotector
             }
         }
 
-        protected void btnDonate_Click(object sender, EventArgs e)
+        protected void btnDonate_Click(object sender, RoutedEventArgs e)
         {
             Process.Start("explorer", "https://github.com/sponsors/speige");
         }
 
-        protected void btnBugReport_Click(object sender, EventArgs e)
+        protected void btnBugReport_Click(object sender, RoutedEventArgs e)
         {
             Process.Start("explorer", "https://github.com/speige/WC3MapDeprotector/issues");
         }
 
         protected void ForceWindowToFront()
         {
-            if (this.WindowState == FormWindowState.Minimized)
+            if (this.WindowState == WindowState.Minimized)
             {
-                this.WindowState = FormWindowState.Normal;
+                this.WindowState = WindowState.Normal;
             }
 
             Activate();
         }
 
-        private void cbOutputFormat_SelectedValueChanged(object sender, EventArgs e)
+        private void cbOutputFormat_SelectedValueChanged(object sender, RoutedEventArgs e)
         {
-            if (cbOutputFormat.SelectedItem != "Reforged")
+            if ((cbOutputFormat.SelectedItem as System.Windows.Controls.ComboBoxItem)?.Content?.ToString() != "Reforged")
             {
-                using (var form = new frmGameVersionCompatability())
-                {
-                    form.ShowDialog();
-                }
-                cbOutputFormat.SelectedItem = "Reforged";
+                var form = new frmGameVersionCompatability { Owner = this };
+                form.ShowDialog();
+                cbOutputFormat.SelectedIndex = 0;
             }
         }
 
-        private void btnHelp_Click(object sender, EventArgs e)
+        private void btnHelp_Click(object sender, RoutedEventArgs e)
         { // Open online help documentation
             Process.Start("explorer", "https://github.com/speige/WC3MapDeprotector#depanare");
         }
 
-        private void btnYoutube_Click(object sender, EventArgs e)
+        private void btnYoutube_Click(object sender, RoutedEventArgs e)
         {
             Process.Start("explorer", "http://www.youtube.com/@ai-gamer");
         }
 
-        private void btnDiscord_Click(object sender, EventArgs e)
+        private void btnDiscord_Click(object sender, RoutedEventArgs e)
         {
-            using (var discord = new frmDiscord())
-            {
-                discord.ShowDialog();
-            }
+            var discord = new frmDiscord { Owner = this };
+            discord.ShowDialog();
         }
 
-        private void tcMain_SelectedIndexChanged(object sender, EventArgs e)
+        private void tcMain_SelectedIndexChanged(object sender, System.Windows.Controls.SelectionChangedEventArgs e)
         {
             if (_deprotectRunning)
             {
@@ -377,12 +359,13 @@ namespace WC3MapDeprotector
             }
         }
 
-        private void btnJassToLua_Click(object sender, EventArgs e)
+        private void btnJassToLua_Click(object sender, RoutedEventArgs e)
         {
-            using (var fd = new OpenFileDialog())
+            var fd = new Microsoft.Win32.OpenFileDialog
             {
-                fd.Filter = "\"Warcraft 3 Maps\"|*.w3m; *.w3x";
-                if (fd.ShowDialog() == DialogResult.OK)
+                Filter = "Warcraft 3 Maps|*.w3m;*.w3x"
+            };
+                if (fd.ShowDialog() == true)
                 {
                     var path = Path.GetDirectoryName(fd.FileName);
                     var extension = Path.GetExtension(fd.FileName);
@@ -399,14 +382,13 @@ namespace WC3MapDeprotector
                     try
                     {
                         MapUtils.ConvertJassToLua(fd.FileName, newFileName);
-                        MessageBox.Show("Done. Converted file at: " + newFileName);
+                        System.Windows.MessageBox.Show("Done. Converted file at: " + newFileName);
                     }
                     catch (Exception ex)
                     {
                         System.Media.SystemSounds.Exclamation.Play();
-                        MessageBox.Show(ex.Message, "ERROR");
+                        System.Windows.MessageBox.Show(ex.Message, "ERROR");
                     }
-                }
             }
         }
     }
