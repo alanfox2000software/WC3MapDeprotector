@@ -417,7 +417,7 @@ Pentru recuperare manuală:
 
 Pentru mai multe nume recuperate, folosește listfile merging în MPQEditor: `Tools > W3X Name Scanner > Scan > Merge Listfiles`, indicând listfile-ul din `%APPDATA%\WC3MapDeprotector`. Repornește apoi deprotejarea. Listfile-ul inclus este cuprinzător, dar nu poate acoperi toate resursele hărților noi.
 
-În timpul scanării live, copia temporară a hărții este creată în `%TEMP%\WC3MapDeprotector\LiveGameScan\` și calea exactă apare în `Debug Log`. Această copie este ștearsă automat după închiderea scannerului; copiaz-o în alt folder dacă vrei să o deschizi manual.
+În timpul scanării live, copia temporară a hărții este creată în `%TEMP%\WC3MapDeprotector\LiveGameScan\` și calea exactă apare în `Debug Log`. Scannerul pornește executabilul `Warcraft III.exe` ales în dialog cu argumentul `-loadfile "<calea hărții temporare>"`; nu folosește `World Editor.exe`. Această copie este ștearsă automat după închiderea scannerului; copiaz-o în alt folder dacă vrei să o deschizi manual.
 
 ### Unități duplicate
 

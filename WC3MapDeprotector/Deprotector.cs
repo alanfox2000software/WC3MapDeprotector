@@ -216,14 +216,15 @@ public partial class Deprotector(string inMapFile, string outMapFile, Deprotecti
 
     protected string MapBaseName => Path.GetFileNameWithoutExtension(_inMapFile);
 
-    protected Process LaunchWC3(string mapFileName)
+    protected Process LaunchWC3(string mapFileName, string executablePath = null)
     {
-        if (!File.Exists(UserSettings.WC3ExePath))
+        executablePath ??= UserSettings.WC3ExePath;
+        if (!File.Exists(executablePath))
         {
-            throw new FileNotFoundException("Warcraft III.exe was not found. Select the Warcraft III game client executable, not World Editor.exe.", UserSettings.WC3ExePath);
+            throw new FileNotFoundException("Warcraft III.exe was not found. Select the Warcraft III game client executable, not World Editor.exe.", executablePath);
         }
 
-        return Utils.ExecuteCommand(UserSettings.WC3ExePath, $"-loadfile \"{mapFileName}\"", ProcessWindowStyle.Maximized);
+        return Utils.ExecuteCommand(executablePath, $"-loadfile \"{mapFileName}\"", ProcessWindowStyle.Maximized);
     }
 
     protected void LiveGameScanForUnknownFiles(StormMPQArchive archive)
@@ -302,18 +303,25 @@ public partial class Deprotector(string inMapFile, string outMapFile, Deprotecti
 
                 var restartProcess = () =>
                 {
+                    var executablePath = form.WC3ExePath;
+                    if (!File.Exists(executablePath))
+                    {
+                        throw new FileNotFoundException("The selected Warcraft III game client was not found.", executablePath);
+                    }
+
                     if (process != null)
                     {
                         process.Kill();
                     }
 
+                    UserSettings.WC3ExePath = executablePath;
                     scanner.MonitorFolderPath = UserSettings.WC3LocalFilesPath;
-                    process = LaunchWC3(tempMapLocation);
+                    process = LaunchWC3(tempMapLocation, executablePath);
                     scanner.ProcessId = process.Id;
                 };
 
                 form.RestartGameRequested += () => { restartProcess(); };
-                form.RequestGameRestart();
+                dispatcher.Invoke(() => form.RequestGameRestart());
 
                 dispatcher.Invoke(() => form.UpdateLabels(archive));
                 dispatcher.Invoke(() => form.ShowDialog());

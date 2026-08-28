@@ -49,7 +49,29 @@ public static class UserSettings
     {
         get
         {
-            return Path.GetDirectoryName(Path.GetDirectoryName(WC3ExePath));
+            var executableDirectory = Path.GetDirectoryName(WC3ExePath);
+            if (string.Equals(Path.GetFileName(executableDirectory), "x86_64", StringComparison.InvariantCultureIgnoreCase) ||
+                string.Equals(Path.GetFileName(executableDirectory), "x86", StringComparison.InvariantCultureIgnoreCase))
+            {
+                return Path.GetDirectoryName(executableDirectory);
+            }
+
+            return executableDirectory;
+        }
+    }
+
+    public static string LastInputMapPath
+    {
+        get => Properties.Settings.Default.LastInputMapPath;
+        set
+        {
+            if (Properties.Settings.Default.LastInputMapPath == value)
+            {
+                return;
+            }
+
+            Properties.Settings.Default.LastInputMapPath = value ?? "";
+            Properties.Settings.Default.Save();
         }
     }
 

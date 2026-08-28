@@ -155,6 +155,7 @@ public partial class frmMain : Window
 
         UserSettings.WC3ExePath = PromptUserForFileInstallPath("Warcraft III.exe", UserSettings.WC3ExePath);
         UserSettings.WorldEditExePath = PromptUserForFileInstallPath("World Editor.exe", UserSettings.WorldEditExePath);
+        tbInputFile.Text = UserSettings.LastInputMapPath;
         cbOutputFormat.SelectedIndex = 0;
 
         if (DebugSettings.BulkDeprotect)
@@ -186,7 +187,15 @@ public partial class frmMain : Window
 
     protected void btnInputFileBrowse_Click(object sender, RoutedEventArgs e)
     {
-        var fdInputFile = new Microsoft.Win32.OpenFileDialog { Filter = "Warcraft 3 Maps|*.w3m;*.w3x;*.w3n" };
+        var lastInputPath = UserSettings.LastInputMapPath;
+        var fdInputFile = new Microsoft.Win32.OpenFileDialog
+        {
+            Filter = "Warcraft 3 Maps|*.w3m;*.w3x;*.w3n",
+            InitialDirectory = Directory.Exists(Path.GetDirectoryName(lastInputPath))
+                ? Path.GetDirectoryName(lastInputPath)
+                : Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments),
+            FileName = File.Exists(lastInputPath) ? lastInputPath : ""
+        };
         if (fdInputFile.ShowDialog() == true)
         {
             if (fdInputFile.FileName.EndsWith(".w3n", StringComparison.InvariantCultureIgnoreCase))
@@ -198,6 +207,7 @@ public partial class frmMain : Window
             }
 
             tbInputFile.Text = fdInputFile.FileName;
+            UserSettings.LastInputMapPath = fdInputFile.FileName;
             EnableControls();
         }
     }

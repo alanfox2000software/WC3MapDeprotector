@@ -46,5 +46,17 @@ namespace WC3MapDeprotector.Properties {
                 this["WorldEditExePath"] = value;
             }
         }
+
+        [global::System.Configuration.UserScopedSettingAttribute()]
+        [global::System.Diagnostics.DebuggerNonUserCodeAttribute()]
+        [global::System.Configuration.DefaultSettingValueAttribute("")]
+        public string LastInputMapPath {
+            get {
+                return ((string)(this["LastInputMapPath"]));
+            }
+            set {
+                this["LastInputMapPath"] = value;
+            }
+        }
     }
 }

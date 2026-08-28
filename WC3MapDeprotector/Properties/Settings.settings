@@ -8,5 +8,8 @@
     <Setting Name="WorldEditExePath" Type="System.String" Scope="User">
       <Value Profile="(Default)">c:\Program Files (x86)\Warcraft III\_retail_\x86_64\World Editor.exe</Value>
     </Setting>
+    <Setting Name="LastInputMapPath" Type="System.String" Scope="User">
+      <Value Profile="(Default)"></Value>
+    </Setting>
   </Settings>
 </SettingsFile>

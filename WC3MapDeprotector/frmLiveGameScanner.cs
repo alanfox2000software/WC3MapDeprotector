@@ -77,11 +77,16 @@ public partial class frmLiveGameScanner : Window
         if (fdOpen.ShowDialog() == true && File.Exists(fdOpen.FileName))
         {
             WC3ExePath = fdOpen.FileName;
+            UserSettings.WC3ExePath = fdOpen.FileName;
         }
     }
 
     private void tbWC3ExePath_TextChanged(object sender, System.Windows.Controls.TextChangedEventArgs e)
     {
         UpdateLaunchCommand();
+        if (File.Exists(tbWC3ExePath.Text))
+        {
+            UserSettings.WC3ExePath = tbWC3ExePath.Text;
+        }
     }
 }
