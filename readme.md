@@ -417,6 +417,8 @@ Pentru recuperare manuală:
 
 Pentru mai multe nume recuperate, folosește listfile merging în MPQEditor: `Tools > W3X Name Scanner > Scan > Merge Listfiles`, indicând listfile-ul din `%APPDATA%\WC3MapDeprotector`. Repornește apoi deprotejarea. Listfile-ul inclus este cuprinzător, dar nu poate acoperi toate resursele hărților noi.
 
+În timpul scanării live, copia temporară a hărții este creată în `%TEMP%\WC3MapDeprotector\LiveGameScan\` și calea exactă apare în `Debug Log`. Această copie este ștearsă automat după închiderea scannerului; copiaz-o în alt folder dacă vrei să o deschizi manual.
+
 ### Unități duplicate
 
 World Editor generează obiectele pre-plasate din `war3mapUnits.doo` și funcția `CreateAllUnits` din `war3map.j`. Dacă protectorul a alterat scriptul, ambele surse pot rămâne active. Caută în triggere funcția `main_old` și apelurile către ea, apoi comentează manual crearea duplicată. Aceeași problemă poate apărea la item-uri, camere, sunete și regiuni.

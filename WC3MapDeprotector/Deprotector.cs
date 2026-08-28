@@ -212,6 +212,11 @@ public partial class Deprotector(string inMapFile, string outMapFile, Deprotecti
 
     protected Process LaunchWC3(string mapFileName)
     {
+        if (!File.Exists(UserSettings.WC3ExePath))
+        {
+            throw new FileNotFoundException("Warcraft III.exe was not found. Select the Warcraft III game client executable, not World Editor.exe.", UserSettings.WC3ExePath);
+        }
+
         return Utils.ExecuteCommand(UserSettings.WC3ExePath, $"-loadfile \"{mapFileName}\"", ProcessWindowStyle.Maximized);
     }
 
@@ -223,10 +228,13 @@ public partial class Deprotector(string inMapFile, string outMapFile, Deprotecti
         Registry.SetValue(REGISTRY_KEY, REGISTRY_VALUE, 1);
 
         Process process = null;
-        var tempMapLocation = Path.ChangeExtension(Path.GetTempPath(), "WC3MapDeprotector_LiveGameScan" + Path.GetExtension(_inMapFile));
+        var liveScanFolder = Path.Combine(Path.GetTempPath(), "WC3MapDeprotector", "LiveGameScan");
+        Directory.CreateDirectory(liveScanFolder);
+        var tempMapLocation = Path.Combine(liveScanFolder, $"{Path.GetFileNameWithoutExtension(_inMapFile)}_LiveGameScan{Path.GetExtension(_inMapFile)}");
         try
         {
             File.Copy(_inMapFile, tempMapLocation, true);
+            _logEvent($"Live Game Scanner map: {tempMapLocation}");
 
             var war3mapj = (new[] { JassMapScript.FileName, JassMapScript.FullName }).Select(x => Path.Combine(DiscoveredFilesPath, x)).Where(x => File.Exists(x)).FirstOrDefault();
             if (File.Exists(war3mapj))
