@@ -16,20 +16,53 @@ public partial class StormMPQArchive : IDisposable
     protected bool TryGetSafeExtractedFilePath(string archiveFileName, out string extractedFilePath)
     {
         extractedFilePath = null;
-        if (string.IsNullOrWhiteSpace(archiveFileName) || Path.IsPathRooted(archiveFileName))
+        if (string.IsNullOrWhiteSpace(archiveFileName))
         {
             return false;
         }
 
-        var extractRoot = Path.GetFullPath(_extractFolder).TrimEnd(Path.DirectorySeparatorChar) + Path.DirectorySeparatorChar;
-        var candidate = Path.GetFullPath(Path.Combine(_extractFolder, archiveFileName.TrimStart('\\', '/')));
-        if (!candidate.StartsWith(extractRoot, StringComparison.InvariantCultureIgnoreCase))
+        try
+        {
+            var extractRoot = Path.GetFullPath(_extractFolder).TrimEnd(Path.DirectorySeparatorChar) + Path.DirectorySeparatorChar;
+            var candidate = Path.GetFullPath(Path.Combine(_extractFolder, archiveFileName.TrimStart('\\', '/')));
+            if (!candidate.StartsWith(extractRoot, StringComparison.InvariantCultureIgnoreCase))
+            {
+                return false;
+            }
+
+            extractedFilePath = candidate;
+            return true;
+        }
+        catch (ArgumentException)
         {
             return false;
         }
+        catch (NotSupportedException)
+        {
+            return false;
+        }
+    }
 
-        extractedFilePath = candidate;
-        return true;
+    protected bool TryGetStoredExtractedFilePath(string storedFileName, out string extractedFilePath)
+    {
+        if (!string.IsNullOrWhiteSpace(storedFileName))
+        {
+            if (Path.IsPathRooted(storedFileName))
+            {
+                if (!Path.GetFullPath(storedFileName).StartsWith(Path.GetFullPath(_extractFolder).TrimEnd(Path.DirectorySeparatorChar) + Path.DirectorySeparatorChar, StringComparison.InvariantCultureIgnoreCase))
+                {
+                    extractedFilePath = null;
+                    return false;
+                }
+
+                storedFileName = Path.GetRelativePath(_extractFolder, storedFileName);
+            }
+
+            return TryGetSafeExtractedFilePath(storedFileName, out extractedFilePath);
+        }
+
+        extractedFilePath = null;
+        return false;
     }
 
     protected void TryDeleteExtractedFile(string archiveFileName)
@@ -47,13 +80,24 @@ public partial class StormMPQArchive : IDisposable
     {
         try
         {
-            if (!File.Exists(sourceFilePath))
+            if (!TryGetStoredExtractedFilePath(sourceFilePath.StartsWith(_extractFolder, StringComparison.InvariantCultureIgnoreCase)
+                ? Path.GetRelativePath(_extractFolder, sourceFilePath)
+                : sourceFilePath, out var safeSourcePath) ||
+                !TryGetStoredExtractedFilePath(destinationFilePath.StartsWith(_extractFolder, StringComparison.InvariantCultureIgnoreCase)
+                ? Path.GetRelativePath(_extractFolder, destinationFilePath)
+                : destinationFilePath, out var safeDestinationPath))
+            {
+                _logEvent($"Skipping copy involving an unsafe extracted path: {sourceFilePath} -> {destinationFilePath}");
+                return false;
+            }
+
+            if (!File.Exists(safeSourcePath))
             {
                 _logEvent($"Skipping copy because the source file no longer exists: {sourceFilePath}");
                 return false;
             }
 
-            File.Copy(sourceFilePath, destinationFilePath, true);
+            File.Copy(safeSourcePath, safeDestinationPath, true);
             return true;
         }
         catch (FileNotFoundException)
@@ -186,7 +230,13 @@ public partial class StormMPQArchive : IDisposable
     {
         md5Hash = null;
 
-        var extractedPath = Path.Combine(_extractFolder, localDiskFileName);
+        if (!TryGetStoredExtractedFilePath(localDiskFileName, out var extractedPath))
+        {
+            _logEvent($"Skipping extraction to unsafe path: {localDiskFileName}");
+            fileIndex = 0;
+            encryptionKey = 0;
+            return false;
+        }
         var destinationExistedBeforeExtraction = File.Exists(extractedPath);
         try
         {
@@ -432,7 +482,13 @@ public partial class StormMPQArchive : IDisposable
     protected object _discoverFileLock = new object();
     public bool DiscoverFile(string archiveFileName, out string md5Hash)
     {
-        archiveFileName = archiveFileName.Trim('\\');
+        archiveFileName = archiveFileName.Trim('\\', '/');
+        if (!TryGetSafeExtractedFilePath(Path.Combine(DISCOVERED_FOLDER, archiveFileName), out var safeDiscoveredPath))
+        {
+            md5Hash = null;
+            _logEvent($"Skipping discovery of unsafe MPQ path: {archiveFileName}");
+            return false;
+        }
 
         if (_discoveredFileNameToMD5.TryGetValue(archiveFileName, out md5Hash))
         {
@@ -506,7 +562,7 @@ public partial class StormMPQArchive : IDisposable
                     pseudoFileFullPath = newPseudoFileFullPath;
                 }
 
-                var extractedPath = Path.Combine(_extractFolder, DISCOVERED_FOLDER, archiveFileName);
+                var extractedPath = safeDiscoveredPath;
                 var discoveredParentDirectory = Path.GetDirectoryName(extractedPath);
                 if (string.IsNullOrWhiteSpace(discoveredParentDirectory) || File.Exists(discoveredParentDirectory))
                 {
@@ -600,7 +656,10 @@ public partial class StormMPQArchive : IDisposable
                 {
                     //NOTE: This happens when a fake MPQFullHash entry points to a legitimiate FileIndex and we can't determine which name is real & which is fake, so we duplicate the file
                     var existingFileName = _md5ToLocalDiskFileName[md5Hash];
-                    File.Copy(Path.Combine(_extractFolder, existingFileName), extractedPath, true);
+                    if (!TryCopyFile(Path.Combine(_extractFolder, existingFileName), extractedPath))
+                    {
+                        return false;
+                    }
                 }
 
                 return true;
