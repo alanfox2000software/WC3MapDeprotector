@@ -126,6 +126,16 @@ public partial class frmMain : Window
         }
     }
 
+    private void AppendDebugLog(string message)
+    {
+        var timestamp = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss.fff", System.Globalization.CultureInfo.InvariantCulture);
+        var timestampedMessage = string.Join(
+            Environment.NewLine,
+            (message ?? "").Split(Environment.NewLine, StringSplitOptions.None)
+                .Select(line => $"[{timestamp}] {line}"));
+        tbDebugLog.AppendText(timestampedMessage + Environment.NewLine);
+    }
+
     protected string PromptUserForFileInstallPath(string fileName, string defaultPath)
     {
         var result = defaultPath;
@@ -228,7 +238,7 @@ public partial class frmMain : Window
             {
                 Dispatcher.BeginInvoke(() =>
                 {
-                    tbDebugLog.AppendText(log + Environment.NewLine);
+                    AppendDebugLog(log);
                 });
 
                 if (_cancel)
@@ -286,7 +296,7 @@ public partial class frmMain : Window
             {
                 System.Windows.MessageBox.Show(ex.Message, "ERROR");
             }
-            tbDebugLog.AppendText(ex.Message);
+            AppendDebugLog(ex.Message);
             tbWarningMessages.AppendText(ex.Message);
         }
         finally
