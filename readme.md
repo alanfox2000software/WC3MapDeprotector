@@ -242,7 +242,7 @@ Acest mecanism este necesar deoarece o textură poate fi referită de un model, 
 - reface fișierele native lipsă din harta blank;
 - activează JassHelper în `war3mapExtra.txt`;
 - face upgrade la formatele Reforged;
-- adaugă watermark-uri și marcaje de identificare;
+- păstrează conținutul hărții fără watermark-uri sau marcaje adăugate de aplicație;
 - construiește arhiva MPQ finală.
 
 ## Formatele Warcraft III

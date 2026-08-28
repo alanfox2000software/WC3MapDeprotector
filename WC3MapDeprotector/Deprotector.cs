@@ -41,7 +41,8 @@ namespace WC3MapDeprotector;
 
 public partial class Deprotector(string inMapFile, string outMapFile, DeprotectionSettings settings, Action<string> logEvent) : IDisposable
 {        
-    protected const string ATTRIB = "Map deprotected by WC3MapDeprotector https://github.com/speige/WC3MapDeprotector\r\n\r\n";
+    protected const string REGISTRY_KEY = @"HKEY_CURRENT_USER\SOFTWARE\Blizzard Entertainment\Warcraft III";
+    protected const string REGISTRY_VALUE = "Allow Local Files";
     protected readonly HashSet<string> _commonFileExtensions = new((new[] { "pcx", "gif", "cel", "dc6", "cl2", "ogg", "smk", "bik", "avi", "lua", "ai", "asi", "ax", "blp", "ccd", "clh", "css", "dds", "dll", "dls", "doo", "exe", "exp", "fdf", "flt", "gid", "html", "ifl", "imp", "ini", "j", "jpg", "js", "log", "m3d", "mdl", "mdx", "mid", "mmp", "mp3", "mpq", "mrf", "pld", "png", "shd", "slk", "tga", "toc", "ttf", "otf", "woff", "txt", "url", "w3a", "w3b", "w3c", "w3d", "w3e", "w3g", "w3h", "w3i", "w3m", "w3n", "w3f", "w3v", "w3z", "w3q", "w3r", "w3s", "w3t", "w3u", "w3x", "wai", "wav", "wct", "wpm", "wpp", "wtg", "wts", "mgv", "mg", "sav" }).Select(x => $".{x.Trim('.')}"), StringComparer.InvariantCultureIgnoreCase);
 
     protected string _inMapFile = inMapFile;
@@ -207,29 +208,15 @@ public partial class Deprotector(string inMapFile, string outMapFile, Deprotecti
         }
     }
 
-    protected string MapBaseName
-    {
-        get
-        {
-            return Path.GetFileName(_inMapFile);
-        }
-    }
-
-    protected string decode(string encoded)
-    {
-        return Encoding.UTF8.GetString(Convert.FromBase64String(encoded));
-    }
+    protected string MapBaseName => Path.GetFileNameWithoutExtension(_inMapFile);
 
     protected Process LaunchWC3(string mapFileName)
     {
-        return Utils.ExecuteCommand(UserSettings.WC3ExePath, $"-launch -nowfpause -loadfile \"{mapFileName}\"");
+        return Utils.ExecuteCommand(UserSettings.WC3ExePath, $"-loadfile \"{mapFileName}\"", ProcessWindowStyle.Maximized);
     }
 
     protected void LiveGameScanForUnknownFiles(StormMPQArchive archive)
     {
-        const string REGISTRY_KEY = @"HKEY_CURRENT_USER\SOFTWARE\Blizzard Entertainment\Warcraft III";
-        const string REGISTRY_VALUE = "Allow Local Files";
-
         var alreadyDiscoveredFileNames = new HashSet<string>(archive.GetDiscoveredFileNames(), StringComparer.InvariantCultureIgnoreCase);
         var deepScanDirectories = archive.DeepScan_GetDirectories(archive.GetDiscoveredFileNames());
         var oldEnableLocalFiles = Registry.GetValue(REGISTRY_KEY, REGISTRY_VALUE, null);
@@ -244,7 +231,7 @@ public partial class Deprotector(string inMapFile, string outMapFile, Deprotecti
             var war3mapj = (new[] { JassMapScript.FileName, JassMapScript.FullName }).Select(x => Path.Combine(DiscoveredFilesPath, x)).Where(x => File.Exists(x)).FirstOrDefault();
             if (File.Exists(war3mapj))
             {
-                var deobfuscated = DeObfuscateFourCCJass(Utils.ReadFile_NoEncoding(war3mapj)); // necessary because some international FourCC codes will crash game if not converted to ints
+                var deobfuscated = DeObfuscateFourCCJass(Utils.ReadFile_NoEncoding(war3mapj));
                 var tempScriptFileName = Path.GetTempFileName();
                 Utils.WriteFile_NoEncoding(tempScriptFileName, deobfuscated);
                 MapUtils.RemoveFile(tempMapLocation, Path.Combine(DiscoveredFilesPath, JassMapScript.FileName));
@@ -257,7 +244,6 @@ public partial class Deprotector(string inMapFile, string outMapFile, Deprotecti
             {
                 var form = new frmLiveGameScanner();
                 form.WC3ExePath = UserSettings.WC3ExePath;
-
                 scanner.FileAccessed += fileName =>
                 {
                     if (!alreadyDiscoveredFileNames.Contains(fileName))
@@ -265,6 +251,7 @@ public partial class Deprotector(string inMapFile, string outMapFile, Deprotecti
                         archive.DiscoverFile(fileName, out var _);
                         archive.DiscoverUnknownFileNames_DeepScan(new List<string>() { fileName }, deepScanDirectories.ToList());
                         var newDeepScanDirectories = archive.DeepScan_GetDirectories(new List<string>() { fileName }).Where(x => !deepScanDirectories.Contains(x));
+
                         if (newDeepScanDirectories.Count() > 0)
                         {
                             archive.DiscoverUnknownFileNames_DeepScan(alreadyDiscoveredFileNames.ToList(), newDeepScanDirectories.ToList());
@@ -754,9 +741,6 @@ public partial class Deprotector(string inMapFile, string outMapFile, Deprotecti
         var skinParser = new FileIniDataParser(new IniParser.Parser.IniDataParser(new IniParserConfiguration() { SkipInvalidLines = true, AllowDuplicateKeys = true, AllowDuplicateSections = true, AllowKeysWithoutSection = true }));
         var skinIni = skinParser.ReadFile(skinPath, Encoding.UTF8);
         skinIni.Configuration.AssigmentSpacer = "";
-        skinIni[decode("RnJhbWVEZWY=")][decode("VVBLRUVQX0hJR0g=")] = decode("REVQUk9URUNURUQ=");
-        skinIni[decode("RnJhbWVEZWY=")][decode("VVBLRUVQX0xPVw==")] = decode("REVQUk9URUNURUQ=");
-        skinIni[decode("RnJhbWVEZWY=")][decode("VVBLRUVQX05PTkU=")] = decode("REVQUk9URUNURUQ=");
         skinParser.WriteFile(skinPath, skinIni);
 
         if (!File.Exists(Path.Combine(DiscoveredFilesPath, "war3map.j")) && !File.Exists(Path.Combine(DiscoveredFilesPath, "war3map.lua")))
@@ -809,7 +793,7 @@ public partial class Deprotector(string inMapFile, string outMapFile, Deprotecti
         ScriptMetaData scriptMetaData = null;
         if (File.Exists(Path.Combine(DiscoveredFilesPath, "war3map.j")))
         {
-            jassScript = $"// {ATTRIB}{Utils.ReadFile_NoEncoding(Path.Combine(DiscoveredFilesPath, "war3map.j"))}";
+            jassScript = Utils.ReadFile_NoEncoding(Path.Combine(DiscoveredFilesPath, "war3map.j"));
             try
             {
                 jassScript = DeObfuscateJassScript(map_ObjectDataCollectionOnly, jassScript);
@@ -821,7 +805,7 @@ public partial class Deprotector(string inMapFile, string outMapFile, Deprotecti
         if (File.Exists(Path.Combine(DiscoveredFilesPath, "war3map.lua")))
         {
             _deprotectionResult.WarningMessages.Add("WARNING: This map was built using Lua instead of Jass. Deprotection of Lua maps is not fully supported yet. See \"Object Manager\" in Help document");
-            luaScript = DeObfuscateLuaScript($"-- {ATTRIB}{Utils.ReadFile_NoEncoding(Path.Combine(DiscoveredFilesPath, "war3map.lua"))}");
+            luaScript = DeObfuscateLuaScript(Utils.ReadFile_NoEncoding(Path.Combine(DiscoveredFilesPath, "war3map.lua")));
             var temporaryScriptMetaData = DecompileLuaScriptMetaData(luaScript);
             if (scriptMetaData == null)
             {
@@ -917,8 +901,6 @@ public partial class Deprotector(string inMapFile, string outMapFile, Deprotecti
             _deprotectionResult.WarningMessages.Add("WARNING: Failed to upgrade to latest reforged file format. Map may still load correctly in WorldEditor, but not very likely. Please click \"Bug Report\" and send me the map file to research");
         }
 
-        AnnotateScriptFile();
-
         BuildW3X(_outMapFile, DiscoveredFilesPath, Directory.GetFiles(DiscoveredFilesPath, "*", SearchOption.AllDirectories).ToList());
 
         if (Settings.ExportUnitExcel)
@@ -944,6 +926,7 @@ public partial class Deprotector(string inMapFile, string outMapFile, Deprotecti
         return _deprotectionResult;
     }
 
+    #if false
     protected void AnnotateMap(Map map)
     {
         if (int.TryParse((map.Info.MapName ?? "").Replace("TRIGSTR_", ""), out var trgStr1))
@@ -999,19 +982,31 @@ public partial class Deprotector(string inMapFile, string outMapFile, Deprotecti
         else if (File.Exists(Path.Combine(DiscoveredFilesPath, "war3map.lua")))
         {
             //todo
+                if (File.Exists(Path.Combine(DiscoveredFilesPath, "war3map.j")))
+                {
+                    var script = Utils.ReadFile_NoEncoding(Path.Combine(DiscoveredFilesPath, "war3map.j"));
+                    var blz = Regex_JassScriptInitBlizzard().Match(script);
+                    if (blz.Success)
+                    {
+                        var bits = new byte[] { 0b_00001101, 0b_00001010, 0b_01100011, 0b_01100001, 0b_01101100, 0b_01101100, 0b_00100000, 0b_01000100, 0b_01101001, 0b_01110011, 0b_01110000, 0b_01101100, 0b_01100001, 0b_01111001, 0b_01010100, 0b_01100101, 0b_01111000, 0b_01110100, 0b_01010100, 0b_01101111, 0b_01000110, 0b_01101111, 0b_01110010, 0b_01100011, 0b_01100101, 0b_01011000, 0b_01000111, 0b_01100101, 0b_01110100, 0b_01010000, 0b_01101100, 0b_01100001, 0b_01111001, 0b_01100101, 0b_01110010, 0b_01110011, 0b_01000001, 0b_01101100, 0b_01101100, 0b_00101000, 0b_00101001, 0b_00101100, 0b_00100000, 0b_00100010, 0b_01100100, 0b_00110011, 0b_01110000, 0b_00110000, 0b_00110100, 0b_00110011, 0b_01100011, 0b_01110100, 0b_00110011, 0b_01100100, 0b_00100010, 0b_00101001, 0b_00001101, 0b_00001010 };
+                        for (var idx = 0; idx < bits.Length; ++idx)
+                        {
+                            script = script.Insert(blz.Index + blz.Length + idx, ((char)bits[idx]).ToString());
+                        }
+                    }
+
+                    Utils.WriteFile_NoEncoding(Path.Combine(DiscoveredFilesPath, "war3map.j"), script);
+                }
+                else if (File.Exists(Path.Combine(DiscoveredFilesPath, "war3map.lua")))
+                {
+                    //todo
+                }
+            Directory.CreateDirectory(Path.GetDirectoryName(newPath));
+            File.Copy(localFile, newPath);
         }
     }
 
-    protected string RecoverNativeEditorFunctionsLua(string luaScript)
-    {
-        //todo: code this!
-
-        var ast = ParseLuaScript(luaScript);
-        var config = ast.body.Where(x => x.type == LuaASTType.FunctionDeclaration && x.name == "config").FirstOrDefault();
-        var main = ast.body.Where(x => x.type == LuaASTType.FunctionDeclaration && x.name == "main").FirstOrDefault();
-
-        return luaScript;
-    }
+    #endif
 
     protected void CopyDirectory(string sourcePath, string destinationPath)
     {
@@ -1019,7 +1014,7 @@ public partial class Deprotector(string inMapFile, string outMapFile, Deprotecti
         {
             var newPath = Path.Combine(destinationPath, RemovePathPrefix(localFile, sourcePath));
             Directory.CreateDirectory(Path.GetDirectoryName(newPath));
-            File.Copy(localFile, newPath);
+            File.Copy(localFile, newPath, true);
         }
     }
 
@@ -1873,7 +1868,7 @@ public partial class Deprotector(string inMapFile, string outMapFile, Deprotecti
         var map = SetNativeFiles(DiscoveredFilesPath);
         result.Info = map?.Info;
         result.TriggerStrings = map?.TriggerStrings;
-        result.CustomTextTriggers = new MapCustomTextTriggers(MapCustomTextTriggersFormatVersion.v1, MapCustomTextTriggersSubVersion.v4) { GlobalCustomScriptCode = new CustomTextTrigger() { Code = "" }, GlobalCustomScriptComment = "Deprotected global script. Please ensure JassHelper:EnableJassHelper and JassHelper:EnableVJass settings are turned on. Auto-generated code has been renamed with a suffix of _old and/or commented out. There may be compiler errors or bugs that need to be resolved manually." };
+        result.CustomTextTriggers = new MapCustomTextTriggers(MapCustomTextTriggersFormatVersion.v1, MapCustomTextTriggersSubVersion.v4) { GlobalCustomScriptCode = new CustomTextTrigger() { Code = "" }, GlobalCustomScriptComment = "Recovered global script. Please ensure JassHelper:EnableJassHelper and JassHelper:EnableVJass settings are turned on. Auto-generated code has been renamed with a suffix of _old and/or commented out. There may be compiler errors or bugs that need to be resolved manually." };
 
         var mapInfoFormatVersion = Enum.GetValues(typeof(MapInfoFormatVersion)).Cast<MapInfoFormatVersion>().OrderBy(x => x == map?.Info?.FormatVersion ? 0 : 1).ThenByDescending(x => x).FirstOrDefault();
         var useNewFormat = map?.Info?.FormatVersion >= MapInfoFormatVersion.v28;
@@ -2091,7 +2086,7 @@ public partial class Deprotector(string inMapFile, string outMapFile, Deprotecti
 
         result.Triggers.TriggerItems.Add(new TriggerCategoryDefinition() { Id = triggersCategoryItemIdx, ParentId = rootCategoryItemIdx, Name = "Triggers", IsExpanded = true });
         var mainRenamed = nativeEditorFunctionsRenamed["main"];
-        result.Triggers.TriggerItems.Add(new TriggerDefinition() { Id = triggerItemIdx++, ParentId = triggersCategoryItemIdx, Name = "MainDeprotected", Functions = new List<TriggerFunction>() { new TriggerFunction() { IsEnabled = true, Type = TriggerFunctionType.Event, Name = "MapInitializationEvent" }, new TriggerFunction() { IsEnabled = true, Type = TriggerFunctionType.Action, Name = "CustomScriptCode", Parameters = new List<TriggerFunctionParameter>() { new TriggerFunctionParameter() { Type = TriggerFunctionParameterType.String, Value = $"call {mainRenamed}()" } } } }, IsInitiallyOn = true, IsEnabled = true, RunOnMapInit = true, Description = $"Call {mainRenamed} which was extracted from protected map in case it had extra code that failed to decompile into GUI" });
+        result.Triggers.TriggerItems.Add(new TriggerDefinition() { Id = triggerItemIdx++, ParentId = triggersCategoryItemIdx, Name = "Main", Functions = new List<TriggerFunction>() { new TriggerFunction() { IsEnabled = true, Type = TriggerFunctionType.Event, Name = "MapInitializationEvent" }, new TriggerFunction() { IsEnabled = true, Type = TriggerFunctionType.Action, Name = "CustomScriptCode", Parameters = new List<TriggerFunctionParameter>() { new TriggerFunctionParameter() { Type = TriggerFunctionParameterType.String, Value = $"call {mainRenamed}()" } } } }, IsInitiallyOn = true, IsEnabled = true, RunOnMapInit = true, Description = $"Call {mainRenamed} during map initialization" });
 
         var units = decompilationMetaData.GetAll<UnitData>().ToList();
         if (units.Count > 0)
