@@ -39,7 +39,7 @@ namespace WC3MapDeprotector;
 // https://867380699.github.io/blog/2019/05/09/W3X_Files_Format
 // https://world-editor-tutorials.thehelper.net/cat_usersubmit.php?view=42787
 
-public partial class Deprotector(string inMapFile, string outMapFile, DeprotectionSettings settings, Action<string> logEvent) : IDisposable
+public partial class Deprotector(string inMapFile, string outMapFile, DeprotectionSettings settings, Action<string> logEvent, Action<int, string> progressEvent = null) : IDisposable
 {        
     protected const string REGISTRY_KEY = @"HKEY_CURRENT_USER\SOFTWARE\Blizzard Entertainment\Warcraft III";
     protected const string REGISTRY_VALUE = "Allow Local Files";
@@ -49,8 +49,14 @@ public partial class Deprotector(string inMapFile, string outMapFile, Deprotecti
     protected string _outMapFile = outMapFile;
     public DeprotectionSettings Settings { get; private set; } = settings;
     protected readonly Action<string> _logEvent = logEvent;
+    protected readonly Action<int, string> _progressEvent = progressEvent;
     protected DeprotectionResult _deprotectionResult;
     protected ObjectEditor _objectEditor;
+
+    protected void ReportProgress(int percentage, string stage)
+    {
+        _progressEvent?.Invoke(Math.Clamp(percentage, 0, 100), stage);
+    }
 
     protected void AddToGlobalListFile(string fileName)
     {
@@ -383,6 +389,7 @@ public partial class Deprotector(string inMapFile, string outMapFile, Deprotecti
 
     public async Task<DeprotectionResult> Deprotect()
     {
+        ReportProgress(0, "Starting");
         _deprotectionResult = new DeprotectionResult();
         var oldInMapFile = _inMapFile;
         _inMapFile = RemoveNonVisibleAsciiChars(_inMapFile);
@@ -415,6 +422,7 @@ public partial class Deprotector(string inMapFile, string outMapFile, Deprotecti
         }
 
         _logEvent($"Processing map: {MapBaseName}");
+        ReportProgress(5, "Preparing workspace");
 
         CleanTemp();
 
@@ -450,6 +458,7 @@ public partial class Deprotector(string inMapFile, string outMapFile, Deprotecti
             CopyDirectory(Path.Combine(GameDataFilesPath, ObjectEditor_BaseGameDataFiles_SelectedLocaleFolder, folder), Path.Combine(ObjectEditorDataFilesFolder, folder));
         }
         _objectEditor = new ObjectEditor(ObjectEditorDataFilesFolder);
+        ReportProgress(15, "Loading game data");
 
         if (!File.Exists(_inMapFile))
         {
@@ -476,6 +485,7 @@ public partial class Deprotector(string inMapFile, string outMapFile, Deprotecti
         Map map_ObjectDataCollectionOnly;
         using (var inMPQArchive = new StormMPQArchive(_inMapFile, ExtractedFilesPath, _logEvent, _deprotectionResult))
         {
+            ReportProgress(25, "Extracting map archive");
             if (ExtractFileFromArchive(inMPQArchive, "(listfile)"))
             {
                 inMPQArchive.ProcessListFile(File.ReadAllLines(Path.Combine(DiscoveredFilesPath, "(listfile)")).ToList());
@@ -599,6 +609,7 @@ public partial class Deprotector(string inMapFile, string outMapFile, Deprotecti
             if (inMPQArchive.ShouldKeepScanningForUnknowns)
             {
                 _logEvent("Scanning for unknown filenames...");
+                ReportProgress(40, "Scanning unknown files");
                 var map = SetNativeFiles(DiscoveredFilesPath);
                 var previousScannedFiles = new HashSet<string>(possibleFileNames_parsed, StringComparer.InvariantCultureIgnoreCase);
                 var scannedFiles = ParseMapForUnknowns(map, unknownFileExtensions);
@@ -749,6 +760,7 @@ public partial class Deprotector(string inMapFile, string outMapFile, Deprotecti
         }
 
         PatchW3I();
+        ReportProgress(55, "Reconstructing map data");
 
         //These are probably protected, but the only way way to verify if they aren't is to parse the script (which is probably obfuscated), but if we can sucessfully parse, then we can just re-generate them to be safe.
         MoveExtractedFileToDeletedFolder(Path.Combine(DiscoveredFilesPath, MapUnits.FileName));
@@ -862,6 +874,8 @@ public partial class Deprotector(string inMapFile, string outMapFile, Deprotecti
             }
         }
 
+        ReportProgress(70, "Rebuilding triggers and units");
+
         if (!File.Exists(Path.Combine(DiscoveredFilesPath, MapUnits.FileName)))
         {
             _deprotectionResult.CountOfProtectionsFound++;
@@ -893,6 +907,7 @@ public partial class Deprotector(string inMapFile, string outMapFile, Deprotecti
         extraParser.WriteFile(extraPath, extraIni);
 
         BuildImportList();
+        ReportProgress(80, "Applying map repairs");
 
         var autoUpgradeError = false;
         try
@@ -926,6 +941,7 @@ public partial class Deprotector(string inMapFile, string outMapFile, Deprotecti
         }
 
         BuildW3X(_outMapFile, DiscoveredFilesPath, Directory.GetFiles(DiscoveredFilesPath, "*", SearchOption.AllDirectories).ToList());
+        ReportProgress(92, "Writing output map");
 
         if (Settings.ExportUnitExcel)
         {
@@ -946,6 +962,7 @@ public partial class Deprotector(string inMapFile, string outMapFile, Deprotecti
         //todo: open final file in WorldEditor with "Local Files" to find remaining textures/3dModels?
 
         _deprotectionResult.WarningMessages = _deprotectionResult.WarningMessages.Distinct().ToList();
+        ReportProgress(100, "Completed");
 
         return _deprotectionResult;
     }

@@ -110,7 +110,7 @@ La prima rulare, aplicația cere căile către:
 <directorul hărții>\deprotected\<nume>_deprotected.w3x
 ```
 
-Dacă este bifată opțiunea **Export units to Excel**, aplicația creează lângă hartă și fișierul `<nume>_deprotected.xlsx`. Workbook-ul conține foile `UnitDefinitions` (date tehnice complete), `PlacedUnits` (unitățile plasate și valorile lor de instanță), `Simplified Units` (listă simplificată, doar unități cu cost gold pozitiv, damage în format min-max și range numeric) și `Abilities` (ID, nume, tooltip, descriere și area of effect pe niveluri). Unitățile cu gold cost zero sau fără gold cost sunt excluse din foaia simplificată, iar informațiile de splash apar în coloana `Abilities` doar când există valori reale.
+Dacă este bifată opțiunea **Export units to Excel**, aplicația creează lângă hartă și fișierul `<nume>_deprotected.xlsx`. Workbook-ul conține foile `UnitDefinitions` (date tehnice complete), `PlacedUnits` (unitățile plasate și valorile lor de instanță), `Simplified Units` (listă simplificată, doar unități cu cost gold pozitiv, damage în format min-max și range numeric) și `Abilities` (ID, nume, tooltip, descriere și area of effect pe niveluri). Unitățile cu gold cost zero sau fără gold cost sunt excluse din foaia simplificată, iar informațiile de splash apar în coloana `Abilities` doar când există valori reale. Abilitățile `A774` și `A008` sunt ignorate intenționat.
 
 Hărțile de campanie `.w3n` nu sunt procesate direct. Misiunile trebuie mai întâi extrase ca hărți `.w3x`.
 

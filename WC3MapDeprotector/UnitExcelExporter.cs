@@ -9,6 +9,12 @@ namespace WC3MapDeprotector;
 
 public static class UnitExcelExporter
 {
+    private static readonly HashSet<string> IgnoredAbilityIds = new(StringComparer.InvariantCultureIgnoreCase)
+    {
+        "A774",
+        "A008"
+    };
+
     private static readonly (string Header, string Id)[] RequestedFields =
     {
         ("Name", "unam"),
@@ -45,7 +51,7 @@ public static class UnitExcelExporter
         }
 
         var units = workbook.Worksheets.Add("Simplified Units");
-        WriteHeaders(units, new[] { "Unit Name", "Gold Cost", "Damage", "Range", "Armor", "Armor Type", "Damage Type", "Abilities" });
+        WriteHeaders(units, headers: new[] { "Unit Name", "Gold Cost", "Damage", "Range", "Armor", "Armor Type", "Damage Type", "Abilities" });
         row = 2;
         var exportedAbilities = new Dictionary<string, (string Id, string Name, string Tooltip, string Description, string Area)>(StringComparer.InvariantCultureIgnoreCase);
         foreach (var (id, data) in objectEditor.GetEffectiveUnitDefinitions())
@@ -65,6 +71,11 @@ public static class UnitExcelExporter
             var abilityDescriptions = new List<string>();
             foreach (var abilityId in abilityIds)
             {
+                if (IgnoredAbilityIds.Contains(abilityId))
+                {
+                    continue;
+                }
+
                 var ability = GetAbilityDescription(objectEditor, abilityId);
                 exportedAbilities[ability.Id] = ability;
                 abilityDescriptions.Add(FormatAbilitySummary(ability));
@@ -180,7 +191,7 @@ public static class UnitExcelExporter
         var small = GetDisplayValue(data, "ua1q");
         var radius = GetDisplayValue(data, "usr1");
         var targets = GetDisplayValue(data, "ua1p");
-        if (!HasValue(full) && !HasValue(medium) && !HasValue(small) && !HasValue(radius) && !HasValue(targets))
+        if (!HasNumericValue(full) && !HasNumericValue(medium) && !HasNumericValue(small) && !HasNumericValue(radius) && !HasTargetValue(targets))
         {
             return "";
         }
@@ -188,10 +199,14 @@ public static class UnitExcelExporter
         return $"Full: {full}; Medium: {medium}; Small: {small}; Radius: {radius}; Targets: {targets}";
     }
 
-    private static bool HasValue(string value)
+    private static bool HasNumericValue(string value)
     {
-        if (string.IsNullOrWhiteSpace(value) || value == "-") return false;
-        return !double.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out var number) || number != 0;
+        return double.TryParse(value?.Trim(), NumberStyles.Float, CultureInfo.InvariantCulture, out var number) && number != 0;
+    }
+
+    private static bool HasTargetValue(string value)
+    {
+        return !string.IsNullOrWhiteSpace(value) && value.Trim() != "_" && value.Trim() != "-";
     }
 
     private static string NormalizeOptionalText(string value)

@@ -245,6 +245,13 @@ public partial class frmMain : Window
                 {
                     throw new Exception("User Cancelled");
                 }
+            }, (percentage, stage) =>
+            {
+                Dispatcher.BeginInvoke(() =>
+                {
+                    pbRebuildProgress.Value = percentage;
+                    tbProgress.Text = $"{percentage}% — {stage}";
+                });
             }))
             {
                 _bruteForceCancellationToken = deprotector.Settings.BruteForceCancellationToken;
@@ -290,6 +297,10 @@ public partial class frmMain : Window
         }
         catch (Exception ex)
         {
+            _ = Dispatcher.BeginInvoke(() =>
+            {
+                tbProgress.Text = _cancel ? "Canceled" : "Error";
+            });
             ForceWindowToFront();
             System.Media.SystemSounds.Exclamation.Play();
             if (!DebugSettings.BulkDeprotect)
