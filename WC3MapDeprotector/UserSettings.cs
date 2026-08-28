@@ -88,6 +88,21 @@ public static class UserSettings
         }
     }
 
+    public static bool AutoLaunchGame
+    {
+        get => Properties.Settings.Default.AutoLaunchGame;
+        set
+        {
+            if (Properties.Settings.Default.AutoLaunchGame == value)
+            {
+                return;
+            }
+
+            Properties.Settings.Default.AutoLaunchGame = value;
+            Properties.Settings.Default.Save();
+        }
+    }
+
     private static void CorrectPaths()
     {
         var directories = new List<string>() { Path.GetDirectoryName(WorldEditExePath), Path.GetDirectoryName(WC3ExePath) }

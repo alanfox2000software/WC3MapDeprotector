@@ -34,6 +34,7 @@
                         <Button x:Name="btnRebuildMap" Content="Rebuild Map" Width="168" Height="38" Click="btnRebuildMap_Click"/>
                         <CheckBox x:Name="cbExportUnitExcel" Content="Export units to Excel" Margin="5,12,5,0" IsChecked="True"/>
                         <CheckBox x:Name="cbExportOnlyMapUnits" Content="Only map units" Margin="5,8,5,0" IsChecked="True" ToolTip="Exclude the default Warcraft III unit catalog from the simplified Excel sheet"/>
+                        <CheckBox x:Name="cbAutoLaunchGame" Content="Auto-launch game client" Margin="5,8,5,0" IsChecked="True" ToolTip="Launch Warcraft III for Live Game Scanner during deprotection"/>
                     </StackPanel>
                     <TabControl x:Name="tcLog" Grid.Row="4" Grid.Column="0" Grid.ColumnSpan="2" Margin="0,12,10,0">
                         <TabItem x:Name="tpWarnings" Header="Warnings">

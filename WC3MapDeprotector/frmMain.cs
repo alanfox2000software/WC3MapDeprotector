@@ -131,6 +131,7 @@ public partial class frmMain : Window
         tbOutputFile.IsEnabled = !_deprotectRunning;
         cbExportUnitExcel.IsEnabled = !_deprotectRunning;
         cbExportOnlyMapUnits.IsEnabled = !_deprotectRunning;
+        cbAutoLaunchGame.IsEnabled = !_deprotectRunning;
         btnExploreOutputFolder.IsEnabled = !_deprotectRunning;
         tbWC3ExePath.IsEnabled = !_deprotectRunning;
         btnWC3ExePathBrowse.IsEnabled = !_deprotectRunning;
@@ -184,6 +185,7 @@ public partial class frmMain : Window
         tbInputFile.Text = UserSettings.LastInputMapPath;
         tbOutputFile.Text = UserSettings.LastOutputMapPath;
         tbWC3ExePath.Text = UserSettings.WC3ExePath;
+        cbAutoLaunchGame.IsChecked = UserSettings.AutoLaunchGame;
         _restoringPaths = false;
         if (string.IsNullOrWhiteSpace(tbOutputFile.Text) && File.Exists(tbInputFile.Text))
         {
@@ -317,6 +319,7 @@ public partial class frmMain : Window
         {
             UserSettings.WC3ExePath = tbWC3ExePath.Text;
         }
+        UserSettings.AutoLaunchGame = cbAutoLaunchGame.IsChecked == true;
     }
 
     protected async void btnRebuildMap_Click(object sender, RoutedEventArgs e)
@@ -346,7 +349,8 @@ public partial class frmMain : Window
             pbRebuildProgress.Value = 0;
             tbProgress.Text = "0% — Starting";
             EnableControls();
-            using (var deprotector = new Deprotector(tbInputFile.Text, tbOutputFile.Text, new DeprotectionSettings { ExportUnitExcel = cbExportUnitExcel.IsChecked == true, ExportOnlyMapUnits = cbExportOnlyMapUnits.IsChecked == true }, log =>
+            UserSettings.AutoLaunchGame = cbAutoLaunchGame.IsChecked == true;
+            using (var deprotector = new Deprotector(tbInputFile.Text, tbOutputFile.Text, new DeprotectionSettings { ExportUnitExcel = cbExportUnitExcel.IsChecked == true, ExportOnlyMapUnits = cbExportOnlyMapUnits.IsChecked == true, AutoLaunchGame = cbAutoLaunchGame.IsChecked == true }, log =>
             {
                 QueueDebugLog(log);
 

@@ -70,5 +70,17 @@ namespace WC3MapDeprotector.Properties {
                 this["LastOutputMapPath"] = value;
             }
         }
+
+        [global::System.Configuration.UserScopedSettingAttribute()]
+        [global::System.Diagnostics.DebuggerNonUserCodeAttribute()]
+        [global::System.Configuration.DefaultSettingValueAttribute("True")]
+        public bool AutoLaunchGame {
+            get {
+                return ((bool)(this["AutoLaunchGame"]));
+            }
+            set {
+                this["AutoLaunchGame"] = value;
+            }
+        }
     }
 }

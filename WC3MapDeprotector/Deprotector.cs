@@ -820,7 +820,7 @@ public partial class Deprotector(string inMapFile, string outMapFile, Deprotecti
                 }
             }
 
-            if (inMPQArchive.ShouldKeepScanningForUnknowns && !DebugSettings.BulkDeprotect)
+            if (Settings.AutoLaunchGame && inMPQArchive.ShouldKeepScanningForUnknowns && !DebugSettings.BulkDeprotect)
             {
                 LiveGameScanForUnknownFiles(inMPQArchive);
             }

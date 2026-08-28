@@ -10,6 +10,7 @@ public class DeprotectionSettingsTests
         Assert.False(settings.BruteForceUnknowns);
         Assert.False(settings.ExportUnitExcel);
         Assert.False(settings.ExportOnlyMapUnits);
+        Assert.True(settings.AutoLaunchGame);
         Assert.False(settings.BruteForceCancellationToken.IsCancellationRequested);
     }
 
