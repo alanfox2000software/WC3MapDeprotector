@@ -12,6 +12,36 @@ public partial class StormMPQArchive : IDisposable
     protected IntPtr _archiveHandle;
     protected string _extractFolder;
     protected readonly Action<string> _logEvent;
+
+    protected bool TryGetSafeExtractedFilePath(string archiveFileName, out string extractedFilePath)
+    {
+        extractedFilePath = null;
+        if (string.IsNullOrWhiteSpace(archiveFileName) || Path.IsPathRooted(archiveFileName))
+        {
+            return false;
+        }
+
+        var extractRoot = Path.GetFullPath(_extractFolder).TrimEnd(Path.DirectorySeparatorChar) + Path.DirectorySeparatorChar;
+        var candidate = Path.GetFullPath(Path.Combine(_extractFolder, archiveFileName.TrimStart('\\', '/')));
+        if (!candidate.StartsWith(extractRoot, StringComparison.InvariantCultureIgnoreCase))
+        {
+            return false;
+        }
+
+        extractedFilePath = candidate;
+        return true;
+    }
+
+    protected void TryDeleteExtractedFile(string archiveFileName)
+    {
+        if (!TryGetSafeExtractedFilePath(archiveFileName, out var extractedFilePath))
+        {
+            _logEvent($"Skipping deletion of unsafe extracted path: {archiveFileName}");
+            return;
+        }
+
+        Utils.SafeDeleteFile(extractedFilePath);
+    }
     protected DeprotectionResult _deprotectionResult;
 
     //NOTE: Due to fake hash entries in some corrupted MPQs we can't use the MPQFullHash as a unique key, so we're created our own by calculating the MD5 hash of the extracted file instead
@@ -518,7 +548,7 @@ public partial class StormMPQArchive : IDisposable
                             RemoveFakeMPQHash(oldMPQHash);
                             _discoveredFileNameToMD5.Remove(fakeFileName);
                             _discoveredMPQFullHashToMD5.Remove(oldMPQHash);
-                            File.Delete(Path.Combine(_extractFolder, DISCOVERED_FOLDER, fakeFileName));
+                            TryDeleteExtractedFile(Path.Combine(DISCOVERED_FOLDER, fakeFileName));
                         }
 
                         if (filesNotMatchingPredictedExtension.Contains(archiveFileName))
