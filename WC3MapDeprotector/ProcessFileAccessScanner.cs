@@ -37,7 +37,7 @@ public partial class ProcessFileAccessScanner : IDisposable
 
     private void KernelParser_FileIOCreate(Microsoft.Diagnostics.Tracing.Parsers.Kernel.FileIOCreateTraceData traceData)
     {
-        if (FileAccessed != null && traceData.ProcessID == ProcessId && traceData.FileName.Length > MonitorFolderPath.Length && traceData.FileName.StartsWith(MonitorFolderPath, StringComparison.InvariantCultureIgnoreCase))
+        if (FileAccessed != null && !string.IsNullOrWhiteSpace(MonitorFolderPath) && traceData.ProcessID == ProcessId && traceData.FileName.Length > MonitorFolderPath.Length && traceData.FileName.StartsWith(MonitorFolderPath, StringComparison.InvariantCultureIgnoreCase))
         {
             var filePath = traceData.FileName.Substring(MonitorFolderPath.Length + 1);
             if (!string.IsNullOrWhiteSpace(filePath))
@@ -50,5 +50,6 @@ public partial class ProcessFileAccessScanner : IDisposable
     public void Dispose()
     {
         _kernelSession.Dispose();
+        _processingThread.Join(TimeSpan.FromSeconds(5));
     }
 }

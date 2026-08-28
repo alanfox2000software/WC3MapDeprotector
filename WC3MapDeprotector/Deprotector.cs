@@ -242,8 +242,15 @@ public partial class Deprotector(string inMapFile, string outMapFile, Deprotecti
 
             using (var scanner = new ProcessFileAccessScanner())
             {
-                var form = new frmLiveGameScanner();
-                form.WC3ExePath = UserSettings.WC3ExePath;
+                var dispatcher = System.Windows.Application.Current.Dispatcher;
+                frmLiveGameScanner form = null;
+                dispatcher.Invoke(() =>
+                {
+                    form = new frmLiveGameScanner
+                    {
+                        WC3ExePath = UserSettings.WC3ExePath
+                    };
+                });
                 scanner.FileAccessed += fileName =>
                 {
                     if (!alreadyDiscoveredFileNames.Contains(fileName))
@@ -261,7 +268,7 @@ public partial class Deprotector(string inMapFile, string outMapFile, Deprotecti
                         if (recoveredFileNames.Any())
                         {
                             alreadyDiscoveredFileNames.UnionWith(recoveredFileNames);
-                            form.Dispatcher.BeginInvoke(() => form.UpdateLabels(archive));
+                            dispatcher.BeginInvoke(() => form.UpdateLabels(archive));
                             AddToGlobalListFile(recoveredFileNames);
                             foreach (var recoveredFile in recoveredFileNames)
                             {
@@ -271,8 +278,8 @@ public partial class Deprotector(string inMapFile, string outMapFile, Deprotecti
 
                         if (!archive.ShouldKeepScanningForUnknowns)
                         {
-                            form.Close();
-                            process.Kill();
+                            dispatcher.BeginInvoke(() => form.Close());
+                            process?.Kill();
                             return;
                         }
                     }
@@ -293,13 +300,21 @@ public partial class Deprotector(string inMapFile, string outMapFile, Deprotecti
                 form.RestartGameRequested += () => { restartProcess(); };
                 form.RequestGameRestart();
 
-                form.UpdateLabels(archive);
-                form.ShowDialog();
+                dispatcher.Invoke(() => form.UpdateLabels(archive));
+                dispatcher.Invoke(() => form.ShowDialog());
             }
         }
         catch (Exception e)
         {
-            System.Windows.MessageBox.Show("Unable to launch Live Game Scanner: " + e.Message);
+            var dispatcher = System.Windows.Application.Current?.Dispatcher;
+            if (dispatcher != null && !dispatcher.CheckAccess())
+            {
+                dispatcher.Invoke(() => System.Windows.MessageBox.Show("Unable to launch Live Game Scanner: " + e.Message));
+            }
+            else
+            {
+                System.Windows.MessageBox.Show("Unable to launch Live Game Scanner: " + e.Message);
+            }
         }
         finally
         {
