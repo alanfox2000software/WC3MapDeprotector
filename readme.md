@@ -136,7 +136,7 @@ Resursele necesare build-ului și rulării sunt copiate în output, printre care
 - DLL-urile locale de runtime (`FastMDX.dll`, `MdxLib.dll`, `StormLib_x64.dll` și `StormLib_x86.dll`);
 - arhivele runtime din `RuntimeDependencies\`;
 - fișierele JASS auxiliare `Blizzard.j` și `common.j`;
-- documentele runtime `Disclaimer.rtf` și `GameVersionCompatability.rtf`;
+- documentul runtime `GameVersionCompatability.rtf`;
 - arhivele cu date de bază Warcraft III;
 - `listfile.zip`;
 - șabloane Lua și fișiere RTF pentru interfață.
