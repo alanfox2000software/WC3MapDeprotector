@@ -191,16 +191,16 @@ public partial class frmMain : Window
         {
             if (!_restoringPaths)
             {
-                tbOutputFile.Text = File.Exists(tbInputFile.Text) ? GetDefaultOutputPath(tbInputFile.Text) : "";
-                if (File.Exists(tbInputFile.Text))
+                if (string.IsNullOrWhiteSpace(tbOutputFile.Text) && File.Exists(tbInputFile.Text))
                 {
+                    tbOutputFile.Text = GetDefaultOutputPath(tbInputFile.Text);
                     UserSettings.LastOutputMapPath = tbOutputFile.Text;
                 }
             }
         }
         catch
         {
-            tbOutputFile.Text = "";
+            // Keep the existing output path when the input path is invalid or incomplete.
         }
     }
 
