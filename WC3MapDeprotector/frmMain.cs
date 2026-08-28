@@ -11,7 +11,6 @@ public partial class frmMain : Window
 {
     protected bool _deprotectRunning = false;
     protected bool _cancel = false;
-    protected bool _disclaimerApproved = false;
     private CancellationTokenSource _bruteForceCancellationToken;
 
     public frmMain()
@@ -119,6 +118,7 @@ public partial class frmMain : Window
         btnOutputFileBrowse.IsEnabled = !_deprotectRunning;
         tbInputFile.IsEnabled = !_deprotectRunning;
         tbOutputFile.IsEnabled = !_deprotectRunning;
+        cbExportUnitExcel.IsEnabled = !_deprotectRunning;
 
         if (_deprotectRunning)
         {
@@ -219,21 +219,12 @@ public partial class frmMain : Window
         tbWarningMessages.Clear();
         tcLog.SelectedIndex = 1;
 
-        var form = new frmDisclaimer { Owner = this };
-        if (!_disclaimerApproved && form.ShowDialog() != true)
-        {
-            System.Windows.MessageBox.Show("Sorry, you can only deprotect a map if you promise not to be toxic to the community");
-            return;
-        }
-
-        _disclaimerApproved = true;
-
         try
         {
             _cancel = false;
             _deprotectRunning = true;
             EnableControls();
-            using (var deprotector = new Deprotector(tbInputFile.Text, tbOutputFile.Text, new DeprotectionSettings() { }, log =>
+            using (var deprotector = new Deprotector(tbInputFile.Text, tbOutputFile.Text, new DeprotectionSettings { ExportUnitExcel = cbExportUnitExcel.IsChecked == true }, log =>
             {
                 Dispatcher.BeginInvoke(() =>
                 {

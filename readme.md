@@ -55,6 +55,7 @@ Utilizări intenționate:
 - conversie JASS în Lua;
 - upgrade la formatele folosite de Warcraft III Reforged;
 - generarea unei arhive MPQ/W3X noi;
+- export opțional Excel cu definițiile unităților și unitățile plasate;
 - loguri și avertismente pentru operațiile nereușite sau incomplete.
 
 ## Cum funcționează pe scurt
@@ -108,6 +109,8 @@ La prima rulare, aplicația cere căile către:
 ```text
 <directorul hărții>\deprotected\<nume>_deprotected.w3x
 ```
+
+Dacă este bifată opțiunea **Export units to Excel**, aplicația creează lângă hartă și fișierul `<nume>_deprotected.xlsx`. Workbook-ul conține foile `UnitDefinitions` (valori efective, costuri, HP, mana, atac, armură, abilități și proprietăți brute) și `PlacedUnits` (unitățile plasate și valorile lor de instanță).
 
 Hărțile de campanie `.w3n` nu sunt procesate direct. Misiunile trebuie mai întâi extrase ca hărți `.w3x`.
 

@@ -921,6 +921,22 @@ public partial class Deprotector(string inMapFile, string outMapFile, Deprotecti
 
         BuildW3X(_outMapFile, DiscoveredFilesPath, Directory.GetFiles(DiscoveredFilesPath, "*", SearchOption.AllDirectories).ToList());
 
+        if (Settings.ExportUnitExcel)
+        {
+            var unitExcelFileName = Path.ChangeExtension(_outMapFile, ".xlsx");
+            try
+            {
+                _logEvent($"Exporting unit data to: {unitExcelFileName}");
+                var finalMap = War3NetExtensions.OpenMap_WithoutCorruptingInternationalCharactersInScript(_outMapFile);
+                UnitExcelExporter.Export(unitExcelFileName, _objectEditor, finalMap);
+                _logEvent("Unit Excel export completed");
+            }
+            catch (Exception ex)
+            {
+                _deprotectionResult.WarningMessages.Add($"WARNING: Unit Excel export failed: {ex.Message}");
+            }
+        }
+
         //todo: open final file in WorldEditor with "Local Files" to find remaining textures/3dModels?
 
         _deprotectionResult.WarningMessages = _deprotectionResult.WarningMessages.Distinct().ToList();

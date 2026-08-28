@@ -124,6 +124,27 @@ public partial class ObjectEditor
         return _objectDataCollection_overrides.ContainsKey(objectId) || _objectDataCollection_baseGame.ContainsKey(objectId);
     }
 
+    public IEnumerable<(FourCC Id, GenericObjectData<FourCC> Data)> GetEffectiveUnitDefinitions()
+    {
+        var unitIds = _objectDataCollection_baseGame
+            .Where(x => x.Value.ObjectDataType == ObjectDataType.Unit)
+            .Select(x => x.Key)
+            .Concat(_objectDataCollection_overrides
+                .Where(x => x.Value.ObjectDataType == ObjectDataType.Unit)
+                .Select(x => x.Key))
+            .Distinct()
+            .OrderBy(x => x.ToString(), StringComparer.InvariantCultureIgnoreCase);
+
+        foreach (var unitId in unitIds)
+        {
+            var data = GetObjectDataForID_ReadOnly(unitId);
+            if (data != null)
+            {
+                yield return (unitId, data);
+            }
+        }
+    }
+
     public ObjectDataType? GetObjectDataTypeForID(FourCC objectId, bool includeInheritedValues = true)
     {
         if (_objectDataCollection_overrides.TryGetValue(objectId, out var objectData) || _objectDataCollection_baseGame.TryGetValue(objectId, out objectData))
