@@ -331,16 +331,24 @@ public partial class Deprotector(string inMapFile, string outMapFile, Deprotecti
                     scanner.MonitorFolderPath = UserSettings.WC3LocalFilesPath;
                     process = LaunchWC3(tempMapLocation, executablePath);
                     scanner.ProcessId = process.Id;
-                    process.EnableRaisingEvents = true;
                     var monitoredProcess = process;
-                    monitoredProcess.Exited += (_, _) =>
+                    _ = Task.Run(() =>
                     {
+                        try
+                        {
+                            monitoredProcess.WaitForExit();
+                        }
+                        catch (InvalidOperationException)
+                        {
+                            return;
+                        }
+
                         if (!ReferenceEquals(process, monitoredProcess))
                         {
                             return;
                         }
 
-                        _logEvent("Warcraft III client exited. Closing Live Game Scanner.");
+                        _logEvent("Warcraft III client exit detected by watchdog. Closing Live Game Scanner.");
                         dispatcher.BeginInvoke(() =>
                         {
                             if (form.IsVisible)
@@ -348,7 +356,7 @@ public partial class Deprotector(string inMapFile, string outMapFile, Deprotecti
                                 form.Close();
                             }
                         });
-                    };
+                    });
                 };
 
                 form.RestartGameRequested += () => { restartProcess(); };
