@@ -73,6 +73,21 @@ public static class UserSettings
         }
     }
 
+    public static string LastOutputMapPath
+    {
+        get => Properties.Settings.Default.LastOutputMapPath;
+        set
+        {
+            if (Properties.Settings.Default.LastOutputMapPath == value)
+            {
+                return;
+            }
+
+            Properties.Settings.Default.LastOutputMapPath = value ?? "";
+            Properties.Settings.Default.Save();
+        }
+    }
+
     private static void CorrectPaths()
     {
         var directories = new List<string>() { Path.GetDirectoryName(WorldEditExePath), Path.GetDirectoryName(WC3ExePath) }

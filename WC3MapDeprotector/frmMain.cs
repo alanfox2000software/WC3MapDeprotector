@@ -11,6 +11,7 @@ public partial class frmMain : Window
 {
     protected bool _deprotectRunning = false;
     protected volatile bool _cancel = false;
+    private bool _restoringPaths;
     private CancellationTokenSource _bruteForceCancellationToken;
     private readonly Stopwatch _rebuildStopwatch = new();
     private readonly DispatcherTimer _rebuildTimer;
@@ -161,8 +162,12 @@ public partial class frmMain : Window
 
         UserSettings.WC3ExePath = PromptUserForFileInstallPath("Warcraft III.exe", UserSettings.WC3ExePath);
         UserSettings.WorldEditExePath = PromptUserForFileInstallPath("World Editor.exe", UserSettings.WorldEditExePath);
+        _restoringPaths = true;
         tbInputFile.Text = UserSettings.LastInputMapPath;
+        tbOutputFile.Text = UserSettings.LastOutputMapPath;
         tbWC3ExePath.Text = UserSettings.WC3ExePath;
+        _restoringPaths = false;
+        EnableControls();
         cbOutputFormat.SelectedIndex = 0;
 
         if (DebugSettings.BulkDeprotect)
@@ -179,7 +184,10 @@ public partial class frmMain : Window
         EnableControls();
         try
         {
-            tbOutputFile.Text = File.Exists(tbInputFile.Text) ? Path.Combine(Path.GetDirectoryName(tbInputFile.Text), "deprotected", Path.GetFileNameWithoutExtension(tbInputFile.Text) + "_deprotected" + Path.GetExtension(tbInputFile.Text)) : "";
+            if (!_restoringPaths)
+            {
+                tbOutputFile.Text = File.Exists(tbInputFile.Text) ? Path.Combine(Path.GetDirectoryName(tbInputFile.Text), "deprotected", Path.GetFileNameWithoutExtension(tbInputFile.Text) + "_deprotected" + Path.GetExtension(tbInputFile.Text)) : "";
+            }
         }
         catch
         {
@@ -240,11 +248,30 @@ public partial class frmMain : Window
 
     protected void btnOutputFileBrowse_Click(object sender, RoutedEventArgs e)
     {
-        var fdOutputFile = new Microsoft.Win32.SaveFileDialog { Filter = "Warcraft 3 Maps|*.w3m;*.w3x" };
+        var lastOutputPath = UserSettings.LastOutputMapPath;
+        var fdOutputFile = new Microsoft.Win32.SaveFileDialog
+        {
+            Filter = "Warcraft 3 Maps|*.w3m;*.w3x",
+            InitialDirectory = Directory.Exists(Path.GetDirectoryName(lastOutputPath))
+                ? Path.GetDirectoryName(lastOutputPath)
+                : Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments),
+            FileName = File.Exists(lastOutputPath) ? lastOutputPath : ""
+        };
         if (fdOutputFile.ShowDialog() == true)
         {
             tbOutputFile.Text = fdOutputFile.FileName;
+            UserSettings.LastOutputMapPath = fdOutputFile.FileName;
             EnableControls();
+        }
+    }
+
+    private void MainWindow_Closing(object sender, System.ComponentModel.CancelEventArgs e)
+    {
+        UserSettings.LastInputMapPath = tbInputFile.Text;
+        UserSettings.LastOutputMapPath = tbOutputFile.Text;
+        if (File.Exists(tbWC3ExePath.Text))
+        {
+            UserSettings.WC3ExePath = tbWC3ExePath.Text;
         }
     }
 

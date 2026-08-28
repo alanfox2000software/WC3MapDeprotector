@@ -58,5 +58,17 @@ namespace WC3MapDeprotector.Properties {
                 this["LastInputMapPath"] = value;
             }
         }
+
+        [global::System.Configuration.UserScopedSettingAttribute()]
+        [global::System.Diagnostics.DebuggerNonUserCodeAttribute()]
+        [global::System.Configuration.DefaultSettingValueAttribute("")]
+        public string LastOutputMapPath {
+            get {
+                return ((string)(this["LastOutputMapPath"]));
+            }
+            set {
+                this["LastOutputMapPath"] = value;
+            }
+        }
     }
 }
