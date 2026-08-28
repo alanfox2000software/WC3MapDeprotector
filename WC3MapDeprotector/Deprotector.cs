@@ -1232,11 +1232,11 @@ public partial class Deprotector(string inMapFile, string outMapFile, Deprotecti
 
             if (File.Exists(realFileName) && !notRepairableFiles.Contains(file))
             {
-                File.Copy(realFileName, repairFileName);
+                File.Copy(realFileName, repairFileName, true);
             }
             else if (File.Exists(baseFileName))
             {
-                File.Copy(baseFileName, repairFileName);
+                File.Copy(baseFileName, repairFileName, true);
             }
         }
 
@@ -1443,7 +1443,7 @@ public partial class Deprotector(string inMapFile, string outMapFile, Deprotecti
         {
             newFileName = newFileName + "_old";
         }
-        File.Move(extractedFileName, newFileName);
+        File.Move(extractedFileName, newFileName, true);
     }
 
     protected bool ExtractFileFromArchive(StormMPQArchive archive, string archiveFileName)

@@ -132,6 +132,7 @@ public partial class StormMPQArchive : IDisposable
         md5Hash = null;
 
         var extractedPath = Path.Combine(_extractFolder, localDiskFileName);
+        var destinationExistedBeforeExtraction = File.Exists(extractedPath);
         try
         {
             if (ExtractFile(archiveFileName, extractedPath, out fileIndex, out encryptionKey))
@@ -206,7 +207,7 @@ public partial class StormMPQArchive : IDisposable
                 if (!extractedPath.Equals(newFileName, StringComparison.InvariantCultureIgnoreCase))
                 {
                     _md5ToLocalDiskFileName[md5Hash] = newFileName;
-                    File.Move(extractedPath, newFileName);
+                    File.Move(extractedPath, newFileName, true);
                 }
 
                 return true;
@@ -214,7 +215,10 @@ public partial class StormMPQArchive : IDisposable
         }
         catch { }
 
-        File.Delete(extractedPath);
+        if (!destinationExistedBeforeExtraction)
+        {
+            Utils.SafeDeleteFile(extractedPath);
+        }
         fileIndex = 0;
         encryptionKey = 0;
         return false;
@@ -243,7 +247,14 @@ public partial class StormMPQArchive : IDisposable
                 fileIndex = (uint)Marshal.ReadInt32(ptrFileIndex);
                 encryptionKey = (uint)Marshal.ReadInt32(ptrEncryptionKey);
 
-                Directory.CreateDirectory(Path.GetDirectoryName(extractedFileName));
+                var parentDirectory = Path.GetDirectoryName(extractedFileName);
+                if (string.IsNullOrWhiteSpace(parentDirectory) || File.Exists(parentDirectory))
+                {
+                    _logEvent($"Skipping '{archiveFileName}': a file already exists where a directory is required ({parentDirectory}).");
+                    return false;
+                }
+
+                Directory.CreateDirectory(parentDirectory);
                 return StormLibrary.SFileExtractFile(_archiveHandle, archiveFileName, extractedFileName, 0);
             }
             finally
@@ -441,7 +452,15 @@ public partial class StormMPQArchive : IDisposable
                 }
 
                 var extractedPath = Path.Combine(_extractFolder, DISCOVERED_FOLDER, archiveFileName);
-                Directory.CreateDirectory(Path.GetDirectoryName(extractedPath));
+                var discoveredParentDirectory = Path.GetDirectoryName(extractedPath);
+                if (string.IsNullOrWhiteSpace(discoveredParentDirectory) || File.Exists(discoveredParentDirectory))
+                {
+                    _logEvent($"Skipping discovered file '{archiveFileName}': a file already exists where a directory is required ({discoveredParentDirectory}).");
+                    md5Hash = null;
+                    return false;
+                }
+
+                Directory.CreateDirectory(discoveredParentDirectory);
 
                 var alreadyDiscovered = _fileIndexToDiscoveredFileNames.TryGetValue(fileIndex, out var alreadyDiscoveredFileNames);
                 if (!alreadyDiscovered)
@@ -516,14 +535,14 @@ public partial class StormMPQArchive : IDisposable
 
                 if (File.Exists(pseudoFileFullPath))
                 {
-                    File.Move(pseudoFileFullPath, extractedPath);
+                    File.Move(pseudoFileFullPath, extractedPath, true);
                     _md5ToLocalDiskFileName[md5Hash] = Path.Combine(DISCOVERED_FOLDER, archiveFileName);
                 }
                 else
                 {
                     //NOTE: This happens when a fake MPQFullHash entry points to a legitimiate FileIndex and we can't determine which name is real & which is fake, so we duplicate the file
                     var existingFileName = _md5ToLocalDiskFileName[md5Hash];
-                    File.Copy(Path.Combine(_extractFolder, existingFileName), extractedPath);
+                    File.Copy(Path.Combine(_extractFolder, existingFileName), extractedPath, true);
                 }
 
                 return true;

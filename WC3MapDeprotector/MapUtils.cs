@@ -296,7 +296,7 @@ public static class MapUtils
         }
 
         Directory.CreateDirectory(Path.GetDirectoryName(mapFileName_Lua));
-        File.Move(tempLuaMapFileName, mapFileName_Lua);
+        File.Move(tempLuaMapFileName, mapFileName_Lua, true);
 
         Utils.SafeDeleteFile(tempInfoFileName);
         Utils.SafeDeleteFile(tempScriptFileName);
