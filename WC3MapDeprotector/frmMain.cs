@@ -124,6 +124,7 @@ public partial class frmMain : Window
     {
         btnRebuildMap.Content = _deprotectRunning ? "Cancel" : "Rebuild Map";
         btnRebuildMap.IsEnabled = _deprotectRunning || File.Exists(tbInputFile.Text) && !string.IsNullOrWhiteSpace(tbOutputFile.Text);
+        btnLaunchGame.IsEnabled = !_deprotectRunning && File.Exists(tbInputFile.Text) && File.Exists(tbWC3ExePath.Text);
 
         btnInputFileBrowse.IsEnabled = !_deprotectRunning;
         btnOutputFileBrowse.IsEnabled = !_deprotectRunning;
@@ -236,6 +237,7 @@ public partial class frmMain : Window
 
     private void tbWC3ExePath_TextChanged(object sender, System.Windows.Controls.TextChangedEventArgs e)
     {
+        EnableControls();
     }
 
     private void btnWC3ExePathBrowse_Click(object sender, RoutedEventArgs e)
@@ -309,6 +311,29 @@ public partial class frmMain : Window
         }
 
         Process.Start(new ProcessStartInfo("explorer.exe", $"\"{folder}\"") { UseShellExecute = true });
+    }
+
+    private void btnLaunchGame_Click(object sender, RoutedEventArgs e)
+    {
+        var mapFilePath = tbInputFile.Text;
+        var executablePath = tbWC3ExePath.Text;
+        if (!File.Exists(mapFilePath) || !File.Exists(executablePath))
+        {
+            System.Windows.MessageBox.Show("Select an existing input map and Warcraft III.exe first.", "Launch Game");
+            EnableControls();
+            return;
+        }
+
+        try
+        {
+            UserSettings.WC3ExePath = executablePath;
+            Utils.ExecuteCommand(executablePath, $"-loadfile \"{mapFilePath}\"", ProcessWindowStyle.Maximized);
+        }
+        catch (Exception ex)
+        {
+            System.Media.SystemSounds.Exclamation.Play();
+            System.Windows.MessageBox.Show(ex.Message, "Unable to launch Warcraft III");
+        }
     }
 
     private void MainWindow_Closing(object sender, System.ComponentModel.CancelEventArgs e)

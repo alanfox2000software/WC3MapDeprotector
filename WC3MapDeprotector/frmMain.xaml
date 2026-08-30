@@ -32,6 +32,7 @@
                     <Button x:Name="btnWC3ExePathBrowse" Grid.Row="3" Grid.Column="2" Content="..." Width="67" Click="btnWC3ExePathBrowse_Click"/>
                     <StackPanel Grid.Row="4" Grid.Column="2" VerticalAlignment="Top">
                         <Button x:Name="btnRebuildMap" Content="Rebuild Map" Width="168" Height="38" Click="btnRebuildMap_Click"/>
+                        <Button x:Name="btnLaunchGame" Content="Launch Game" Width="168" Height="30" Margin="0,6,0,0" Click="btnLaunchGame_Click" ToolTip="Launch the selected input map in Warcraft III"/>
                         <CheckBox x:Name="cbExportUnitExcel" Content="Export units to Excel" Margin="5,12,5,0" IsChecked="True"/>
                         <CheckBox x:Name="cbExportOnlyMapUnits" Content="Only map units" Margin="5,8,5,0" IsChecked="True" ToolTip="Exclude the default Warcraft III unit catalog from the simplified Excel sheet"/>
                         <CheckBox x:Name="cbAutoLaunchGame" Content="Auto-launch game client" Margin="5,8,5,0" IsChecked="True" ToolTip="Launch Warcraft III for Live Game Scanner during deprotection"/>
