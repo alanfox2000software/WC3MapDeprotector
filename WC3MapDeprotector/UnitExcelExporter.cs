@@ -9,6 +9,7 @@ namespace WC3MapDeprotector;
 
 public static class UnitExcelExporter
 {
+    private const int IconSize = 64;
     private static readonly HashSet<string> IgnoredAbilityIds = new(StringComparer.InvariantCultureIgnoreCase)
     {
         "A774",
@@ -32,12 +33,13 @@ public static class UnitExcelExporter
         ("Abilities", "uabi"),
     };
 
-    public static void Export(string fileName, ObjectEditor objectEditor, Map map, bool onlyMapUnits = false)
+    public static void Export(string fileName, ObjectEditor objectEditor, Map map, bool onlyMapUnits = false, IEnumerable<string> assetRoots = null)
     {
         using var workbook = new XLWorkbook();
         var unitDefinitions = (onlyMapUnits ? GetUnitDefinitionsForMap(objectEditor, map) : objectEditor.GetEffectiveUnitDefinitions()).ToList();
+        var iconResolver = new IconResolver(assetRoots);
         var definitions = workbook.Worksheets.Add("UnitDefinitions");
-        var definitionHeaders = RequestedFields.Select(x => x.Header).Concat(new[] { "Unit ID", "Parent", "Raw Properties" }).ToArray();
+        var definitionHeaders = RequestedFields.Select(x => x.Header).Concat(new[] { "Unit ID", "Parent", "Icon", "Raw Properties" }).ToArray();
         WriteHeaders(definitions, definitionHeaders);
 
         var row = 2;
@@ -47,12 +49,14 @@ public static class UnitExcelExporter
             values[7] = CalculateAverageDamage(data);
             values.Add(id.ToString());
             values.Add(data.Parent?.ToString() ?? "");
+            values.Add(iconResolver.GetReference(data));
             values.Add(string.Join("; ", data.GetPropertyNames().OrderBy(x => x.ToString()).Select(x => $"{x}={GetDisplayValue(data, x.ToString())}")));
             WriteRow(definitions, row++, values);
+            AddIcon(definitions, row - 1, iconResolver.Resolve(data));
         }
 
         var units = workbook.Worksheets.Add("Simplified Units");
-        WriteHeaders(units, headers: new[] { "Unit Name", "Gold Cost", "Damage", "Range", "Armor", "Armor Type", "Damage Type", "Abilities" });
+        WriteHeaders(units, headers: new[] { "Unit Name", "Icon", "Gold Cost", "Damage", "Range", "Armor", "Armor Type", "Damage Type", "Abilities" });
         row = 2;
         var exportedAbilities = new Dictionary<string, (string Id, string Name, string Tooltip, string Description, string Area)>(StringComparer.InvariantCultureIgnoreCase);
         var abilityCache = new Dictionary<string, (string Id, string Name, string Tooltip, string Description, string Area)>(StringComparer.InvariantCultureIgnoreCase);
@@ -93,10 +97,11 @@ public static class UnitExcelExporter
 
             WriteRow(units, row++, new[]
             {
-                GetDisplayValue(data, "unam"), FormatNumber(goldCost), damageRange,
+                GetDisplayValue(data, "unam"), iconResolver.GetReference(data), FormatNumber(goldCost), damageRange,
                 GetDisplayValue(data, "ua1r"), GetDisplayValue(data, "udef"), GetDisplayValue(data, "udty"),
                 GetDisplayValue(data, "ua1t"), string.Join(Environment.NewLine, abilityDescriptions)
             });
+            AddIcon(units, row - 1, iconResolver.Resolve(data), 2);
         }
 
         var abilities = workbook.Worksheets.Add("Abilities");
@@ -242,5 +247,69 @@ public static class UnitExcelExporter
     {
         var column = 1;
         foreach (var value in values) sheet.Cell(row, column++).Value = value ?? "";
+    }
+
+    private static void AddIcon(IXLWorksheet sheet, int row, string iconPath, int column = 16)
+    {
+        if (string.IsNullOrWhiteSpace(iconPath) || !File.Exists(iconPath)) return;
+        var extension = Path.GetExtension(iconPath);
+        if (!new[] { ".png", ".jpg", ".jpeg" }.Contains(extension, StringComparer.InvariantCultureIgnoreCase)) return;
+
+        try
+        {
+            sheet.AddPicture(iconPath).MoveTo(sheet.Cell(row, column)).WithSize(IconSize, IconSize);
+            sheet.Row(row).Height = Math.Max(sheet.Row(row).Height, 52);
+        }
+        catch
+        {
+            // Keep the textual icon reference when the image codec is unavailable.
+        }
+    }
+
+    private sealed class IconResolver
+    {
+        private readonly List<string> _roots;
+        private readonly Dictionary<string, string> _cache = new(StringComparer.InvariantCultureIgnoreCase);
+
+        public IconResolver(IEnumerable<string> roots)
+        {
+            _roots = (roots ?? Enumerable.Empty<string>())
+                .Where(x => !string.IsNullOrWhiteSpace(x) && Directory.Exists(x))
+                .Select(Path.GetFullPath)
+                .Distinct(StringComparer.InvariantCultureIgnoreCase)
+                .ToList();
+        }
+
+        public string GetReference(GenericObjectData<FourCC> data)
+        {
+            return UnitExcelFormatting.GetDisplayValue(data, "uico");
+        }
+
+        public string Resolve(GenericObjectData<FourCC> data)
+        {
+            var reference = GetReference(data).Trim();
+            if (string.IsNullOrWhiteSpace(reference)) return "";
+            if (_cache.TryGetValue(reference, out var cached)) return cached;
+
+            var normalized = reference.Trim('"').Replace('/', Path.DirectorySeparatorChar).Replace('\\', Path.DirectorySeparatorChar);
+            var fileNames = Path.HasExtension(normalized)
+                ? new[] { normalized }
+                : new[] { normalized + ".blp", normalized + ".tga", normalized + ".png", normalized + ".jpg" };
+
+            foreach (var root in _roots)
+            {
+                foreach (var candidateName in fileNames)
+                {
+                    var directPath = Path.Combine(root, candidateName);
+                    if (File.Exists(directPath)) return _cache[reference] = directPath;
+
+                    var fileName = Path.GetFileName(candidateName);
+                    var discovered = Directory.EnumerateFiles(root, fileName, SearchOption.AllDirectories).FirstOrDefault();
+                    if (discovered != null) return _cache[reference] = discovered;
+                }
+            }
+
+            return _cache[reference] = "";
+        }
     }
 }

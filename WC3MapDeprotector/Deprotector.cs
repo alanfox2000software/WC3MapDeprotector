@@ -1031,7 +1031,7 @@ public partial class Deprotector(string inMapFile, string outMapFile, Deprotecti
             {
                 _logEvent($"Exporting unit data to: {unitExcelFileName}");
                 var finalMap = War3NetExtensions.OpenMap_WithoutCorruptingInternationalCharactersInScript(_outMapFile);
-                UnitExcelExporter.Export(unitExcelFileName, _objectEditor, finalMap, Settings.ExportOnlyMapUnits);
+                UnitExcelExporter.Export(unitExcelFileName, _objectEditor, finalMap, Settings.ExportOnlyMapUnits, new[] { DiscoveredFilesPath, UserSettings.WC3LocalFilesPath });
                 _logEvent("Unit Excel export completed");
             }
             catch (Exception ex)
