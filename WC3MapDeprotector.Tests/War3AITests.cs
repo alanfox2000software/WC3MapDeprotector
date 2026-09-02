@@ -1,0 +1,213 @@
+using System.Diagnostics;
+using System.Drawing;
+using OpenCvSharp;
+using WC3MapDeprotector.War3AI;
+
+namespace WC3MapDeprotector.Tests;
+
+public class War3ProcessDetectorTests
+{
+    [Fact]
+    public void IsRunning_true_for_current_process()
+    {
+        var detector = new War3ProcessDetector(Process.GetCurrentProcess().ProcessName);
+
+        Assert.True(detector.IsRunning());
+    }
+
+    [Fact]
+    public void IsRunning_false_for_nonexistent_process()
+    {
+        var detector = new War3ProcessDetector("definitely_not_a_real_process_xyz123");
+
+        Assert.False(detector.IsRunning());
+    }
+
+    [Fact]
+    public void GetProcessInfo_returns_details_for_current_process()
+    {
+        var detector = new War3ProcessDetector(Process.GetCurrentProcess().ProcessName);
+
+        var info = detector.GetProcessInfo();
+
+        Assert.NotNull(info);
+        Assert.Equal(Process.GetCurrentProcess().Id, info.PID);
+        Assert.True(info.MemoryMB > 0);
+    }
+
+    [Fact]
+    public void GetProcessInfo_null_for_nonexistent_process()
+    {
+        var detector = new War3ProcessDetector("definitely_not_a_real_process_xyz123");
+
+        Assert.Null(detector.GetProcessInfo());
+    }
+
+    [Fact]
+    public void GetAllRunningProcesses_contains_current_process_and_is_sorted_distinct()
+    {
+        var processes = War3ProcessDetector.GetAllRunningProcesses();
+
+        Assert.Contains(Process.GetCurrentProcess().ProcessName, processes);
+        Assert.Equal(processes.Distinct().OrderBy(x => x), processes);
+    }
+}
+
+public class War3VisionAnalyzerTests
+{
+    [Fact]
+    public void ParseNumbers_extracts_integers_and_decimals()
+    {
+        var numbers = War3VisionAnalyzer.ParseNumbers("Gold: 150 Wood: 42.5 Food: 10/12");
+
+        Assert.Equal(new[] { "150", "42.5", "10", "12" }, numbers);
+    }
+
+    [Fact]
+    public void ParseNumbers_empty_for_no_digits()
+    {
+        Assert.Empty(War3VisionAnalyzer.ParseNumbers("no digits here"));
+    }
+
+    [Fact]
+    public void ParseNumbers_empty_for_null_or_empty_text()
+    {
+        Assert.Empty(War3VisionAnalyzer.ParseNumbers(null));
+        Assert.Empty(War3VisionAnalyzer.ParseNumbers(""));
+    }
+
+    [Theory]
+    [InlineData("Gold: 250", "gold", "250")]
+    [InlineData("Wood 99", "wood", "99")]
+    [InlineData("Food: 40", "food", "40")]
+    [InlineData("Population 12", "population", "12")]
+    [InlineData("Supply: 80", "supply", "80")]
+    public void ParseGameStats_identifies_known_stat_patterns(string text, string statKey, string expectedValue)
+    {
+        var stats = War3VisionAnalyzer.ParseGameStats(text);
+
+        Assert.True(stats.ContainsKey(statKey));
+        Assert.Equal(expectedValue, stats[statKey]);
+    }
+
+    [Fact]
+    public void ParseGameStats_empty_for_unmatched_text()
+    {
+        var stats = War3VisionAnalyzer.ParseGameStats("nothing relevant");
+
+        Assert.Empty(stats);
+    }
+
+    [Fact]
+    public void AnalyzeBrightness_reports_correct_stats_for_solid_gray_image()
+    {
+        using var bitmap = new Bitmap(20, 20);
+        using (var g = Graphics.FromImage(bitmap))
+        {
+            g.Clear(Color.FromArgb(128, 128, 128));
+        }
+
+        var analyzer = new War3VisionAnalyzer();
+        var stats = analyzer.AnalyzeBrightness(bitmap);
+
+        Assert.InRange(stats.Mean, 126, 130);
+        Assert.InRange(stats.Median, 126, 130);
+        Assert.InRange(stats.Min, 126, 130);
+        Assert.InRange(stats.Max, 126, 130);
+    }
+
+    [Fact]
+    public void DetectObjects_finds_red_square_by_hsv_range()
+    {
+        using var bitmap = new Bitmap(100, 100);
+        using (var g = Graphics.FromImage(bitmap))
+        {
+            g.Clear(Color.Black);
+            g.FillRectangle(Brushes.Red, 20, 30, 25, 15);
+        }
+
+        var analyzer = new War3VisionAnalyzer();
+        var objects = analyzer.DetectObjects(bitmap, new Scalar(0, 100, 100), new Scalar(10, 255, 255));
+
+        var match = Assert.Single(objects);
+        Assert.InRange(match.Width, 20, 30);
+        Assert.InRange(match.Height, 10, 20);
+    }
+
+    [Fact]
+    public void DetectObjects_empty_when_color_not_present()
+    {
+        using var bitmap = new Bitmap(50, 50);
+        using (var g = Graphics.FromImage(bitmap))
+        {
+            g.Clear(Color.Black);
+        }
+
+        var analyzer = new War3VisionAnalyzer();
+        var objects = analyzer.DetectObjects(bitmap, new Scalar(0, 100, 100), new Scalar(10, 255, 255));
+
+        Assert.Empty(objects);
+    }
+
+    [Fact]
+    public void FindShapes_detects_a_filled_square()
+    {
+        using var bitmap = new Bitmap(200, 200);
+        using (var g = Graphics.FromImage(bitmap))
+        {
+            g.Clear(Color.White);
+            g.FillRectangle(Brushes.Black, 50, 50, 60, 60);
+        }
+
+        var analyzer = new War3VisionAnalyzer(shapesDir: Path.Combine(Path.GetTempPath(), "war3ai-test-shapes"));
+        var shapes = analyzer.FindShapes(bitmap, saveShapes: false, minArea: 100);
+
+        Assert.NotEmpty(shapes);
+    }
+
+    [Fact]
+    public void ExtractText_returns_empty_when_tesseract_not_found()
+    {
+        var analyzer = new War3VisionAnalyzer(tesseractPath: "C:\\does\\not\\exist\\tesseract.exe");
+
+        using var bitmap = new Bitmap(10, 10);
+        Assert.Equal("", analyzer.ExtractText(bitmap));
+        Assert.False(analyzer.TesseractFound);
+    }
+}
+
+public class War3MonitorTests
+{
+    [Fact]
+    public void Initialize_false_when_warcraft_not_running()
+    {
+        var monitor = new War3Monitor(screenshotDir: Path.Combine(Path.GetTempPath(), "war3ai-test-screenshots"));
+
+        Assert.False(monitor.Initialize());
+        Assert.False(monitor.IsRunning);
+    }
+
+    [Fact]
+    public void AnalyzeCurrentScreenshot_null_without_prior_capture()
+    {
+        var monitor = new War3Monitor(screenshotDir: Path.Combine(Path.GetTempPath(), "war3ai-test-screenshots"));
+
+        Assert.Null(monitor.AnalyzeCurrentScreenshot());
+    }
+
+    [Fact]
+    public void ExtractGameStats_null_without_prior_capture()
+    {
+        var monitor = new War3Monitor(screenshotDir: Path.Combine(Path.GetTempPath(), "war3ai-test-screenshots"));
+
+        Assert.Null(monitor.ExtractGameStats());
+    }
+
+    [Fact]
+    public void DetectColorObjects_empty_without_prior_capture()
+    {
+        var monitor = new War3Monitor(screenshotDir: Path.Combine(Path.GetTempPath(), "war3ai-test-screenshots"));
+
+        Assert.Empty(monitor.DetectColorObjects(new Scalar(0, 0, 0), new Scalar(179, 255, 255)));
+    }
+}

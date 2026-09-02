@@ -33,6 +33,14 @@ public class HELLHALTIntegrationTests : IClassFixture<HELLHALTIntegrationFixture
     }
 
     [Fact]
+    public void Names_unit_sheet_for_HellHalt()
+    {
+        using var workbook = _fixture.OpenWorkbook();
+
+        Assert.NotNull(workbook.Worksheet("HellHalt Td units"));
+    }
+
+    [Fact]
     public void Exports_expected_abilities()
     {
         using var workbook = _fixture.OpenWorkbook();
@@ -50,7 +58,7 @@ public class HELLHALTIntegrationTests : IClassFixture<HELLHALTIntegrationFixture
     {
         using var workbook = _fixture.OpenWorkbook();
         var values = workbook.Worksheets
-            .Where(sheet => sheet.Name is "UnitDefinitions" or "Simplified Units" or "PlacedUnits")
+            .Where(sheet => sheet.Name is "UnitDefinitions" or "HellHalt Td units" or "PlacedUnits")
             .SelectMany(sheet => sheet.CellsUsed().Select(cell => cell.GetString()))
             .ToList();
         var missingUnits = ExpectedUnitNames

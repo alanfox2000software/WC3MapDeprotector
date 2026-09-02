@@ -1,7 +1,10 @@
 using ClosedXML.Excel;
+using SixLabors.ImageSharp;
+using SixLabors.ImageSharp.PixelFormats;
 using War3Net.Build;
 using War3Net.Build.Object;
 using War3Net.Build.Widget;
+using War3Net.Drawing.Blp;
 using System.Globalization;
 using System.Text.RegularExpressions;
 
@@ -49,13 +52,13 @@ public static class UnitExcelExporter
             values[7] = CalculateAverageDamage(data);
             values.Add(id.ToString());
             values.Add(data.Parent?.ToString() ?? "");
-            values.Add(iconResolver.GetReference(data));
+            values.Add("");
             values.Add(string.Join("; ", data.GetPropertyNames().OrderBy(x => x.ToString()).Select(x => $"{x}={GetDisplayValue(data, x.ToString())}")));
             WriteRow(definitions, row++, values);
             AddIcon(definitions, row - 1, iconResolver.Resolve(data));
         }
 
-        var units = workbook.Worksheets.Add("Simplified Units");
+        var units = workbook.Worksheets.Add("HellHalt Td units");
         WriteHeaders(units, headers: new[] { "Unit Name", "Icon", "Gold Cost", "Damage", "Range", "Armor", "Armor Type", "Damage Type", "Abilities" });
         row = 2;
         var exportedAbilities = new Dictionary<string, (string Id, string Name, string Tooltip, string Description, string Area)>(StringComparer.InvariantCultureIgnoreCase);
@@ -97,7 +100,7 @@ public static class UnitExcelExporter
 
             WriteRow(units, row++, new[]
             {
-                GetDisplayValue(data, "unam"), iconResolver.GetReference(data), FormatNumber(goldCost), damageRange,
+                GetDisplayValue(data, "unam"), "", FormatNumber(goldCost), damageRange,
                 GetDisplayValue(data, "ua1r"), GetDisplayValue(data, "udef"), GetDisplayValue(data, "udty"),
                 GetDisplayValue(data, "ua1t"), string.Join(Environment.NewLine, abilityDescriptions)
             });
@@ -252,18 +255,40 @@ public static class UnitExcelExporter
     private static void AddIcon(IXLWorksheet sheet, int row, string iconPath, int column = 16)
     {
         if (string.IsNullOrWhiteSpace(iconPath) || !File.Exists(iconPath)) return;
-        var extension = Path.GetExtension(iconPath);
-        if (!new[] { ".png", ".jpg", ".jpeg" }.Contains(extension, StringComparer.InvariantCultureIgnoreCase)) return;
-
         try
         {
-            sheet.AddPicture(iconPath).MoveTo(sheet.Cell(row, column)).WithSize(IconSize, IconSize);
+            var extension = Path.GetExtension(iconPath);
+            if (string.Equals(extension, ".blp", StringComparison.InvariantCultureIgnoreCase))
+            {
+                using var pngStream = ConvertBlpToPng(iconPath);
+                sheet.AddPicture(pngStream, Path.GetFileNameWithoutExtension(iconPath)).MoveTo(sheet.Cell(row, column)).WithSize(IconSize, IconSize);
+            }
+            else if (new[] { ".png", ".jpg", ".jpeg" }.Contains(extension, StringComparer.InvariantCultureIgnoreCase))
+            {
+                sheet.AddPicture(iconPath).MoveTo(sheet.Cell(row, column)).WithSize(IconSize, IconSize);
+            }
+            else
+            {
+                return;
+            }
             sheet.Row(row).Height = Math.Max(sheet.Row(row).Height, 52);
         }
         catch
         {
             // Keep the textual icon reference when the image codec is unavailable.
         }
+    }
+
+    private static MemoryStream ConvertBlpToPng(string iconPath)
+    {
+        using var blpStream = File.OpenRead(iconPath);
+        using var blpFile = new BlpFile(blpStream);
+        var pixels = blpFile.GetPixels(0, out var width, out var height);
+        using var image = Image.LoadPixelData<Bgra32>(pixels, width, height);
+        var pngStream = new MemoryStream();
+        image.SaveAsPng(pngStream);
+        pngStream.Position = 0;
+        return pngStream;
     }
 
     private sealed class IconResolver
@@ -280,14 +305,9 @@ public static class UnitExcelExporter
                 .ToList();
         }
 
-        public string GetReference(GenericObjectData<FourCC> data)
-        {
-            return UnitExcelFormatting.GetDisplayValue(data, "uico");
-        }
-
         public string Resolve(GenericObjectData<FourCC> data)
         {
-            var reference = GetReference(data).Trim();
+            var reference = UnitExcelFormatting.GetDisplayValue(data, "uico").Trim();
             if (string.IsNullOrWhiteSpace(reference)) return "";
             if (_cache.TryGetValue(reference, out var cached)) return cached;
 

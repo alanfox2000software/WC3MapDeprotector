@@ -1,0 +1,133 @@
+using System.Diagnostics;
+using System.Runtime.InteropServices;
+
+namespace WC3MapDeprotector.War3AI
+{
+    /// <summary>
+    /// Detects and manages the running Warcraft III process. C# port of War3AI's process_detector.py.
+    /// </summary>
+    public class War3ProcessDetector
+    {
+        [DllImport("user32.dll")]
+        private static extern bool IsIconic(IntPtr hWnd);
+
+        [DllImport("user32.dll")]
+        private static extern IntPtr FindWindowW(string lpClassName, string lpWindowName);
+
+        public static readonly string[] WarcraftProcessNames = new[]
+        {
+            "war3",
+            "Warcraft III",
+            "w3c",
+            "warcraft3"
+        };
+
+        public static readonly string[] WarcraftWindowTitles = new[]
+        {
+            "Warcraft III",
+            "war3",
+            "Warcraft"
+        };
+
+        public string ProcessName { get; }
+
+        public War3ProcessDetector(string processName)
+        {
+            ProcessName = processName;
+        }
+
+        public bool IsRunning()
+        {
+            return GetProcess() != null;
+        }
+
+        public Process GetProcess()
+        {
+            try
+            {
+                return Process.GetProcessesByName(ProcessName).FirstOrDefault();
+            }
+            catch
+            {
+                return null;
+            }
+        }
+
+        public class ProcessInfo
+        {
+            public int PID;
+            public string Name;
+            public string Status;
+            public double MemoryMB;
+            public DateTime StartTime;
+        }
+
+        public ProcessInfo GetProcessInfo()
+        {
+            var proc = GetProcess();
+            if (proc == null)
+            {
+                return null;
+            }
+
+            try
+            {
+                return new ProcessInfo
+                {
+                    PID = proc.Id,
+                    Name = proc.ProcessName,
+                    Status = proc.Responding ? "running" : "not responding",
+                    MemoryMB = proc.WorkingSet64 / 1024.0 / 1024.0,
+                    StartTime = proc.StartTime
+                };
+            }
+            catch
+            {
+                return null;
+            }
+        }
+
+        /// <summary>
+        /// Finds the top-level window handle for the process, trying common Warcraft III window titles.
+        /// </summary>
+        public IntPtr GetWindowHandle()
+        {
+            var titlesToTry = new List<string> { ProcessName, ProcessName.Replace(".exe", "") };
+            titlesToTry.AddRange(WarcraftWindowTitles);
+
+            var proc = GetProcess();
+            if (proc != null && proc.MainWindowHandle != IntPtr.Zero)
+            {
+                return proc.MainWindowHandle;
+            }
+
+            foreach (var title in titlesToTry.Distinct())
+            {
+                var handle = FindWindowW(null, title);
+                if (handle != IntPtr.Zero)
+                {
+                    return handle;
+                }
+            }
+
+            return IntPtr.Zero;
+        }
+
+        public bool IsWindowMinimized(IntPtr handle)
+        {
+            return handle != IntPtr.Zero && IsIconic(handle);
+        }
+
+        public static List<string> GetAllRunningProcesses()
+        {
+            try
+            {
+                return Process.GetProcesses().Select(x => x.ProcessName).Distinct().OrderBy(x => x).ToList();
+            }
+            catch
+            {
+                return new List<string>();
+            }
+        }
+    }
+}

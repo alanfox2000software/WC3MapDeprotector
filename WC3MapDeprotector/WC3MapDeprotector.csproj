@@ -34,9 +34,13 @@
 	<PackageReference Include="Microsoft.ClearScript.V8.Native.win-x86" Version="7.4.5" />
 	<PackageReference Include="Microsoft.Diagnostics.Tracing.TraceEvent" Version="3.1.18" />
 	<PackageReference Include="NLua" Version="[1.4.32]" />
+	<PackageReference Include="OpenCvSharp4" Version="4.13.0.20260627" />
+	<PackageReference Include="OpenCvSharp4.Extensions" Version="4.13.0.20260627" />
+	<PackageReference Include="OpenCvSharp4.runtime.win" Version="4.13.0.20260627" />
     <PackageReference Include="SixLabors.Fonts" Version="2.0.9" />
     <PackageReference Include="SixLabors.ImageSharp" Version="3.1.6" />
     <PackageReference Include="SpanJson" Version="4.2.1" />
+      <PackageReference Include="War3Net.Drawing.Blp" Version="6.0.2" />
   </ItemGroup>
 
   <ItemGroup>
