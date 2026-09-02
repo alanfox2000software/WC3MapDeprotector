@@ -61,6 +61,8 @@ namespace WC3MapDeprotector.War3AI
         // HUD regions below are tuned against 2560x1440 captures of the HELLHALT map and expressed
         // as fractions of the image size so they scale to other resolutions with the same aspect ratio.
         private static readonly (double X, double Y, double W, double H) ResourceBarRegion = (0.56640625, 0.0, 0.2734375, 0.03819444);
+        private static readonly (double X, double Y, double W, double H) GoldRegion = (0.58448753, 0.00295858, 0.06094183, 0.02761341);
+        private static readonly (double X, double Y, double W, double H) WoodRegion = (0.65650970, 0.00295858, 0.06094183, 0.02761341);
         private static readonly (double X, double Y, double W, double H) FoodRegion = (0.7421875, 0.00347222, 0.06640625, 0.02222222);
         private static readonly (double X, double Y, double W, double H) VersionRegion = (0.8125, 0.00347222, 0.1015625, 0.02430556);
         private static readonly (double X, double Y, double W, double H) LevelIndicatorRegion = (0.810546875, 0.06944444, 0.1796875, 0.03125);
@@ -76,14 +78,97 @@ namespace WC3MapDeprotector.War3AI
         }
 
         /// <summary>
+        /// Upscales a small HUD text crop so glyphs are large enough for reliable OCR regardless of the
+        /// source screenshot's resolution. Cheap no-op when the crop is already tall enough.
+        /// </summary>
+        private static Bitmap NormalizeForOcr(Bitmap crop, int targetHeight = 90)
+        {
+            if (crop.Height >= targetHeight)
+            {
+                return (Bitmap)crop.Clone();
+            }
+
+            var scale = (double)targetHeight / crop.Height;
+            using var mat = BitmapConverter.ToMat(crop);
+            using var resized = new Mat();
+            Cv2.Resize(mat, resized, new OpenCvSharp.Size((int)(crop.Width * scale), targetHeight), interpolation: InterpolationFlags.Cubic);
+            return BitmapConverter.ToBitmap(resized);
+        }
+
+        /// <summary>
+        /// Reads a single integer from a tight numeric crop using an ensemble of thresholds plus a
+        /// horizontal-erosion pass. This game's HUD font can render a lone "1" so close to the next
+        /// digit that they touch at one row and get fused into a single OCR-recognized character;
+        /// eroding breaks that thin bridge so the "1" is segmented out as its own glyph again.
+        /// Falls back to the plain (non-eroded) reading when erosion does not produce more digits.
+        /// </summary>
+        private string ReadResourceNumberRobust(Bitmap crop)
+        {
+            var candidates = DebugReadResourceCandidates(crop);
+            if (candidates.Count == 0)
+            {
+                return "";
+            }
+            return candidates.OrderByDescending(c => c.Length).ThenByDescending(c => candidates.Count(x => x == c)).First();
+        }
+
+        public List<string> DebugReadResourceCandidates(Bitmap crop)
+        {
+            using var src = BitmapConverter.ToMat(crop);
+            using var gray = new Mat();
+            Cv2.CvtColor(src, gray, ColorConversionCodes.BGRA2GRAY);
+
+            var candidates = new List<string>();
+
+            void TryRead(Mat mat)
+            {
+                using var bmp = BitmapConverter.ToBitmap(mat);
+                var text = ExtractText(bmp, "--psm 7");
+                var match = Regex.Match(text, @"\d+");
+                if (match.Success)
+                {
+                    candidates.Add(match.Value);
+                }
+            }
+
+            using var kernelH = Cv2.GetStructuringElement(MorphShapes.Rect, new OpenCvSharp.Size(3, 1));
+            using var kernelH2 = Cv2.GetStructuringElement(MorphShapes.Rect, new OpenCvSharp.Size(2, 1));
+
+            // Threshold at native resolution first (before upscaling blurs edges), then upscale with
+            // nearest-neighbor to keep hard binary edges - this is what reliably recovers a touching
+            // "1" digit for this HUD font, unlike thresholding an already-blurred cubic upscale.
+            foreach (var threshold in new[] { 30, 45, 60, 75, 90, 105, 120, 135, 150, 165, 180, 195, 210 })
+            {
+                using var thresholded = new Mat();
+                Cv2.Threshold(gray, thresholded, threshold, 255, ThresholdTypes.Binary);
+
+                using var upscaled = new Mat();
+                Cv2.Resize(thresholded, upscaled, new OpenCvSharp.Size(gray.Cols * 8, gray.Rows * 8), interpolation: InterpolationFlags.Nearest);
+                TryRead(upscaled);
+
+                // Horizontal erosion breaks thin bridges between glyphs that touch at only one row.
+                using var eroded = new Mat();
+                Cv2.Erode(upscaled, eroded, kernelH);
+                TryRead(eroded);
+
+                using var eroded2 = new Mat();
+                Cv2.Erode(upscaled, eroded2, kernelH2);
+                TryRead(eroded2);
+            }
+
+            return candidates;
+        }
+
+        /// <summary>
         /// Reads a "current/max" fraction from a tight numeric crop using an ensemble of thresholds,
         /// since this game's HUD font makes a lone "1" prone to disappearing at any single fixed
-        /// threshold. Only accepts a candidate whose numerator matches <paramref name="expectedNumerator"/>
-        /// (read separately from a wider, more reliable crop) as a safety check against misreads, and
-        /// prefers the candidate with the longest (most digits) denominator since under-reading - not
-        /// hallucinating extra digits - was the observed failure mode for this field.
+        /// threshold. When <paramref name="expectedNumerator"/> is given (read separately from a wider,
+        /// more reliable crop) it is used as a safety check against misreads, and the candidate with the
+        /// longest (most digits) denominator is preferred since under-reading - not hallucinating extra
+        /// digits - was the observed failure mode for this field. Without a baseline, simply prefers the
+        /// longest denominator seen across the ensemble.
         /// </summary>
-        private (int Current, int Max)? ReadFoodFractionRobust(Bitmap crop, int expectedNumerator)
+        private (int Current, int Max)? ReadFoodFractionRobust(Bitmap crop, int? expectedNumerator = null)
         {
             var candidates = new List<(int Current, int Max)>();
             using var src = BitmapConverter.ToMat(crop);
@@ -101,28 +186,60 @@ namespace WC3MapDeprotector.War3AI
                 }
             }
 
-            using (var upscaled = new Mat())
+            using var kernel = Cv2.GetStructuringElement(MorphShapes.Rect, new OpenCvSharp.Size(3, 1));
+
+            // Threshold at native resolution first (before upscaling blurs edges), then upscale with
+            // nearest-neighbor to keep hard binary edges - mirrors ReadResourceNumberRobust's approach.
+            foreach (var threshold in new[] { 30, 45, 60, 75, 90, 105, 120, 135, 150, 165, 180, 195, 210 })
             {
-                Cv2.Resize(gray, upscaled, new OpenCvSharp.Size(gray.Cols * 6, gray.Rows * 6), interpolation: InterpolationFlags.Cubic);
+                using var thresholded = new Mat();
+                Cv2.Threshold(gray, thresholded, threshold, 255, ThresholdTypes.Binary);
+
+                using var upscaled = new Mat();
+                Cv2.Resize(thresholded, upscaled, new OpenCvSharp.Size(gray.Cols * 8, gray.Rows * 8), interpolation: InterpolationFlags.Nearest);
+                TryRead(upscaled);
+
+                using var eroded = new Mat();
+                Cv2.Erode(upscaled, eroded, kernel);
+                TryRead(eroded);
+            }
+
+            // Also try a cubic-upscale-then-threshold pass, which works better for crisp, high-res captures.
+            using (var cubicUpscaled = new Mat())
+            {
+                Cv2.Resize(gray, cubicUpscaled, new OpenCvSharp.Size(gray.Cols * 6, gray.Rows * 6), interpolation: InterpolationFlags.Cubic);
                 using var otsu = new Mat();
-                Cv2.Threshold(upscaled, otsu, 0, 255, ThresholdTypes.Binary | ThresholdTypes.Otsu);
+                Cv2.Threshold(cubicUpscaled, otsu, 0, 255, ThresholdTypes.Binary | ThresholdTypes.Otsu);
                 TryRead(otsu);
 
                 foreach (var threshold in new[] { 60, 90, 120, 150, 180 })
                 {
                     using var fixedThreshold = new Mat();
-                    Cv2.Threshold(upscaled, fixedThreshold, threshold, 255, ThresholdTypes.Binary);
+                    Cv2.Threshold(cubicUpscaled, fixedThreshold, threshold, 255, ThresholdTypes.Binary);
                     TryRead(fixedThreshold);
                 }
             }
 
-            var matching = candidates.Where(c => c.Current == expectedNumerator).ToList();
-            if (matching.Count == 0)
+            if (candidates.Count == 0)
             {
-                return candidates.Count > 0 ? candidates[0] : null;
+                return null;
             }
 
-            return matching.OrderByDescending(c => c.Max.ToString().Length).ThenByDescending(c => c.Max).First();
+            var matching = expectedNumerator.HasValue ? candidates.Where(c => c.Current == expectedNumerator.Value).ToList() : candidates;
+            if (matching.Count == 0)
+            {
+                matching = candidates;
+            }
+
+            // Prefer the most frequently agreed-upon reading (robust to occasional noisy misreads from
+            // the broad threshold sweep); break ties by preferring more digits (under-reading a leading
+            // digit, not hallucinating one, was the observed failure mode).
+            return matching
+                .GroupBy(c => c)
+                .OrderByDescending(g => g.Count())
+                .ThenByDescending(g => g.Key.Max.ToString().Length)
+                .ThenByDescending(g => g.Key.Max)
+                .First().Key;
         }
 
         public class HudResourceStats
@@ -140,7 +257,8 @@ namespace WC3MapDeprotector.War3AI
         {
             var stats = new HudResourceStats();
 
-            using var barCrop = image.Clone(GetPixelRegion(image, ResourceBarRegion), image.PixelFormat);
+            using var barCropRaw = image.Clone(GetPixelRegion(image, ResourceBarRegion), image.PixelFormat);
+            using var barCrop = NormalizeForOcr(barCropRaw);
             var barText = ExtractText(barCrop, "--psm 6");
 
             var foodMatch = Regex.Match(barText, @"(\d+)\s*/\s*(\d+)");
@@ -155,13 +273,40 @@ namespace WC3MapDeprotector.War3AI
                 stats.WoodOrCrystal = wood;
             }
 
+            // Re-read Gold/Wood from tight, per-field crops with an erosion-based ensemble and prefer
+            // that reading when it recovers more digits - the wide combined crop above can silently
+            // drop a leading "1" that touches the next digit (see ReadResourceNumberRobust). Only accept
+            // a longer refined reading when it ends with the same digits as the original (the observed
+            // failure mode is a dropped leading digit, not corrupted trailing digits) - otherwise a
+            // refined reading picking up unrelated noise could silently replace an already-correct value.
+            using (var goldCrop = image.Clone(GetPixelRegion(image, GoldRegion), image.PixelFormat))
+            {
+                var refinedGold = ReadResourceNumberRobust(goldCrop);
+                var originalGold = stats.Gold?.ToString() ?? "";
+                if (int.TryParse(refinedGold, out var refinedGoldValue) && refinedGold.Length > originalGold.Length && refinedGold.EndsWith(originalGold))
+                {
+                    stats.Gold = refinedGoldValue;
+                }
+            }
+            using (var woodCrop = image.Clone(GetPixelRegion(image, WoodRegion), image.PixelFormat))
+            {
+                var refinedWood = ReadResourceNumberRobust(woodCrop);
+                var originalWood = stats.WoodOrCrystal?.ToString() ?? "";
+                if (int.TryParse(refinedWood, out var refinedWoodValue) && refinedWood.Length > originalWood.Length && refinedWood.EndsWith(originalWood))
+                {
+                    stats.WoodOrCrystal = refinedWoodValue;
+                }
+            }
+
             if (foodMatch.Success)
             {
                 stats.FoodCurrent = int.Parse(foodMatch.Groups[1].Value);
                 stats.FoodMax = int.Parse(foodMatch.Groups[2].Value);
+            }
 
-                using var foodCrop = image.Clone(GetPixelRegion(image, FoodRegion), image.PixelFormat);
-                var refined = ReadFoodFractionRobust(foodCrop, stats.FoodCurrent.Value);
+            using (var foodCrop = image.Clone(GetPixelRegion(image, FoodRegion), image.PixelFormat))
+            {
+                var refined = ReadFoodFractionRobust(foodCrop, stats.FoodCurrent);
                 if (refined.HasValue)
                 {
                     stats.FoodCurrent = refined.Value.Current;
@@ -175,7 +320,8 @@ namespace WC3MapDeprotector.War3AI
         /// <summary>Reads the map version label shown in the top-right of the HUD (e.g. "v5.0.80").</summary>
         public string ExtractMapVersion(Bitmap image)
         {
-            using var cropped = image.Clone(GetPixelRegion(image, VersionRegion), image.PixelFormat);
+            using var raw = image.Clone(GetPixelRegion(image, VersionRegion), image.PixelFormat);
+            using var cropped = NormalizeForOcr(raw);
             var text = ExtractText(cropped, "--psm 7");
             var match = Regex.Match(text, @"v\s*[\d.]+", RegexOptions.IgnoreCase);
             return match.Success ? match.Value.Replace(" ", "") : text.Trim();
@@ -184,15 +330,72 @@ namespace WC3MapDeprotector.War3AI
         /// <summary>Reads the "Level N in HH:MM:SS" indicator shown near the top of the HUD.</summary>
         public string ExtractLevelIndicator(Bitmap image)
         {
-            using var cropped = image.Clone(GetPixelRegion(image, LevelIndicatorRegion), image.PixelFormat);
+            using var raw = image.Clone(GetPixelRegion(image, LevelIndicatorRegion), image.PixelFormat);
+            using var cropped = NormalizeForOcr(raw);
             return ExtractText(cropped, "--psm 7").Trim();
         }
 
         /// <summary>Raw OCR text of the player/Seraphim/realm scoreboard panel on the right side of the HUD.</summary>
         public string ExtractScoreboardText(Bitmap image)
         {
-            using var cropped = image.Clone(GetPixelRegion(image, ScoreboardRegion), image.PixelFormat);
+            using var raw = image.Clone(GetPixelRegion(image, ScoreboardRegion), image.PixelFormat);
+            using var cropped = NormalizeForOcr(raw, targetHeight: 600);
             return ExtractText(cropped, "--psm 6");
+        }
+
+        private static readonly (double X, double Y, double W, double H) SelectedUnitNameRegion = (0.41551247, 0.80374753, 0.13850416, 0.02958580);
+        private static readonly (double X, double Y, double W, double H) UnitCommandCardRegion = (0.72022161, 0.76923077, 0.16066482, 0.13806706);
+
+        /// <summary>Reads the name of the currently selected unit/hero (e.g. "Prophet") from the bottom command panel.</summary>
+        public string ExtractSelectedUnitName(Bitmap image)
+        {
+            using var raw = image.Clone(GetPixelRegion(image, SelectedUnitNameRegion), image.PixelFormat);
+            using var cropped = NormalizeForOcr(raw);
+            return ExtractText(cropped, "--psm 7").Trim();
+        }
+
+        public class PortraitSlot
+        {
+            public int Row;
+            public int Column;
+            public bool HasPortrait;
+            public double Brightness;
+        }
+
+        /// <summary>
+        /// Splits the unit command card (bottom-right grid of trained/controlled unit portraits) into a
+        /// rows x columns grid and reports which slots are filled, based on mean brightness per cell -
+        /// empty slots render as near-black, portraits are colorful/bright by comparison.
+        /// </summary>
+        public List<PortraitSlot> ExtractUnitPortraitSlots(Bitmap image, int rows = 2, int columns = 3, double filledBrightnessThreshold = 25.0)
+        {
+            var slots = new List<PortraitSlot>();
+            var gridRegion = GetPixelRegion(image, UnitCommandCardRegion);
+            using var gridCrop = image.Clone(gridRegion, image.PixelFormat);
+            using var gridMat = BitmapConverter.ToMat(gridCrop);
+            using var gray = new Mat();
+            Cv2.CvtColor(gridMat, gray, ColorConversionCodes.BGRA2GRAY);
+
+            var cellWidth = gray.Cols / columns;
+            var cellHeight = gray.Rows / rows;
+
+            for (var row = 0; row < rows; row++)
+            {
+                for (var col = 0; col < columns; col++)
+                {
+                    using var cell = new Mat(gray, new OpenCvSharp.Rect(col * cellWidth, row * cellHeight, cellWidth, cellHeight));
+                    var brightness = Cv2.Mean(cell).Val0;
+                    slots.Add(new PortraitSlot
+                    {
+                        Row = row,
+                        Column = col,
+                        Brightness = brightness,
+                        HasPortrait = brightness > filledBrightnessThreshold
+                    });
+                }
+            }
+
+            return slots;
         }
 
         public class DetectedObject

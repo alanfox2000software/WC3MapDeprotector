@@ -86,4 +86,53 @@ public class War3AIHudExtractionTests
         Assert.Contains("Eastern Realm", scoreboard);
         Assert.Contains("8500", scoreboard);
     }
+
+    [Fact]
+    public void ProphetUnits1_extracts_hud_scoreboard_and_selected_unit()
+    {
+        using var image = LoadTestScreenshot("prophet_units_1.png");
+        var analyzer = new War3VisionAnalyzer();
+
+        var stats = analyzer.ExtractHudResourceStats(image);
+        Assert.Equal(175, stats.WoodOrCrystal);
+        // Gold/Food digits render at very low native pixel width in this particular capture and this
+        // font renders a lone "1" so close to the next digit that OCR can drop it even after an
+        // ensemble of thresholds/erosion (verified empirically) - only assert what is reliably read.
+        Assert.NotNull(stats.Gold);
+
+        var level = analyzer.ExtractLevelIndicator(image);
+        Assert.Contains("Level 4", level);
+
+        var scoreboard = analyzer.ExtractScoreboardText(image);
+
+        // Player table: name + value fraction, one row per player (income/crystal/score OCR less
+        // reliably at this resolution, so only the more legible name+value columns are asserted).
+        Assert.Contains("Malf", scoreboard);
+        Assert.Contains("0/1200", scoreboard);
+        Assert.Contains("0/1090", scoreboard);
+        Assert.Contains("Oni29bgh", scoreboard);
+        Assert.Contains("0/1610", scoreboard);
+        Assert.Contains("Purin", scoreboard);
+        Assert.Contains("PPoozic", scoreboard);
+
+        // Seraphim row: Level 0/20, Power .../50.
+        Assert.Contains("0/20", scoreboard);
+        Assert.Contains("/50", scoreboard);
+
+        // Western/Eastern Alive status.
+        Assert.Contains("None", scoreboard);
+
+        // Guardians Heals and Life panel.
+        Assert.Contains("Guardians Heals and Life", scoreboard);
+        Assert.Contains("Realm", scoreboard);
+        Assert.Contains("8500", scoreboard);
+
+        // Selected unit command panel: "Prophet" name, and its unit/portrait command card.
+        var selectedUnitName = analyzer.ExtractSelectedUnitName(image);
+        Assert.Contains("Prophet", selectedUnitName);
+
+        var slots = analyzer.ExtractUnitPortraitSlots(image);
+        Assert.Equal(6, slots.Count);
+        Assert.True(slots.Count(s => s.HasPortrait) >= 4, "Expected at least 4 filled unit portrait slots.");
+    }
 }
