@@ -19,6 +19,7 @@
   </ItemGroup>
   <ItemGroup>
     <None Include="TestData\HELLHALT--v5.0.80fix.w3x" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="TestData\War3AI\*.png" CopyToOutputDirectory="PreserveNewest" />
     <None Include="..\WC3MapDeprotector\RuntimeDependencies\**" Link="RuntimeDependencies\%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

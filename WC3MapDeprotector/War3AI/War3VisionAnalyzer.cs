@@ -58,6 +58,143 @@ namespace WC3MapDeprotector.War3AI
             Directory.CreateDirectory(ShapesDir);
         }
 
+        // HUD regions below are tuned against 2560x1440 captures of the HELLHALT map and expressed
+        // as fractions of the image size so they scale to other resolutions with the same aspect ratio.
+        private static readonly (double X, double Y, double W, double H) ResourceBarRegion = (0.56640625, 0.0, 0.2734375, 0.03819444);
+        private static readonly (double X, double Y, double W, double H) FoodRegion = (0.7421875, 0.00347222, 0.06640625, 0.02222222);
+        private static readonly (double X, double Y, double W, double H) VersionRegion = (0.8125, 0.00347222, 0.1015625, 0.02430556);
+        private static readonly (double X, double Y, double W, double H) LevelIndicatorRegion = (0.810546875, 0.06944444, 0.1796875, 0.03125);
+        private static readonly (double X, double Y, double W, double H) ScoreboardRegion = (0.7421875, 0.09722222, 0.2578125, 0.50694444);
+
+        private static Rectangle GetPixelRegion(Bitmap image, (double X, double Y, double W, double H) region)
+        {
+            return new Rectangle(
+                (int)(image.Width * region.X),
+                (int)(image.Height * region.Y),
+                (int)(image.Width * region.W),
+                (int)(image.Height * region.H));
+        }
+
+        /// <summary>
+        /// Reads a "current/max" fraction from a tight numeric crop using an ensemble of thresholds,
+        /// since this game's HUD font makes a lone "1" prone to disappearing at any single fixed
+        /// threshold. Only accepts a candidate whose numerator matches <paramref name="expectedNumerator"/>
+        /// (read separately from a wider, more reliable crop) as a safety check against misreads, and
+        /// prefers the candidate with the longest (most digits) denominator since under-reading - not
+        /// hallucinating extra digits - was the observed failure mode for this field.
+        /// </summary>
+        private (int Current, int Max)? ReadFoodFractionRobust(Bitmap crop, int expectedNumerator)
+        {
+            var candidates = new List<(int Current, int Max)>();
+            using var src = BitmapConverter.ToMat(crop);
+            using var gray = new Mat();
+            Cv2.CvtColor(src, gray, ColorConversionCodes.BGRA2GRAY);
+
+            void TryRead(Mat mat)
+            {
+                using var bmp = BitmapConverter.ToBitmap(mat);
+                var text = ExtractText(bmp, "--psm 7");
+                var match = Regex.Match(text, @"(\d+)\s*/\s*(\d+)");
+                if (match.Success)
+                {
+                    candidates.Add((int.Parse(match.Groups[1].Value), int.Parse(match.Groups[2].Value)));
+                }
+            }
+
+            using (var upscaled = new Mat())
+            {
+                Cv2.Resize(gray, upscaled, new OpenCvSharp.Size(gray.Cols * 6, gray.Rows * 6), interpolation: InterpolationFlags.Cubic);
+                using var otsu = new Mat();
+                Cv2.Threshold(upscaled, otsu, 0, 255, ThresholdTypes.Binary | ThresholdTypes.Otsu);
+                TryRead(otsu);
+
+                foreach (var threshold in new[] { 60, 90, 120, 150, 180 })
+                {
+                    using var fixedThreshold = new Mat();
+                    Cv2.Threshold(upscaled, fixedThreshold, threshold, 255, ThresholdTypes.Binary);
+                    TryRead(fixedThreshold);
+                }
+            }
+
+            var matching = candidates.Where(c => c.Current == expectedNumerator).ToList();
+            if (matching.Count == 0)
+            {
+                return candidates.Count > 0 ? candidates[0] : null;
+            }
+
+            return matching.OrderByDescending(c => c.Max.ToString().Length).ThenByDescending(c => c.Max).First();
+        }
+
+        public class HudResourceStats
+        {
+            public int? Gold;
+            public int? WoodOrCrystal;
+            public int? FoodCurrent;
+            public int? FoodMax;
+        }
+
+        /// <summary>
+        /// Reads the top resource bar (Gold, Wood/Crystal, Food) from a HELLHALT-style screenshot.
+        /// </summary>
+        public HudResourceStats ExtractHudResourceStats(Bitmap image)
+        {
+            var stats = new HudResourceStats();
+
+            using var barCrop = image.Clone(GetPixelRegion(image, ResourceBarRegion), image.PixelFormat);
+            var barText = ExtractText(barCrop, "--psm 6");
+
+            var foodMatch = Regex.Match(barText, @"(\d+)\s*/\s*(\d+)");
+            var withoutFood = foodMatch.Success ? barText.Remove(foodMatch.Index, foodMatch.Length) : barText;
+            var leadingNumbers = Regex.Matches(withoutFood, @"\b\d+\b").Select(m => m.Value).ToList();
+            if (leadingNumbers.Count > 0 && int.TryParse(leadingNumbers[0], out var gold))
+            {
+                stats.Gold = gold;
+            }
+            if (leadingNumbers.Count > 1 && int.TryParse(leadingNumbers[1], out var wood))
+            {
+                stats.WoodOrCrystal = wood;
+            }
+
+            if (foodMatch.Success)
+            {
+                stats.FoodCurrent = int.Parse(foodMatch.Groups[1].Value);
+                stats.FoodMax = int.Parse(foodMatch.Groups[2].Value);
+
+                using var foodCrop = image.Clone(GetPixelRegion(image, FoodRegion), image.PixelFormat);
+                var refined = ReadFoodFractionRobust(foodCrop, stats.FoodCurrent.Value);
+                if (refined.HasValue)
+                {
+                    stats.FoodCurrent = refined.Value.Current;
+                    stats.FoodMax = refined.Value.Max;
+                }
+            }
+
+            return stats;
+        }
+
+        /// <summary>Reads the map version label shown in the top-right of the HUD (e.g. "v5.0.80").</summary>
+        public string ExtractMapVersion(Bitmap image)
+        {
+            using var cropped = image.Clone(GetPixelRegion(image, VersionRegion), image.PixelFormat);
+            var text = ExtractText(cropped, "--psm 7");
+            var match = Regex.Match(text, @"v\s*[\d.]+", RegexOptions.IgnoreCase);
+            return match.Success ? match.Value.Replace(" ", "") : text.Trim();
+        }
+
+        /// <summary>Reads the "Level N in HH:MM:SS" indicator shown near the top of the HUD.</summary>
+        public string ExtractLevelIndicator(Bitmap image)
+        {
+            using var cropped = image.Clone(GetPixelRegion(image, LevelIndicatorRegion), image.PixelFormat);
+            return ExtractText(cropped, "--psm 7").Trim();
+        }
+
+        /// <summary>Raw OCR text of the player/Seraphim/realm scoreboard panel on the right side of the HUD.</summary>
+        public string ExtractScoreboardText(Bitmap image)
+        {
+            using var cropped = image.Clone(GetPixelRegion(image, ScoreboardRegion), image.PixelFormat);
+            return ExtractText(cropped, "--psm 6");
+        }
+
         public class DetectedObject
         {
             public int X, Y, Width, Height;
