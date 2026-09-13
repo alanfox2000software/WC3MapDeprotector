@@ -5,7 +5,7 @@ namespace WC3MapDeprotector;
 
 public static class WindowUITracker
 {
-        public static Tracker Tracker = new Tracker();
+        public static Tracker Tracker = new();
 
         static WindowUITracker()
         {
