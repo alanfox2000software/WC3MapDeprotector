@@ -488,11 +488,6 @@ public partial class frmMain : Window
         Process.Start("explorer", "https://github.com/speige/WC3MapDeprotector#depanare");
     }
 
-    private void btnYoutube_Click(object sender, RoutedEventArgs e)
-    {
-        Process.Start("explorer", "http://www.youtube.com/@ai-gamer");
-    }
-
     private void tcMain_SelectedIndexChanged(object sender, System.Windows.Controls.SelectionChangedEventArgs e)
     {
         if (_deprotectRunning)

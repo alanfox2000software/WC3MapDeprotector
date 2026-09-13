@@ -7,7 +7,6 @@
         </Grid.RowDefinitions>
         <StackPanel Grid.Row="0" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,4,8,0">
             <TextBlock x:Name="tbUpdateStatus" Text="Update available" Foreground="DarkOrange" FontWeight="SemiBold" VerticalAlignment="Center" Visibility="Collapsed" ToolTip="A newer version is available on GitHub."/>
-            <Button x:Name="btnYoutube" Content="▶ YouTube" ToolTip="Open YouTube channel" Click="btnYoutube_Click"/>
             <Button x:Name="btnBugReport" Content="⚠ Report" ToolTip="Report a bug" Click="btnBugReport_Click"/>
             <Button x:Name="btnHelp" Content="? Help" ToolTip="Open help documentation" Click="btnHelp_Click"/>
         </StackPanel>
