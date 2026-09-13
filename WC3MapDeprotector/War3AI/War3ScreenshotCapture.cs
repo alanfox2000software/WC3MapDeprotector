@@ -114,9 +114,6 @@ namespace WC3MapDeprotector.War3AI
             return bitmap;
         }
 
-        private int SystemInformation_VirtualScreenLeft() => GetSystemMetrics(SM_XVIRTUALSCREEN);
-        private int SystemInformation_VirtualScreenTop() => GetSystemMetrics(SM_YVIRTUALSCREEN);
-
         public (int Left, int Top, int Right, int Bottom)? GetWindowBounds(IntPtr windowHandle)
         {
             if (windowHandle == IntPtr.Zero || !GetWindowRect(windowHandle, out var rect))

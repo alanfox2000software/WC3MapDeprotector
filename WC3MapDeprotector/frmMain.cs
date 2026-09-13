@@ -10,6 +10,7 @@ namespace WC3MapDeprotector;
 
 public partial class frmMain : Window
 {
+    private string _windowTitle;
     protected bool _deprotectRunning = false;
     protected volatile bool _cancel = false;
     private bool _restoringPaths;
@@ -29,7 +30,8 @@ public partial class frmMain : Window
         _debugLogTimer.Tick += (_, _) => FlushDebugLog();
         _debugLogTimer.Start();
         WindowUITracker.Tracker.Track(this);
-        this.Title = $"WC3MapDeprotector {Assembly.GetEntryAssembly().GetName().Version} by http://www.youtube.com/@ai-gamer";
+        _windowTitle = $"WC3MapDeprotector {Assembly.GetEntryAssembly().GetName().Version} by http://www.youtube.com/@ai-gamer";
+        this.Title = _windowTitle;
 
         if (!typeof(Lua).Assembly.FullName.Contains("Version=1.4.32.0"))
         {
@@ -111,10 +113,10 @@ public partial class frmMain : Window
 
             if (!string.Equals(githubVersion.name.Trim(), currentVersion.Trim(), StringComparison.InvariantCultureIgnoreCase))
             {
-                if (System.Windows.MessageBox.Show("There is a new version of the app available. Would you like to download it?", "Update Available", MessageBoxButton.YesNo) == MessageBoxResult.Yes)
-                {
-                    Process.Start("explorer", "https://github.com/speige/WC3MapDeprotector/releases/latest/download/WC3MapDeprotector.zip");
-                }
+                var updateText = $"Update available ({githubVersion.name.Trim()})";
+                tbUpdateStatus.Text = updateText;
+                tbUpdateStatus.Visibility = Visibility.Visible;
+                Title = $"{_windowTitle} — {updateText}";
             }
         }
         catch { }
