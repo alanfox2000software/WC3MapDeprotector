@@ -372,6 +372,20 @@ namespace WC3MapDeprotector.War3AI
         {
             using var normalized = NormalizeForOcr(barCrop);
             var text = ExtractText(normalized, "--psm 6");
+            return ParseHudResourceText(text);
+        }
+
+        /// <summary>
+        /// Parses the OCR text from the resource bar without starting Tesseract.
+        /// Kept separate so the fast, deterministic part can be unit-tested cheaply.
+        /// </summary>
+        public static (int? Gold, int? Wood, (int, int)? Food) ParseHudResourceText(string text)
+        {
+            if (string.IsNullOrWhiteSpace(text))
+            {
+                return (null, null, null);
+            }
+
             var foodMatch = Regex.Match(text, @"(\d+)\s*/\s*(\d+)");
             var withoutFood = foodMatch.Success ? text.Remove(foodMatch.Index, foodMatch.Length) : text;
             var numbers = Regex.Matches(withoutFood, @"\b\d+\b").Select(m => m.Value).ToList();

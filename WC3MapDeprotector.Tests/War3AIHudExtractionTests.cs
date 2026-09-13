@@ -12,6 +12,29 @@ public class War3AIHudExtractionTests
         return new Bitmap(path);
     }
 
+    [Theory]
+    [InlineData("Gold: 8689 Wood: 33 Food: 27/207", 8689, 33, 27, 207)]
+    [InlineData("8689 33 27 / 207", 8689, 33, 27, 207)]
+    public void ParseHudResourceText_extracts_resource_values_without_ocr(
+        string text, int expectedGold, int expectedWood, int expectedFoodCurrent, int expectedFoodMax)
+    {
+        var result = War3VisionAnalyzer.ParseHudResourceText(text);
+
+        Assert.Equal(expectedGold, result.Gold);
+        Assert.Equal(expectedWood, result.Wood);
+        Assert.Equal((expectedFoodCurrent, expectedFoodMax), result.Food);
+    }
+
+    [Fact]
+    public void ParseHudResourceText_returns_nulls_when_text_has_no_numbers()
+    {
+        var result = War3VisionAnalyzer.ParseHudResourceText("resource bar unavailable");
+
+        Assert.Null(result.Gold);
+        Assert.Null(result.Wood);
+        Assert.Null(result.Food);
+    }
+
     [Fact]
     public void Screenshot1_extracts_gold_wood_food()
     {
