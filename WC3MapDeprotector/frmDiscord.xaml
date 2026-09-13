@@ -1,3 +1,0 @@
-<Window x:Class="WC3MapDeprotector.frmDiscord" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Title="Discord" Width="393" Height="118" ResizeMode="NoResize" WindowStartupLocation="CenterOwner" Loaded="frmDiscord_Load">
-    <StackPanel Margin="20"><TextBlock Text="Send me a friend request." HorizontalAlignment="Center"/><StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,12,0,0"><TextBlock Text="My Discord UserName is:" VerticalAlignment="Center"/><TextBox x:Name="tbUserName" Text="speige" IsReadOnly="True" Width="70" Margin="5,0,0,0"/></StackPanel></StackPanel>
-</Window>

@@ -493,12 +493,6 @@ public partial class frmMain : Window
         Process.Start("explorer", "http://www.youtube.com/@ai-gamer");
     }
 
-    private void btnDiscord_Click(object sender, RoutedEventArgs e)
-    {
-        var discord = new frmDiscord { Owner = this };
-        discord.ShowDialog();
-    }
-
     private void tcMain_SelectedIndexChanged(object sender, System.Windows.Controls.SelectionChangedEventArgs e)
     {
         if (_deprotectRunning)
