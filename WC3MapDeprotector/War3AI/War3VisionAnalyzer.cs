@@ -112,6 +112,13 @@ namespace WC3MapDeprotector.War3AI
             return candidates.OrderByDescending(c => c.Length).ThenByDescending(c => candidates.Count(x => x == c)).First();
         }
 
+        private string ReadResourceNumberFast(Bitmap crop)
+        {
+            using var normalized = NormalizeForOcr(crop);
+            var text = ExtractText(normalized, "--psm 7");
+            return Regex.Match(text, @"\d+").Value;
+        }
+
         public List<string> DebugReadResourceCandidates(Bitmap crop)
         {
             using var src = BitmapConverter.ToMat(crop);
@@ -250,71 +257,128 @@ namespace WC3MapDeprotector.War3AI
             public int? FoodMax;
         }
 
+        public Bitmap GetCloneHudResourceStats(Bitmap image) => image.Clone(GetPixelRegion(image, ResourceBarRegion), image.PixelFormat);
+
         /// <summary>
         /// Reads the top resource bar (Gold, Wood/Crystal, Food) from a HELLHALT-style screenshot.
         /// </summary>
-        public HudResourceStats ExtractHudResourceStats(Bitmap image)
+        public HudResourceStats ExtractHudResourceStats(Bitmap image, bool shouldClone = true)
         {
-            var stats = new HudResourceStats();
-
-            using var barCropRaw = image.Clone(GetPixelRegion(image, ResourceBarRegion), image.PixelFormat);
-            using var barCrop = NormalizeForOcr(barCropRaw);
-            var barText = ExtractText(barCrop, "--psm 6");
-
-            var foodMatch = Regex.Match(barText, @"(\d+)\s*/\s*(\d+)");
-            var withoutFood = foodMatch.Success ? barText.Remove(foodMatch.Index, foodMatch.Length) : barText;
-            var leadingNumbers = Regex.Matches(withoutFood, @"\b\d+\b").Select(m => m.Value).ToList();
-            if (leadingNumbers.Count > 0 && int.TryParse(leadingNumbers[0], out var gold))
+            using var barCrop = shouldClone ? GetCloneHudResourceStats(image) : new Bitmap(image);           
+            
+            // All Bitmap clones are completed before starting workers. Each task owns its crop,
+            // so GDI+ is never accessed concurrently through the same Bitmap instance.
+            var wideBar = ReadWideResourceBar(barCrop);
+            var stats = new HudResourceStats
             {
-                stats.Gold = gold;
-            }
-            if (leadingNumbers.Count > 1 && int.TryParse(leadingNumbers[1], out var wood))
-            {
-                stats.WoodOrCrystal = wood;
-            }
+                Gold = wideBar.Gold,
+                WoodOrCrystal = wideBar.Wood,
+                FoodCurrent = wideBar.Food?.Item1,
+                FoodMax = wideBar.Food?.Item2
+            };
 
-            // Re-read Gold/Wood from tight, per-field crops with an erosion-based ensemble and prefer
-            // that reading when it recovers more digits - the wide combined crop above can silently
-            // drop a leading "1" that touches the next digit (see ReadResourceNumberRobust). Only accept
-            // a longer refined reading when it ends with the same digits as the original (the observed
-            // failure mode is a dropped leading digit, not corrupted trailing digits) - otherwise a
-            // refined reading picking up unrelated noise could silently replace an already-correct value.
-            using (var goldCrop = image.Clone(GetPixelRegion(image, GoldRegion), image.PixelFormat))
+            // The wide crop is normally sufficient. The expensive threshold/erosion ensemble is
+            // only needed when OCR missed a value or returned a short value where a leading '1'
+            // may have fused with the next digit (the known 175 -> 75 failure mode).
+            Bitmap goldCrop = null;
+            Bitmap woodCrop = null;
+            Bitmap foodCrop = null;
+            Task<string> goldTask = null;
+            Task<string> woodTask = null;
+            Task<(int Current, int Max)?> foodTask = null;
+
+            try
             {
-                var refinedGold = ReadResourceNumberRobust(goldCrop);
-                var originalGold = stats.Gold?.ToString() ?? "";
-                if (int.TryParse(refinedGold, out var refinedGoldValue) && refinedGold.Length > originalGold.Length && refinedGold.EndsWith(originalGold))
+                if (!stats.Gold.HasValue || stats.Gold.Value.ToString().Length < 3)
                 {
-                    stats.Gold = refinedGoldValue;
+                    goldCrop = image.Clone(GetPixelRegion(image, GoldRegion), image.PixelFormat);
+                    goldTask = Task.Run(() => ReadResourceNumberRobust(goldCrop));
+                }
+
+                if (!stats.WoodOrCrystal.HasValue || stats.WoodOrCrystal.Value.ToString().Length < 3)
+                {
+                    woodCrop = image.Clone(GetPixelRegion(image, WoodRegion), image.PixelFormat);
+                    // Wood does not suffer from the documented fused-leading-1 issue. A single
+                    // OCR pass is enough and avoids the 39-process threshold/erosion ensemble.
+                    woodTask = Task.Run(() => ReadResourceNumberFast(woodCrop));
+                }
+
+                if (!wideBar.Food.HasValue)
+                {
+                    foodCrop = image.Clone(GetPixelRegion(image, FoodRegion), image.PixelFormat);
+                    var expectedFoodCurrent = wideBar.Food?.Item1;
+                    foodTask = Task.Run(() => ReadFoodFractionRobust(foodCrop, expectedFoodCurrent));
+                }
+
+                // All fallback crops are cloned before starting any worker. The expensive OCR
+                // fallbacks now run concurrently, while good screenshots launch no fallbacks.
+                var fallbackTasks = new List<Task>();
+                if (goldTask != null)
+                {
+                    fallbackTasks.Add(goldTask);
+                }
+                if (woodTask != null)
+                {
+                    fallbackTasks.Add(woodTask);
+                }
+                if (foodTask != null)
+                {
+                    fallbackTasks.Add(foodTask);
+                }
+                if (fallbackTasks.Count > 0)
+                {
+                    Task.WaitAll(fallbackTasks.ToArray());
+                }
+
+                if (goldTask != null)
+                {
+                    var refinedGoldText = goldTask.Result;
+                    var originalGold = stats.Gold?.ToString() ?? "";
+                    if (int.TryParse(refinedGoldText, out var refinedGold) &&
+                        (!stats.Gold.HasValue || refinedGoldText.Length > originalGold.Length && refinedGoldText.EndsWith(originalGold)))
+                    {
+                        stats.Gold = refinedGold;
+                    }
+                }
+
+                if (woodTask != null)
+                {
+                    var refinedWoodText = woodTask.Result;
+                    var originalWood = stats.WoodOrCrystal?.ToString() ?? "";
+                    if (int.TryParse(refinedWoodText, out var refinedWood) &&
+                        (!stats.WoodOrCrystal.HasValue || refinedWoodText.Length > originalWood.Length && refinedWoodText.EndsWith(originalWood)))
+                    {
+                        stats.WoodOrCrystal = refinedWood;
+                    }
+                }
+
+                if (foodTask?.Result is { } refinedFood)
+                {
+                    stats.FoodCurrent = refinedFood.Current;
+                    stats.FoodMax = refinedFood.Max;
                 }
             }
-            using (var woodCrop = image.Clone(GetPixelRegion(image, WoodRegion), image.PixelFormat))
+            finally
             {
-                var refinedWood = ReadResourceNumberRobust(woodCrop);
-                var originalWood = stats.WoodOrCrystal?.ToString() ?? "";
-                if (int.TryParse(refinedWood, out var refinedWoodValue) && refinedWood.Length > originalWood.Length && refinedWood.EndsWith(originalWood))
-                {
-                    stats.WoodOrCrystal = refinedWoodValue;
-                }
-            }
-
-            if (foodMatch.Success)
-            {
-                stats.FoodCurrent = int.Parse(foodMatch.Groups[1].Value);
-                stats.FoodMax = int.Parse(foodMatch.Groups[2].Value);
-            }
-
-            using (var foodCrop = image.Clone(GetPixelRegion(image, FoodRegion), image.PixelFormat))
-            {
-                var refined = ReadFoodFractionRobust(foodCrop, stats.FoodCurrent);
-                if (refined.HasValue)
-                {
-                    stats.FoodCurrent = refined.Value.Current;
-                    stats.FoodMax = refined.Value.Max;
-                }
+                goldCrop?.Dispose();
+                woodCrop?.Dispose();
+                foodCrop?.Dispose();
             }
 
             return stats;
+        }
+
+        private (int? Gold, int? Wood, (int, int)? Food) ReadWideResourceBar(Bitmap barCrop)
+        {
+            using var normalized = NormalizeForOcr(barCrop);
+            var text = ExtractText(normalized, "--psm 6");
+            var foodMatch = Regex.Match(text, @"(\d+)\s*/\s*(\d+)");
+            var withoutFood = foodMatch.Success ? text.Remove(foodMatch.Index, foodMatch.Length) : text;
+            var numbers = Regex.Matches(withoutFood, @"\b\d+\b").Select(m => m.Value).ToList();
+            return (
+                numbers.Count > 0 && int.TryParse(numbers[0], out var gold) ? gold : null,
+                numbers.Count > 1 && int.TryParse(numbers[1], out var wood) ? wood : null,
+                foodMatch.Success ? (int.Parse(foodMatch.Groups[1].Value), int.Parse(foodMatch.Groups[2].Value)) : null);
         }
 
         /// <summary>Reads the map version label shown in the top-right of the HUD (e.g. "v5.0.80").</summary>
@@ -327,19 +391,23 @@ namespace WC3MapDeprotector.War3AI
             return match.Success ? match.Value.Replace(" ", "") : text.Trim();
         }
 
+        public Bitmap GetCloneLevelIndicator(Bitmap image) => image.Clone(GetPixelRegion(image, LevelIndicatorRegion), image.PixelFormat);
+
         /// <summary>Reads the "Level N in HH:MM:SS" indicator shown near the top of the HUD.</summary>
-        public string ExtractLevelIndicator(Bitmap image)
+        public string ExtractLevelIndicator(Bitmap image, bool shouldClone = true)
         {
-            using var raw = image.Clone(GetPixelRegion(image, LevelIndicatorRegion), image.PixelFormat);
-            using var cropped = NormalizeForOcr(raw);
+            using var raw = shouldClone ? GetCloneLevelIndicator(image) : null;
+            using var cropped = NormalizeForOcr(raw ?? image);
             return ExtractText(cropped, "--psm 7").Trim();
+
         }
 
+        public Bitmap GetCloneScoreboard(Bitmap image) => image.Clone(GetPixelRegion(image, ScoreboardRegion), image.PixelFormat);
         /// <summary>Raw OCR text of the player/Seraphim/realm scoreboard panel on the right side of the HUD.</summary>
-        public string ExtractScoreboardText(Bitmap image)
+        public string ExtractScoreboardText(Bitmap image, bool shouldClone = true)
         {
-            using var raw = image.Clone(GetPixelRegion(image, ScoreboardRegion), image.PixelFormat);
-            using var cropped = NormalizeForOcr(raw, targetHeight: 600);
+            using var raw = shouldClone ? GetCloneScoreboard(image) : null;
+            using var cropped = NormalizeForOcr(raw ?? image, targetHeight: 600);
             return ExtractText(cropped, "--psm 6");
         }
 

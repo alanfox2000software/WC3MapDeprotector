@@ -1,4 +1,5 @@
 using System.Drawing;
+using System.Text.RegularExpressions;
 using WC3MapDeprotector.War3AI;
 
 namespace WC3MapDeprotector.Tests;
@@ -134,5 +135,25 @@ public class War3AIHudExtractionTests
         var slots = analyzer.ExtractUnitPortraitSlots(image);
         Assert.Equal(6, slots.Count);
         Assert.True(slots.Count(s => s.HasPortrait) >= 4, "Expected at least 4 filled unit portrait slots.");
+    }
+
+    [Fact]
+    public void TestData_extracts_expected_game_stats()
+    {
+        using var image = LoadTestScreenshot("testdata.png");
+        var analyzer = new War3VisionAnalyzer();
+
+        var resources = analyzer.ExtractHudResourceStats(image);
+        Assert.Equal(8689, resources.Gold);
+        Assert.Equal(33, resources.WoodOrCrystal);
+        Assert.Equal(27, resources.FoodCurrent);
+        Assert.Equal(207, resources.FoodMax);
+
+        var level = analyzer.ExtractLevelIndicator(image);
+        Assert.Contains("Level 1", level);
+
+        var scoreboard = analyzer.ExtractScoreboardText(image);
+        Assert.Matches(new Regex(@"WorldEdit\s+9935/9935\s+0\s+1/0\s+0",
+            RegexOptions.IgnoreCase | RegexOptions.Singleline), scoreboard);
     }
 }

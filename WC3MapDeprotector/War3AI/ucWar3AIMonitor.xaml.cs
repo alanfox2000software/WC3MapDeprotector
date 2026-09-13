@@ -1,3 +1,6 @@
+using Microsoft.Diagnostics.Tracing.AutomatedAnalysis;
+using OpenCvSharp;
+using System.Diagnostics;
 using System.Drawing;
 using System.Drawing.Imaging;
 using System.Text;
@@ -5,7 +8,6 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media.Imaging;
 using System.Windows.Threading;
-using OpenCvSharp;
 
 namespace WC3MapDeprotector.War3AI
 {
@@ -36,7 +38,7 @@ namespace WC3MapDeprotector.War3AI
             {
                 return;
             }
-
+            
             using var stream = new MemoryStream();
             bitmap.Save(stream, ImageFormat.Png);
             stream.Position = 0;
@@ -78,26 +80,71 @@ namespace WC3MapDeprotector.War3AI
             }
         }
 
-        private void btnAnalyze_Click(object sender, RoutedEventArgs e)
+        private async void btnAnalyze_Click(object sender, RoutedEventArgs e)
         {
-            var analysis = _monitor.AnalyzeCurrentScreenshot();
-            if (analysis == null)
+            var screenshot = _monitor.LastScreenshot;
+            if (screenshot == null)
             {
                 AppendOutput("No screenshot available. Capture one first.");
                 return;
             }
 
-            var sb = new StringBuilder();
-            sb.AppendLine("=== Analysis Results ===");
-            sb.AppendLine($"Brightness: mean={analysis.Brightness.Mean:F2}, median={analysis.Brightness.Median:F2}, std={analysis.Brightness.Std:F2}, min={analysis.Brightness.Min:F0}, max={analysis.Brightness.Max:F0}");
-            sb.AppendLine($"Extracted Text: {Truncate(analysis.Text, 200)}");
-            sb.AppendLine($"Extracted Numbers: {string.Join(", ", analysis.Numbers)}");
-            sb.AppendLine($"Detected Shapes: {analysis.Shapes.Count}");
-            foreach (var shape in analysis.Shapes.Take(5))
+            btnAnalyze.IsEnabled = false;
+            var totalStopwatch = Stopwatch.StartNew();
+            try
             {
-                sb.AppendLine($"  {shape.Type} - Area: {shape.Area:F0} - Solidity: {shape.Solidity:F2}");
+                // Bitmap/GDI+ is not thread-safe. Make all copies on the UI thread, before
+                // Task.Run starts; each worker then owns its Bitmap exclusively.
+                using var resourcesImage = new Bitmap(screenshot);
+                using var levelImage = _monitor.Analyzer.GetCloneLevelIndicator(screenshot);
+                using var scoreboardImage = _monitor.Analyzer.GetCloneScoreboard(screenshot);
+
+                var resourcesTask = Task.Run(() => Measure(() =>
+                    _monitor.Analyzer.ExtractHudResourceStats(resourcesImage)));
+                var levelTask = Task.Run(() => Measure(() =>
+                    _monitor.Analyzer.ExtractLevelIndicator(levelImage, shouldClone: false)));
+                var scoreboardTask = Task.Run(() => Measure(() =>
+                    _monitor.Analyzer.ExtractScoreboardText(scoreboardImage, shouldClone: false)));
+
+                await Task.WhenAll(resourcesTask, levelTask, scoreboardTask);
+
+                totalStopwatch.Stop();
+                var resources = resourcesTask.Result;
+                var level = levelTask.Result;
+                var scoreboard = scoreboardTask.Result;
+
+                var sb = new StringBuilder();
+                sb.AppendLine("=== Analysis Results ===");
+                sb.AppendLine($"Gold: {resources.Result.Gold}");
+                sb.AppendLine($"WoodOrCrystal: {resources.Result.WoodOrCrystal}");
+                sb.AppendLine($"Food: {resources.Result.FoodCurrent}/{resources.Result.FoodMax}");
+                sb.AppendLine($"Level: {level.Result}");
+                sb.AppendLine("Scoreboard:");
+                sb.AppendLine(scoreboard.Result);
+                sb.AppendLine();
+                sb.AppendLine("=== Timing ===");
+                sb.AppendLine($"HudResourceStats: {resources.Elapsed.TotalMilliseconds:F0} ms");
+                sb.AppendLine($"LevelIndicator: {level.Elapsed.TotalMilliseconds:F0} ms");
+                sb.AppendLine($"ScoreboardText: {scoreboard.Elapsed.TotalMilliseconds:F0} ms");
+                sb.AppendLine($"Total: {totalStopwatch.Elapsed.TotalMilliseconds:F0} ms");
+                AppendOutput(sb.ToString());
             }
-            AppendOutput(sb.ToString());
+            catch (Exception ex)
+            {
+                AppendOutput($"Analysis failed: {ex.Message}");
+            }
+            finally
+            {
+                btnAnalyze.IsEnabled = true;
+            }
+        }
+
+        private static (T Result, TimeSpan Elapsed) Measure<T>(Func<T> operation)
+        {
+            var stopwatch = Stopwatch.StartNew();
+            var result = operation();
+            stopwatch.Stop();
+            return (result, stopwatch.Elapsed);
         }
 
         private void btnExtractStats_Click(object sender, RoutedEventArgs e)
