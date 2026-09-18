@@ -1512,8 +1512,9 @@ public partial class Deprotector(string inMapFile, string outMapFile, Deprotecti
                 {
                     result.Add(reader.ReadRegion(formatVersion));
                 }
-                catch
+                catch (Exception ex)
                 {
+                    _logEvent($"Error reading region from {regionsFileName}: {ex.Message}");
                     wasProtected = true;
                     break;
                 }
@@ -2797,13 +2798,19 @@ public partial class Deprotector(string inMapFile, string outMapFile, Deprotecti
                                     files.Add(Path.Combine(directory, file));
                                 }
                             }
-                            catch { }
+                            catch (Exception ex)
+                            {
+                                _logEvent($"Error parsing SLK table row {y}: {ex.Message}");
+                            }
                         }
                         result.AddRange(AddCommonModelAndTextureFileExtensions(files));
                     }
                 }
             }
-            catch { }
+            catch (Exception ex)
+            {
+                _logEvent($"Error parsing FDF file: {ex.Message}");
+            }
         }
 
         //todo: [LowPriority] add real FDF parser? (none online, would need to build my own based on RuntimeDependencies\fdf.g grammar file)
@@ -3022,9 +3029,15 @@ public partial class Deprotector(string inMapFile, string outMapFile, Deprotecti
                 var nodes = new HashSet<string>(model.Nodes.Select(x => x.Name).Where(x => !string.IsNullOrWhiteSpace(x)), StringComparer.InvariantCultureIgnoreCase);
                 result.AddRange(AddCommonModelAndTextureFileExtensions(nodes));
             }
-            result.Add($"{model.Name}.mdl");
+            if (!string.IsNullOrWhiteSpace(model.Name))
+            {
+                result.Add($"{model.Name}.mdl");
+            }
         }
-        catch { }
+        catch (Exception ex)
+        {
+            _logEvent($"Error parsing MDL file: {ex.Message}");
+        }
 
         result.AddRange(result.SelectMany(x => _modelAndTextureFileExtensions.Select(ext => Path.ChangeExtension(x, ext))).ToList());
         return result.ToList();
@@ -3052,10 +3065,16 @@ public partial class Deprotector(string inMapFile, string outMapFile, Deprotecti
                 var nodes = new HashSet<string>(model.Nodes.Select(x => x.Name).Where(x => !string.IsNullOrWhiteSpace(x)), StringComparer.InvariantCultureIgnoreCase);
                 result.AddRange(AddCommonModelAndTextureFileExtensions(nodes));
             }
-            result.AddRange(_modelAndTextureFileExtensions.Select(ext => $"{model.Name}{ext}"));
+            if (!string.IsNullOrWhiteSpace(model.Name))
+            {
+                result.AddRange(_modelAndTextureFileExtensions.Select(ext => $"{model.Name}{ext}"));
+            }
             return result.ToList();
         }
-        catch { }
+        catch (Exception ex)
+        {
+            _logEvent($"Error parsing file with FastMDX Library: {ex.Message}");
+        }
 
         _logEvent($"Error parsing file with FastMDX Library");
         return new List<string>();
@@ -3079,8 +3098,9 @@ public partial class Deprotector(string inMapFile, string outMapFile, Deprotecti
                 return result.ToList();
             }
         }
-        catch
+        catch (Exception ex)
         {
+            _logEvent($"Error parsing file with MDXLib Library: {ex.Message}");
         }
 
         _logEvent($"Error parsing file with MDXLib Library");
@@ -3135,9 +3155,10 @@ public partial class Deprotector(string inMapFile, string outMapFile, Deprotecti
                 }
             }
         }
-        catch
+        catch (Exception ex)
         {
-            DebugSettings.Warn("Fix this!");
+            _logEvent($"Error parsing INI file: {ex.Message}");
+            DebugSettings.Warn($"INI parsing failed - {ex.GetType().Name}");
         }
 
         return result;
