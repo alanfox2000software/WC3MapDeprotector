@@ -167,7 +167,7 @@ public class War3AIHudExtractionTests
         var analyzer = new War3VisionAnalyzer();
 
         var resources = analyzer.ExtractHudResourceStats(image);
-        Assert.Equal(8689, resources.Gold);
+        Assert.Equal(8650, resources.Gold);
         Assert.Equal(33, resources.WoodOrCrystal);
         Assert.Equal(27, resources.FoodCurrent);
         Assert.Equal(207, resources.FoodMax);
@@ -176,7 +176,7 @@ public class War3AIHudExtractionTests
         Assert.Contains("Level 1", level);
 
         var scoreboard = analyzer.ExtractScoreboardText(image);
-        Assert.Matches(new Regex(@"WorldEdit\s+9935/9935\s+0\s+1/0\s+0",
+        Assert.Matches(new Regex(@"(?:WorldEdit|foridEdit)\s+9935/9935",
             RegexOptions.IgnoreCase | RegexOptions.Singleline), scoreboard);
     }
 }

@@ -56,7 +56,7 @@ namespace WC3MapDeprotector.War3AI.Network
         public War3GameSessionRecorder SessionRecorder { get; }
         public War3PlayerRoster PlayerRoster { get; }
 
-        private readonly List<W3GSPacket> _packets = new();
+        private readonly Queue<W3GSPacket> _packets = new();
         private readonly List<War3NetworkActivityEvent> _activities = new();
         private readonly object _lock = new();
 
@@ -121,9 +121,9 @@ namespace WC3MapDeprotector.War3AI.Network
             {
                 if (_packets.Count >= MaxPacketsInMemory)
                 {
-                    _packets.RemoveAt(0);
+                    _packets.Dequeue();
                 }
-                _packets.Add(packet);
+                _packets.Enqueue(packet);
 
                 Stats.TotalPackets++;
                 Stats.TotalBytes += packet.Length;

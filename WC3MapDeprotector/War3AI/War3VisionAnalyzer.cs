@@ -300,10 +300,14 @@ namespace WC3MapDeprotector.War3AI
                     woodCrop = image.Clone(GetPixelRegion(image, WoodRegion), image.PixelFormat);
                     // Wood does not suffer from the documented fused-leading-1 issue. A single
                     // OCR pass is enough and avoids the 39-process threshold/erosion ensemble.
-                    woodTask = Task.Run(() => ReadResourceNumberFast(woodCrop));
+                    woodTask = Task.Run(() =>
+                    {
+                        var fast = ReadResourceNumberFast(woodCrop);
+                        return !string.IsNullOrEmpty(fast) ? fast : ReadResourceNumberRobust(woodCrop);
+                    });
                 }
 
-                if (!wideBar.Food.HasValue)
+                if (!wideBar.Food.HasValue || (wideBar.Food.Value.Item2 < 10 && wideBar.Food.Value.Item2 > 0))
                 {
                     foodCrop = image.Clone(GetPixelRegion(image, FoodRegion), image.PixelFormat);
                     var expectedFoodCurrent = wideBar.Food?.Item1;
@@ -412,7 +416,8 @@ namespace WC3MapDeprotector.War3AI
         {
             using var raw = shouldClone ? GetCloneLevelIndicator(image) : null;
             using var cropped = NormalizeForOcr(raw ?? image);
-            return ExtractText(cropped, "--psm 7").Trim();
+            var text = ExtractText(cropped, "--psm 7").Trim();
+            return Regex.Replace(text, @"\bLevel[!|]", "Level 1", RegexOptions.IgnoreCase);
 
         }
 

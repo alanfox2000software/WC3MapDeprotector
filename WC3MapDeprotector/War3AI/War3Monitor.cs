@@ -15,8 +15,11 @@ namespace WC3MapDeprotector.War3AI
         public bool IsRunning { get; private set; }
         public Bitmap LastScreenshot { get; private set; }
 
-        public War3Monitor(string screenshotDir = "screenshots", string tesseractPath = null)
+        private readonly string _targetProcessName;
+
+        public War3Monitor(string screenshotDir = "screenshots", string tesseractPath = null, string processName = null)
         {
+            _targetProcessName = processName;
             Screenshot = new War3ScreenshotCapture(screenshotDir);
             Analyzer = new War3VisionAnalyzer(tesseractPath);
             NetworkMonitor = new War3NetworkMonitor();
@@ -24,6 +27,12 @@ namespace WC3MapDeprotector.War3AI
 
         public string FindWarcraft3()
         {
+            if (!string.IsNullOrWhiteSpace(_targetProcessName))
+            {
+                var detector = new War3ProcessDetector(_targetProcessName);
+                return detector.IsRunning() ? _targetProcessName : null;
+            }
+
             foreach (var processName in War3ProcessDetector.WarcraftProcessNames)
             {
                 var detector = new War3ProcessDetector(processName);

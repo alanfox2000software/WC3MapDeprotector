@@ -181,7 +181,7 @@ public class War3MonitorTests
     [Fact]
     public void Initialize_false_when_warcraft_not_running()
     {
-        var monitor = new War3Monitor(screenshotDir: Path.Combine(Path.GetTempPath(), "war3ai-test-screenshots"));
+        var monitor = new War3Monitor(processName: "definitely_not_a_real_process_xyz123", screenshotDir: Path.Combine(Path.GetTempPath(), "war3ai-test-screenshots"));
 
         Assert.False(monitor.Initialize());
         Assert.False(monitor.IsRunning);
@@ -190,7 +190,7 @@ public class War3MonitorTests
     [Fact]
     public void AnalyzeCurrentScreenshot_null_without_prior_capture()
     {
-        var monitor = new War3Monitor(screenshotDir: Path.Combine(Path.GetTempPath(), "war3ai-test-screenshots"));
+        var monitor = new War3Monitor(processName: "definitely_not_a_real_process_xyz123", screenshotDir: Path.Combine(Path.GetTempPath(), "war3ai-test-screenshots"));
 
         Assert.Null(monitor.AnalyzeCurrentScreenshot());
     }
@@ -198,7 +198,7 @@ public class War3MonitorTests
     [Fact]
     public void ExtractGameStats_null_without_prior_capture()
     {
-        var monitor = new War3Monitor(screenshotDir: Path.Combine(Path.GetTempPath(), "war3ai-test-screenshots"));
+        var monitor = new War3Monitor(processName: "definitely_not_a_real_process_xyz123", screenshotDir: Path.Combine(Path.GetTempPath(), "war3ai-test-screenshots"));
 
         Assert.Null(monitor.ExtractGameStats());
     }
@@ -206,8 +206,54 @@ public class War3MonitorTests
     [Fact]
     public void DetectColorObjects_empty_without_prior_capture()
     {
-        var monitor = new War3Monitor(screenshotDir: Path.Combine(Path.GetTempPath(), "war3ai-test-screenshots"));
+        var monitor = new War3Monitor(processName: "definitely_not_a_real_process_xyz123", screenshotDir: Path.Combine(Path.GetTempPath(), "war3ai-test-screenshots"));
 
         Assert.Empty(monitor.DetectColorObjects(new Scalar(0, 0, 0), new Scalar(179, 255, 255)));
+    }
+
+    [Fact]
+    public void UcWar3AIMonitor_CanBeConstructed_OnSTAThread_WithoutException()
+    {
+        Exception? exception = null;
+        var thread = new Thread(() =>
+        {
+            try
+            {
+                var uc = new ucWar3AIMonitor();
+                Assert.NotNull(uc);
+            }
+            catch (Exception ex)
+            {
+                exception = ex;
+            }
+        });
+        thread.SetApartmentState(ApartmentState.STA);
+        thread.Start();
+        thread.Join();
+
+        Assert.Null(exception);
+    }
+
+    [Fact]
+    public void FrmMain_CanBeConstructed_OnSTAThread_WithoutException()
+    {
+        Exception? exception = null;
+        var thread = new Thread(() =>
+        {
+            try
+            {
+                var frm = new frmMain();
+                Assert.NotNull(frm);
+            }
+            catch (Exception ex)
+            {
+                exception = ex;
+            }
+        });
+        thread.SetApartmentState(ApartmentState.STA);
+        thread.Start();
+        thread.Join();
+
+        Assert.Null(exception);
     }
 }

@@ -27,8 +27,12 @@ namespace WC3MapDeprotector.War3AI.Network
         public int FilterPortStart { get; set; } = DefaultWarcraftPort;
         public int FilterPortEnd { get; set; } = DefaultWarcraftPortRangeEnd;
 
-        public long TotalPacketsCaptured { get; private set; }
-        public long TotalBytesCaptured { get; private set; }
+        private long _totalPacketsCaptured;
+        private long _totalBytesCaptured;
+        private int _packetCounterSinceCleanup;
+
+        public long TotalPacketsCaptured => Interlocked.Read(ref _totalPacketsCaptured);
+        public long TotalBytesCaptured => Interlocked.Read(ref _totalBytesCaptured);
 
         public event Action<W3GSPacket> PacketReceived;
         public event Action<string> StatusChanged;
@@ -85,8 +89,9 @@ namespace WC3MapDeprotector.War3AI.Network
                 }
 
                 _isRunning = true;
-                TotalPacketsCaptured = 0;
-                TotalBytesCaptured = 0;
+                Interlocked.Exchange(ref _totalPacketsCaptured, 0);
+                Interlocked.Exchange(ref _totalBytesCaptured, 0);
+                Interlocked.Exchange(ref _packetCounterSinceCleanup, 0);
                 _streamReassembler.Clear();
 
                 var addressesToBind = bindAddress != null ? new List<IPAddress> { bindAddress } : GetAvailableIPv4Addresses();
@@ -257,8 +262,14 @@ namespace WC3MapDeprotector.War3AI.Network
                 return;
             }
 
-            TotalPacketsCaptured++;
-            TotalBytesCaptured += length;
+            Interlocked.Increment(ref _totalPacketsCaptured);
+            Interlocked.Add(ref _totalBytesCaptured, length);
+
+            if (Interlocked.Increment(ref _packetCounterSinceCleanup) >= 1000)
+            {
+                Interlocked.Exchange(ref _packetCounterSinceCleanup, 0);
+                _streamReassembler.CleanupIdleSessions(TimeSpan.FromMinutes(5));
+            }
 
             if (decoded.Protocol == "TCP")
             {
@@ -304,8 +315,8 @@ namespace WC3MapDeprotector.War3AI.Network
                 return;
             }
 
-            TotalPacketsCaptured++;
-            TotalBytesCaptured += payload.Length;
+            Interlocked.Increment(ref _totalPacketsCaptured);
+            Interlocked.Add(ref _totalBytesCaptured, payload.Length);
 
             var packets = W3GSPacketParser.ParsePackets(payload, 0, payload.Length, protocol, source, destination);
             foreach (var packet in packets)

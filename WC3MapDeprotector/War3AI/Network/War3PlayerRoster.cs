@@ -90,8 +90,28 @@ namespace WC3MapDeprotector.War3AI.Network
     {
         private readonly ConcurrentDictionary<byte, PlayerProfile> _players = new();
         private readonly object _lock = new();
+        private readonly object _rosterLock = new();
+        private volatile List<PlayerProfile> _cachedPlayers = new();
+        private volatile bool _isDirty = true;
 
-        public IReadOnlyCollection<PlayerProfile> Players => _players.Values.OrderBy(p => p.PlayerId).ToList();
+        public IReadOnlyCollection<PlayerProfile> Players
+        {
+            get
+            {
+                if (_isDirty)
+                {
+                    lock (_rosterLock)
+                    {
+                        if (_isDirty)
+                        {
+                            _cachedPlayers = _players.Values.OrderBy(p => p.PlayerId).ToList();
+                            _isDirty = false;
+                        }
+                    }
+                }
+                return _cachedPlayers;
+            }
+        }
 
         public event Action<PlayerProfile> PlayerUpdated;
         public event Action<string> RosterChanged;
@@ -103,18 +123,25 @@ namespace WC3MapDeprotector.War3AI.Network
 
         public PlayerProfile GetOrAddPlayer(byte playerId, string defaultName = null)
         {
-            return _players.GetOrAdd(playerId, id =>
+            var added = false;
+            var profile = _players.GetOrAdd(playerId, id =>
             {
-                var profile = new PlayerProfile
+                added = true;
+                var p = new PlayerProfile
                 {
                     PlayerId = id,
                     Name = defaultName ?? $"Player {id}",
                     Color = GetColorName(id),
                     Team = $"Team {(id <= 6 ? 1 : 2)}"
                 };
-                RosterChanged?.Invoke($"Discovered Player #{id} '{profile.Name}'");
-                return profile;
+                RosterChanged?.Invoke($"Discovered Player #{id} '{p.Name}'");
+                return p;
             });
+            if (added)
+            {
+                _isDirty = true;
+            }
+            return profile;
         }
 
         public void RegisterPlayer(byte playerId, string name, string team = null, string color = null, string race = null, bool isHuman = true, bool isHost = false)
@@ -124,7 +151,16 @@ namespace WC3MapDeprotector.War3AI.Network
                 return;
             }
 
-            var profile = _players.GetOrAdd(playerId, id => new PlayerProfile { PlayerId = id });
+            var added = false;
+            var profile = _players.GetOrAdd(playerId, id =>
+            {
+                added = true;
+                return new PlayerProfile { PlayerId = id };
+            });
+            if (added)
+            {
+                _isDirty = true;
+            }
 
             lock (_lock)
             {
@@ -712,6 +748,7 @@ namespace WC3MapDeprotector.War3AI.Network
         public void Clear()
         {
             _players.Clear();
+            _isDirty = true;
         }
     }
 }

@@ -81,13 +81,8 @@ namespace WC3MapDeprotector.War3AI.Network
             }
 
             var protocol = buffer[offset + 9];
-            var srcIpBytes = new byte[4];
-            var dstIpBytes = new byte[4];
-            Buffer.BlockCopy(buffer, offset + 12, srcIpBytes, 0, 4);
-            Buffer.BlockCopy(buffer, offset + 16, dstIpBytes, 0, 4);
-
-            result.SourceAddress = new IPAddress(srcIpBytes);
-            result.DestinationAddress = new IPAddress(dstIpBytes);
+            result.SourceAddress = new IPAddress(buffer.AsSpan(offset + 12, 4));
+            result.DestinationAddress = new IPAddress(buffer.AsSpan(offset + 16, 4));
             result.ProtocolNumber = protocol;
 
             var transportOffset = offset + ipHeaderLength;

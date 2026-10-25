@@ -26,6 +26,7 @@ namespace WC3MapDeprotector.War3AI
         private readonly ObservableCollection<PlayerProfile> _displayedPlayers = new();
         private bool _isMonitoring;
         private bool _isSniffing;
+        private bool _isInitialized;
 
         public ucWar3AIMonitor()
         {
@@ -39,6 +40,9 @@ namespace WC3MapDeprotector.War3AI
             _networkUiRefreshTimer.Tick += NetworkUiRefreshTimer_Tick;
 
             _monitor.NetworkMonitor.StatusChanged += OnNetworkStatusChanged;
+
+            _isInitialized = true;
+            RefreshPacketList();
         }
 
         private void OnNetworkStatusChanged(string message)
@@ -369,6 +373,10 @@ namespace WC3MapDeprotector.War3AI
 
         private void UpdatePacketStatsBanner()
         {
+            if (!_isInitialized || tbPacketStats == null)
+            {
+                return;
+            }
             var stats = _monitor.NetworkMonitor.Stats;
             var kb = stats.TotalBytes / 1024.0;
             var gameDesc = !string.IsNullOrWhiteSpace(stats.DetectedGameName)
@@ -387,6 +395,11 @@ namespace WC3MapDeprotector.War3AI
 
         private void RefreshPlayerRoster()
         {
+            if (!_isInitialized || lvPlayers == null)
+            {
+                return;
+            }
+
             var roster = _monitor.NetworkMonitor.PlayerRoster;
             if (roster == null)
             {
@@ -431,6 +444,11 @@ namespace WC3MapDeprotector.War3AI
 
         private void RefreshPacketList()
         {
+            if (!_isInitialized || tbSearchFilter == null || lvPackets == null || cbPacketFilter == null)
+            {
+                return;
+            }
+
             var filterType = GetSelectedFilterType();
             var search = tbSearchFilter.Text?.Trim();
 
@@ -462,7 +480,7 @@ namespace WC3MapDeprotector.War3AI
 
         private W3GSPacketType? GetSelectedFilterType()
         {
-            if (cbPacketFilter.SelectedItem is not ComboBoxItem item)
+            if (cbPacketFilter?.SelectedItem is not ComboBoxItem item)
             {
                 return null;
             }
@@ -482,11 +500,21 @@ namespace WC3MapDeprotector.War3AI
 
         private void cbPacketFilter_SelectionChanged(object sender, SelectionChangedEventArgs e)
         {
+            if (!_isInitialized)
+            {
+                return;
+            }
+
             RefreshPacketList();
         }
 
         private void tbSearchFilter_TextChanged(object sender, TextChangedEventArgs e)
         {
+            if (!_isInitialized)
+            {
+                return;
+            }
+
             RefreshPacketList();
         }
 
@@ -586,7 +614,12 @@ namespace WC3MapDeprotector.War3AI
 
         private void cbAutoRecord_CheckedChanged(object sender, RoutedEventArgs e)
         {
-            _monitor.NetworkMonitor.AutoRecordSession = cbAutoRecord.IsChecked == true;
+            if (!_isInitialized)
+            {
+                return;
+            }
+
+            _monitor.NetworkMonitor.AutoRecordSession = (sender as CheckBox)?.IsChecked == true || cbAutoRecord?.IsChecked == true;
         }
 
         private void btnOpenRecordings_Click(object sender, RoutedEventArgs e)

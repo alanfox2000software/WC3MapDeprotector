@@ -818,6 +818,11 @@ public partial class StormMPQArchive : IDisposable
 
     public void Dispose()
     {
-        StormLibrary.SFileCloseArchive(_archiveHandle);
+        if (_archiveHandle != IntPtr.Zero)
+        {
+            StormLibrary.SFileCloseArchive(_archiveHandle);
+            _archiveHandle = IntPtr.Zero;
+        }
+        GC.SuppressFinalize(this);
     }
 }
