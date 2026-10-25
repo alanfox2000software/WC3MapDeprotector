@@ -1,4 +1,4 @@
-﻿using System.Text;
+using System.Text;
 using War3Net.Build.Object;
 using System.Collections.ObjectModel;
 using War3Net.Common.Providers;
@@ -148,6 +148,7 @@ public class War3NetObjectDataModificationWrapper
             Value = valueAsFloat;
             return;
         }
+#pragma warning disable CS0612
         else if (objectDataType == War3Net.Build.Object.ObjectDataType.Bool)
         {
             Type = War3Net.Build.Object.ObjectDataType.Int;
@@ -168,6 +169,7 @@ public class War3NetObjectDataModificationWrapper
             Value = value?.ToString() ?? ""; //  (value?.ToString() ?? "").FirstOrDefault();
             return;
         }
+#pragma warning restore CS0612
 
         Type = War3Net.Build.Object.ObjectDataType.String;
         Value = value?.ToString() ?? "";

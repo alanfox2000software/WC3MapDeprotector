@@ -1,4 +1,4 @@
-﻿using FlaUI.Core.AutomationElements;
+using FlaUI.Core.AutomationElements;
 using FlaUI.Core.Definitions;
 using FlaUI.UIA2;
 using System.Diagnostics;
@@ -39,7 +39,21 @@ public partial class WorldEditor : IDisposable
         Process editorInstance = null;
         do
         {
-            editorInstance?.Kill();
+            if (editorInstance != null)
+            {
+                try
+                {
+                    editorInstance.Kill();
+                    editorInstance.WaitForExit(3000);
+                }
+                catch
+                {
+                }
+                finally
+                {
+                    editorInstance.Dispose();
+                }
+            }
             editorInstance = WorldEditor.GetRunningInstanceOfEditor();
         } while (editorInstance != null);
 
@@ -61,14 +75,40 @@ public partial class WorldEditor : IDisposable
 
     public static Process GetRunningInstanceOfEditor()
     {
-        return Process.GetProcesses().Where(x =>
+        if (string.IsNullOrWhiteSpace(UserSettings.WorldEditExePath))
         {
+            return null;
+        }
+
+        var processes = Process.GetProcesses();
+        Process matched = null;
+        foreach (var proc in processes)
+        {
+            if (matched == null)
+            {
+                try
+                {
+                    if (string.Equals(UserSettings.WorldEditExePath, proc.MainModule?.FileName, StringComparison.InvariantCultureIgnoreCase))
+                    {
+                        matched = proc;
+                        continue;
+                    }
+                }
+                catch
+                {
+                }
+            }
+
             try
             {
-                return UserSettings.WorldEditExePath.Equals(x.MainModule.FileName, StringComparison.InvariantCultureIgnoreCase);
+                proc.Dispose();
             }
-            catch { return false; }
-        }).FirstOrDefault();
+            catch
+            {
+            }
+        }
+
+        return matched;
     }
 
     protected void RefreshProcess()
@@ -158,6 +198,19 @@ public partial class WorldEditor : IDisposable
 
     public void Dispose()
     {
-        Process?.Kill();
+        try
+        {
+            if (Process != null && !Process.HasExited)
+            {
+                Process.Kill();
+            }
+        }
+        catch
+        {
+        }
+        finally
+        {
+            Process?.Dispose();
+        }
     }
 }

@@ -40,7 +40,7 @@ internal static class UnitExcelFormatting
 
     internal static string CleanText(string value)
     {
-        value = Regex.Replace(value ?? "", @"\|c[0-9A-Fa-f]{8}|\|r|\|n", " ");
+        value = Regex.Replace(value ?? "", @"\|c[0-9A-Fa-f]{8}|\|r|\|n", " ", RegexOptions.IgnoreCase);
         return Regex.Replace(value, @"\s+", " ").Trim();
     }
 

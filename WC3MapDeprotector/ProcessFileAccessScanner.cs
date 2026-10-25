@@ -1,4 +1,4 @@
-﻿using Microsoft.Diagnostics.Tracing.Parsers;
+using Microsoft.Diagnostics.Tracing.Parsers;
 using Microsoft.Diagnostics.Tracing.Session;
 
 namespace WC3MapDeprotector;
@@ -37,12 +37,16 @@ public partial class ProcessFileAccessScanner : IDisposable
 
     private void KernelParser_FileIOCreate(Microsoft.Diagnostics.Tracing.Parsers.Kernel.FileIOCreateTraceData traceData)
     {
-        if (FileAccessed != null && !string.IsNullOrWhiteSpace(MonitorFolderPath) && traceData.ProcessID == ProcessId && traceData.FileName.Length > MonitorFolderPath.Length && traceData.FileName.StartsWith(MonitorFolderPath, StringComparison.InvariantCultureIgnoreCase))
+        if (FileAccessed != null && !string.IsNullOrWhiteSpace(MonitorFolderPath) && traceData.ProcessID == ProcessId)
         {
-            var filePath = traceData.FileName.Substring(MonitorFolderPath.Length + 1);
-            if (!string.IsNullOrWhiteSpace(filePath))
+            var folder = Path.TrimEndingDirectorySeparator(MonitorFolderPath);
+            if (traceData.FileName.Length > folder.Length && traceData.FileName.StartsWith(folder, StringComparison.InvariantCultureIgnoreCase))
             {
-                FileAccessed(filePath);
+                var filePath = traceData.FileName.Substring(folder.Length).TrimStart('\\', '/');
+                if (!string.IsNullOrWhiteSpace(filePath))
+                {
+                    FileAccessed(filePath);
+                }
             }
         }
     }

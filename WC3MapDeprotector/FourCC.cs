@@ -1,8 +1,8 @@
-﻿using War3Net.CodeAnalysis.Jass.Extensions;
+using War3Net.CodeAnalysis.Jass.Extensions;
 
 namespace WC3MapDeprotector;
 
-public class FourCC
+public class FourCC : IEquatable<FourCC>
 {
     public string Value { get; init; }
 
@@ -13,11 +13,7 @@ public class FourCC
             DebugSettings.Warn("empty FourCC");
         }
 
-        fourCC ??= "";
-        while (fourCC.Length < 4)
-        {
-            fourCC += '\0';
-        }
+        fourCC = (fourCC ?? "").PadRight(4, '\0');
 
         if (fourCC.Length == 4)
         {
@@ -29,6 +25,7 @@ public class FourCC
         }
         else
         {
+            Value = fourCC.Substring(0, Math.Min(4, fourCC.Length)).PadRight(4, '\0');
             DebugSettings.Warn("Invalid FourCC syntax");
         }
     }
@@ -58,14 +55,32 @@ public class FourCC
         return Value;
     }
 
+    public bool Equals(FourCC other)
+    {
+        if (other is null) return false;
+        if (ReferenceEquals(this, other)) return true;
+        return string.Equals(Value, other.Value, StringComparison.Ordinal);
+    }
+
     public override bool Equals(object obj)
     {
-        return Value == (obj as FourCC)?.Value;
+        return Equals(obj as FourCC);
     }
 
     public override int GetHashCode()
     {
-        return Value?.GetHashCode() ?? 0;
+        return Value != null ? StringComparer.Ordinal.GetHashCode(Value) : 0;
+    }
+
+    public static bool operator ==(FourCC left, FourCC right)
+    {
+        if (left is null) return right is null;
+        return left.Equals(right);
+    }
+
+    public static bool operator !=(FourCC left, FourCC right)
+    {
+        return !(left == right);
     }
 
     public static implicit operator string(FourCC fourCC)

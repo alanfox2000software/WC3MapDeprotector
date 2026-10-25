@@ -1,4 +1,4 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
@@ -18,9 +18,9 @@
   </ItemGroup>
 
   <ItemGroup>
-    <PackageReference Include="ClosedXML" Version="0.105.0" />
+    <PackageReference Include="ClosedXML" Version="0.105.1" />
     <PackageReference Include="FlaUI.UIA2" Version="4.0.0" />
-    <PackageReference Include="ini-parser-netstandard" Version="2.5.2" />
+    <PackageReference Include="ini-parser-netstandard" Version="2.5.3" />
     <PackageReference Include="Jot" Version="2.1.17" />
 	<PackageReference Include="Microsoft.Diagnostics.Tracing.TraceEvent" Version="3.1.18" />
 	<PackageReference Include="NLua" Version="[1.4.32]" />
@@ -28,7 +28,7 @@
 	<PackageReference Include="OpenCvSharp4.Extensions" Version="4.13.0.20260627" />
 	<PackageReference Include="OpenCvSharp4.runtime.win" Version="4.13.0.20260627" />
     <PackageReference Include="SixLabors.Fonts" Version="2.0.9" />
-    <PackageReference Include="SixLabors.ImageSharp" Version="3.1.6" />
+    <PackageReference Include="SixLabors.ImageSharp" Version="3.1.12" />
     <PackageReference Include="SpanJson" Version="4.2.1" />
       <PackageReference Include="War3Net.Drawing.Blp" Version="6.0.2" />
   </ItemGroup>

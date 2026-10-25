@@ -1,4 +1,4 @@
-﻿using System.Diagnostics;
+using System.Diagnostics;
 
 namespace WC3MapDeprotector;
 
@@ -8,8 +8,11 @@ public static class DebugSettings
     {
         get
         {
-            Debug.Assert(true); //NOTE: = assigns value to true, but Assert call is skipped if not debug mode
+#if DEBUG
+            return true;
+#else
             return false;
+#endif
         }
     }
 

@@ -1,4 +1,4 @@
-﻿using Jass2Lua;
+using Jass2Lua;
 using System.Globalization;
 using War3Net.CodeAnalysis.Decompilers;
 using War3Net.CodeAnalysis.Jass.Extensions;
@@ -7,21 +7,21 @@ namespace WC3MapDeprotector;
 
 public static class LuaASTNodeExtensions
 {
-    private static LuaASTType[] _statementTypes = Enum.GetValues<LuaASTType>().Where(x => Enum.GetName(x).EndsWith("Statement")).ToArray();
+    private static readonly HashSet<LuaASTType> _statementTypes = new(Enum.GetValues<LuaASTType>().Where(x => Enum.GetName(x).EndsWith("Statement")));
     public static bool IsStatement(this LuaASTNode node)
     {
-        return _statementTypes.Contains(node.type);
+        return node != null && _statementTypes.Contains(node.type);
     }
 
-    private static LuaASTType[] _invocationTypes = Enum.GetValues<LuaASTType>().Where(x => Enum.GetName(x).Contains("CallExpression")).ToArray();
+    private static readonly HashSet<LuaASTType> _invocationTypes = new(Enum.GetValues<LuaASTType>().Where(x => Enum.GetName(x).Contains("CallExpression")));
     public static bool IsInvocation(this LuaASTNode node)
     {
-        return _invocationTypes.Contains(node.type);
+        return node != null && _invocationTypes.Contains(node.type);
     }
 
     public static string GetInvocationName(this LuaASTNode node)
     {
-        return node.IsInvocation() ? node.@base?.name ?? node.expression.@base.name : null;
+        return node.IsInvocation() ? node.@base?.name ?? node.expression?.@base?.name : null;
     }
 
     /*
@@ -32,24 +32,29 @@ public static class LuaASTNodeExtensions
     }
     */
 
-    private static LuaASTType[] _literalTypes = Enum.GetValues<LuaASTType>().Where(x => Enum.GetName(x).Contains("Literal") && x != LuaASTType.VarargLiteral).ToArray();
+    private static readonly HashSet<LuaASTType> _literalTypes = new(Enum.GetValues<LuaASTType>().Where(x => Enum.GetName(x).Contains("Literal") && x != LuaASTType.VarargLiteral));
     public static bool IsLiteral(this LuaASTNode node)
     {
-        return _literalTypes.Contains(node.type);
+        return node != null && _literalTypes.Contains(node.type);
     }
 
     public static bool IsVariableAssignment(this LuaASTNode node)
     {
-        return node.type == LuaASTType.AssignmentStatement || node.type == LuaASTType.LocalStatement;
+        return node != null && (node.type == LuaASTType.AssignmentStatement || node.type == LuaASTType.LocalStatement);
     }
 
     public static bool IsIdentifier(this LuaASTNode node)
     {
-        return node.type == LuaASTType.Identifier;
+        return node != null && node.type == LuaASTType.Identifier;
     }
 
     public static IEnumerable<LuaASTNode> GetChildren_RecursiveDepthFirst(this LuaASTNode node)
     {
+        if (node == null)
+        {
+            yield break;
+        }
+
         var stack = new Stack<LuaASTNode>();
         stack.Push(node);
 
@@ -58,12 +63,15 @@ public static class LuaASTNodeExtensions
             var current = stack.Pop();
             yield return current;
 
-            var children = current.AllNodes.ToArray();
+            var children = current.AllNodes?.ToArray();
             if (children != null)
             {
                 foreach (var child in children.Reverse())
                 {
-                    stack.Push(child);
+                    if (child != null)
+                    {
+                        stack.Push(child);
+                    }
                 }
             }
         }
@@ -71,13 +79,43 @@ public static class LuaASTNodeExtensions
 
     public static int? GetFourCC(this LuaASTNode node)
     {
+        if (node == null)
+        {
+            return null;
+        }
+
         var fourCC = node.GetChildren_RecursiveDepthFirst().FirstOrDefault(x => x.IsInvocation() && x.GetInvocationName() == "FourCC");
         if (fourCC == null)
         {
-            return fourCC.GetValueOrDefault<int>().InvertEndianness();
+            if (node.TryGetValue<int>(out var intVal))
+            {
+                return intVal.InvertEndianness();
+            }
+            return null;
         }
 
-        return new FourCC(fourCC.arguments[0].GetValueOrDefault<string>().Substring(1, 4)).ToObjectID();
+        var arg = fourCC.arguments?.FirstOrDefault();
+        if (arg == null)
+        {
+            return null;
+        }
+
+        var stringVal = arg.GetValueOrDefault<string>()?.Trim('"', '\'');
+        if (!string.IsNullOrEmpty(stringVal))
+        {
+            if (stringVal.Length > 4)
+            {
+                stringVal = stringVal.Substring(0, 4);
+            }
+            return new FourCC(stringVal).ToObjectID();
+        }
+
+        if (arg.TryGetValue<int>(out var rawInt))
+        {
+            return rawInt.InvertEndianness();
+        }
+
+        return null;
     }
 
     public static T GetValueOrDefault<T>(this LuaASTNode node, T defaultValue = default)
@@ -133,7 +171,8 @@ public static class LuaASTNodeExtensions
         if (node.type == LuaASTType.StringLiteral)
         {
             result = node.raw;
-            if (result.StartsWith('"') && result.EndsWith('"') && result.Length >= 2)
+            if (result != null && result.Length >= 2 &&
+                ((result.StartsWith('"') && result.EndsWith('"')) || (result.StartsWith('\'') && result.EndsWith('\''))))
             {
                 result = result.Substring(1, result.Length - 2);
             }

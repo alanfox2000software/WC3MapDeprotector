@@ -80,7 +80,7 @@ public partial class frmMain : Window
                 }
                 catch { }
             }
-            catch (Exception e)
+            catch (Exception)
             {
                 //todo: log to file
                 //swallow exception
@@ -108,15 +108,32 @@ public partial class frmMain : Window
     {
         try
         {
-            var currentVersion = Assembly.GetEntryAssembly().GetName().Version.ToString();
+            var entryAssembly = Assembly.GetEntryAssembly();
+            var currentVersionStr = entryAssembly?.GetName().Version?.ToString() ?? "0.0.0.0";
             var githubVersion = await DownloadGitHubReleaseInfo();
 
-            if (!string.Equals(githubVersion.name.Trim(), currentVersion.Trim(), StringComparison.InvariantCultureIgnoreCase))
+            if (githubVersion != null && !string.IsNullOrWhiteSpace(githubVersion.name))
             {
-                var updateText = $"Update available ({githubVersion.name.Trim()})";
-                tbUpdateStatus.Text = updateText;
-                tbUpdateStatus.Visibility = Visibility.Visible;
-                Title = $"{_windowTitle} — {updateText}";
+                var releaseTag = githubVersion.name.Trim().TrimStart('v', 'V');
+                var currentVerClean = currentVersionStr.Trim().TrimStart('v', 'V');
+
+                bool hasUpdate = false;
+                if (Version.TryParse(releaseTag, out var remoteVer) && Version.TryParse(currentVerClean, out var localVer))
+                {
+                    hasUpdate = remoteVer > localVer;
+                }
+                else
+                {
+                    hasUpdate = !string.Equals(releaseTag, currentVerClean, StringComparison.InvariantCultureIgnoreCase);
+                }
+
+                if (hasUpdate)
+                {
+                    var updateText = $"Update available ({githubVersion.name.Trim()})";
+                    tbUpdateStatus.Text = updateText;
+                    tbUpdateStatus.Visibility = Visibility.Visible;
+                    Title = $"{_windowTitle} — {updateText}";
+                }
             }
         }
         catch { }

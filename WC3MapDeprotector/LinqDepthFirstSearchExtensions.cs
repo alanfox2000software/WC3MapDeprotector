@@ -1,4 +1,4 @@
-﻿namespace WC3MapDeprotector;
+namespace WC3MapDeprotector;
 
 public static class LinqDepthFirstSearchExtensions
 {
@@ -41,10 +41,10 @@ public static class LinqDepthFirstSearchExtensions
                     T element = enumerator.Current;
                     yield return element;
 
-                    stack.Push(enumerator);
                     var nextSource = getChildren(element);
                     if (nextSource != null)
                     {
+                        stack.Push(enumerator);
                         enumerator = nextSource.GetEnumerator();
                     }
                 }

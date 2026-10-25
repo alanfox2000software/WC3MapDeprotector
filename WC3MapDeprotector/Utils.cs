@@ -1,4 +1,4 @@
-﻿using System.Diagnostics;
+using System.Diagnostics;
 using System.Reflection;
 using System.Text;
 
@@ -30,7 +30,7 @@ public static class Utils
     {
         get
         {
-            return Path.GetDirectoryName(Assembly.GetEntryAssembly().Location);
+            return AppContext.BaseDirectory;
         }
     }
 
@@ -69,11 +69,28 @@ public static class Utils
     {
         while (!process.HasExited)
         {
-            Thread.Sleep(1000);
-
             if (cancellationToken.IsCancellationRequested)
             {
-                process.Kill();
+                try
+                {
+                    process.Kill();
+                }
+                catch
+                {
+                }
+                break;
+            }
+
+            try
+            {
+                if (process.WaitForExit(1000))
+                {
+                    break;
+                }
+            }
+            catch
+            {
+                break;
             }
         }
     }

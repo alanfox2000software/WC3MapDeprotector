@@ -1,4 +1,4 @@
-﻿using System.Reflection;
+using System.Reflection;
 using System.Runtime.InteropServices;
 
 namespace WC3MapDeprotector;
@@ -10,10 +10,23 @@ public class StormLibrary
 
     static StormLibrary()
     {
-        string directoryName = Path.GetDirectoryName(Assembly.GetEntryAssembly().Location);
-        if (!File.Exists(Path.Combine(directoryName, STORMLIB)))
+        string directoryName = AppContext.BaseDirectory;
+        var stormLibPath = Path.Combine(directoryName, STORMLIB);
+        var sourcePath = Path.Combine(directoryName, RUNTIME_DEPENDENCIES_FOLDER, Environment.Is64BitProcess ? "StormLib_x64.dll" : "StormLib_x86.dll");
+        if (!File.Exists(stormLibPath) && File.Exists(sourcePath))
         {
-            File.Copy(Path.Combine(directoryName, RUNTIME_DEPENDENCIES_FOLDER, Environment.Is64BitProcess ? "StormLib_x64.dll" : "StormLib_x86.dll"), Path.Combine(directoryName, STORMLIB), false);
+            try
+            {
+                var targetDir = Path.GetDirectoryName(stormLibPath);
+                if (!string.IsNullOrEmpty(targetDir) && !Directory.Exists(targetDir))
+                {
+                    Directory.CreateDirectory(targetDir);
+                }
+                File.Copy(sourcePath, stormLibPath, false);
+            }
+            catch
+            {
+            }
         }
     }
 

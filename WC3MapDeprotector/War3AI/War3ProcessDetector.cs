@@ -45,7 +45,18 @@ namespace WC3MapDeprotector.War3AI
         {
             try
             {
-                return Process.GetProcessesByName(ProcessName).FirstOrDefault();
+                var processes = Process.GetProcessesByName(ProcessName);
+                if (processes.Length == 0)
+                {
+                    return null;
+                }
+
+                var matched = processes[0];
+                for (var i = 1; i < processes.Length; i++)
+                {
+                    try { processes[i].Dispose(); } catch { }
+                }
+                return matched;
             }
             catch
             {
@@ -122,7 +133,18 @@ namespace WC3MapDeprotector.War3AI
         {
             try
             {
-                return Process.GetProcesses().Select(x => x.ProcessName).Distinct().OrderBy(x => x).ToList();
+                var processes = Process.GetProcesses();
+                try
+                {
+                    return processes.Select(x => x.ProcessName).Distinct().OrderBy(x => x).ToList();
+                }
+                finally
+                {
+                    foreach (var proc in processes)
+                    {
+                        try { proc.Dispose(); } catch { }
+                    }
+                }
             }
             catch
             {

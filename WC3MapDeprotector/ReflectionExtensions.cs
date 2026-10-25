@@ -1,4 +1,4 @@
-﻿using System.Collections;
+using System.Collections;
 
 namespace WC3MapDeprotector;
 
@@ -13,11 +13,10 @@ public static class ReflectionExtensions
             throw new InvalidOperationException($"The type {listType.FullName} does not have a parameterless constructor.");
         }
 
-        object genericList = constructor.Invoke(null);
-        var addMethod = listType.GetMethod("Add");
+        var genericList = (IList)constructor.Invoke(null);
         foreach (var item in source)
         {
-            addMethod.Invoke(genericList, new[] { item });
+            genericList.Add(item);
         }
 
         return genericList;

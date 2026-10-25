@@ -1,4 +1,4 @@
-﻿using System.Collections.ObjectModel;
+using System.Collections.ObjectModel;
 
 namespace WC3MapDeprotector;
 
@@ -19,17 +19,21 @@ public class DisposableCollection<T> : IDisposable where T : IDisposable
             return;
         }
 
-        foreach (var disposable in Collection)
+        if (Collection != null)
         {
-            try
+            foreach (var disposable in Collection)
             {
-                disposable.Dispose();
-            }
-            catch (Exception ex)
-            {
+                try
+                {
+                    disposable?.Dispose();
+                }
+                catch
+                {
+                }
             }
         }
 
         _disposed = true;
+        GC.SuppressFinalize(this);
     }
 }

@@ -97,7 +97,7 @@ jobs:
 
     - name: Setup and validate publish folder
       run: |
-        $dotnetFound = dotnet --list-runtimes | Where-Object { $_ -match 'Microsoft\.WindowsDesktop\.App 8\.' }
+        $dotnetFound = dotnet --list-runtimes | Where-Object { $_ -match 'Microsoft\.WindowsDesktop\.App 10\.' }
         if (-not $dotnetFound) {
           Write-Error 'Please install .NET 10 Desktop Runtime before running WC3MapDeprotector.'
           exit 1

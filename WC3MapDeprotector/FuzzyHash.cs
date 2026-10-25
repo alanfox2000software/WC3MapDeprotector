@@ -1,4 +1,4 @@
-﻿namespace WC3MapDeprotector;
+namespace WC3MapDeprotector;
 
 public abstract class FuzzyHash
 {
@@ -35,7 +35,8 @@ public abstract class FuzzyHash
             totalDelta += Math.Abs(_hash[i] - otherHash._hash[i]) / (double)(_moduloValue - 1);
         }
 
-        double dataLengthRatio = Math.Exp(-_dataLengthScalingFactor * Math.Abs(OriginalDataLength - otherHash.OriginalDataLength) / (double)Math.Max(OriginalDataLength, otherHash.OriginalDataLength));
+        var maxLen = Math.Max(OriginalDataLength, otherHash.OriginalDataLength);
+        double dataLengthRatio = maxLen == 0 ? 1.0 : Math.Exp(-_dataLengthScalingFactor * Math.Abs(OriginalDataLength - otherHash.OriginalDataLength) / (double)maxLen);
 
         double hashSimilarity = 100 - (totalDelta / _hash.Length) * 100;
 

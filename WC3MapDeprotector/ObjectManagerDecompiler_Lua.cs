@@ -1,4 +1,4 @@
-﻿using System.Reflection;
+using System.Reflection;
 using War3Net.Build.Audio;
 using War3Net.Build.Environment;
 using War3Net.Build.Info;
@@ -57,7 +57,7 @@ public partial class ObjectManagerDecompiler_Lua
         }
     }
 
-    protected FunctionDeclarationContext_Lua? GetFunction(string functionName)
+    protected FunctionDeclarationContext_Lua GetFunction(string functionName)
     {
         if (Context.FunctionDeclarations.TryGetValue(functionName, out var functionDeclaration))
         {

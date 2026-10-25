@@ -1,4 +1,4 @@
-﻿using Jass2Lua;
+using Jass2Lua;
 using System.Text;
 using War3Net.Build;
 using War3Net.Build.Audio;
@@ -25,7 +25,7 @@ public static class MapUtils
         try
         {
             var result = StormLibrary.SFileExtractFile(archiveHandle, archivePath, localDiskFileName, 0);
-            result = result && File.Exists(localDiskFileName) && File.ReadAllBytes(localDiskFileName).Length > 0;
+            result = result && File.Exists(localDiskFileName) && new FileInfo(localDiskFileName).Length > 0;
             return result;
         }
         finally
@@ -143,165 +143,172 @@ public static class MapUtils
     public static void ConvertJassToLua(string mapFileName_Jass, string mapFileName_Lua)
     {
         var tempInfoFileName = Path.GetTempFileName();
-        if (!ExtractFile(mapFileName_Jass, MapInfo.FileName, tempInfoFileName))
-        {
-            throw new Exception(MapInfo.FileName + " missing from MPQ Archive");
-        }
+        var tempScriptFileName = Path.GetTempFileName();
+        var tempCustomTextTriggersFileName = Path.GetTempFileName();
+        var tempTriggersFileName = Path.GetTempFileName();
+        var tempLuaMapFileName = Path.GetTempFileName();
 
-        var map = new Map();
         try
         {
-            if (!map.SetNativeFile(tempInfoFileName, MapInfo.FileName))
+            if (!ExtractFile(mapFileName_Jass, MapInfo.FileName, tempInfoFileName))
             {
-                throw new Exception("Could not parse map info .w3i file");
+                throw new Exception(MapInfo.FileName + " missing from MPQ Archive");
             }
-        }
-        catch (Exception e)
-        {
-            throw;
-            //todo: use hex editor to set lua flag?
-        }
 
-        if (map.Info.ScriptLanguage == ScriptLanguage.Lua)
-        {
-            throw new Exception("Map is already lua!");
-        }
-
-        var tempScriptFileName = Path.GetTempFileName();
-        if (ExtractFile(mapFileName_Jass, LuaMapScript.FileName, tempScriptFileName) || ExtractFile(mapFileName_Jass, LuaMapScript.FullName, tempScriptFileName))
-        {
-            throw new Exception("Map has both a jass and lua file. Probably using map hack which is not supported in reforged. Needs to be converted manually.");
-        }
-
-        if (!ExtractFile(mapFileName_Jass, JassMapScript.FileName, tempScriptFileName))
-        {
-            if (!ExtractFile(mapFileName_Jass, JassMapScript.FullName, tempScriptFileName))
-            {
-                throw new Exception("jass script file not found in MPQ Archive");
-            }
-        }
-
-        var tempCustomTextTriggersFileName = Path.GetTempFileName();
-        if (ExtractFile(mapFileName_Jass, MapCustomTextTriggers.FileName, tempCustomTextTriggersFileName))
-        {
+            var map = new Map();
             try
             {
-                map.SetNativeFile(tempCustomTextTriggersFileName, MapCustomTextTriggers.FileName);
-                if (map.CustomTextTriggers?.CustomTextTriggers != null)
+                if (!map.SetNativeFile(tempInfoFileName, MapInfo.FileName))
                 {
-                    if (!string.IsNullOrWhiteSpace(map.CustomTextTriggers?.GlobalCustomScriptCode?.Code))
-                    {
-                        map.CustomTextTriggers.GlobalCustomScriptCode.Code = ConvertJassToLua(map.CustomTextTriggers.GlobalCustomScriptCode.Code.Replace("%%", "%")).Replace("%", "%%");
-                    }
-
-                    foreach (var textTrigger in map.CustomTextTriggers.CustomTextTriggers)
-                    {
-                        textTrigger.Code = ConvertJassToLua(textTrigger.Code);
-                    }
+                    throw new Exception("Could not parse map info .w3i file");
                 }
             }
-            catch
+            catch (Exception)
             {
-                // swallow exceptions (probably a blank/corrupt file)
+                throw;
+                //todo: use hex editor to set lua flag?
             }
-        }
 
-        var tempTriggersFileName = Path.GetTempFileName();
-        if (ExtractFile(mapFileName_Jass, MapTriggers.FileName, tempTriggersFileName))
-        {
-            try
+            if (map.Info.ScriptLanguage == ScriptLanguage.Lua)
             {
-                map.SetNativeFile(tempTriggersFileName, MapTriggers.FileName);
-                if (map.Triggers?.TriggerItems != null)
+                throw new Exception("Map is already lua!");
+            }
+
+            if (ExtractFile(mapFileName_Jass, LuaMapScript.FileName, tempScriptFileName) || ExtractFile(mapFileName_Jass, LuaMapScript.FullName, tempScriptFileName))
+            {
+                throw new Exception("Map has both a jass and lua file. Probably using map hack which is not supported in reforged. Needs to be converted manually.");
+            }
+
+            if (!ExtractFile(mapFileName_Jass, JassMapScript.FileName, tempScriptFileName))
+            {
+                if (!ExtractFile(mapFileName_Jass, JassMapScript.FullName, tempScriptFileName))
                 {
-                    foreach (var trigger in map.Triggers.TriggerItems.OfType<TriggerDefinition>())
+                    throw new Exception("jass script file not found in MPQ Archive");
+                }
+            }
+
+            if (ExtractFile(mapFileName_Jass, MapCustomTextTriggers.FileName, tempCustomTextTriggersFileName))
+            {
+                try
+                {
+                    map.SetNativeFile(tempCustomTextTriggersFileName, MapCustomTextTriggers.FileName);
+                    if (map.CustomTextTriggers?.CustomTextTriggers != null)
                     {
-                        if (trigger.Functions != null)
+                        if (!string.IsNullOrWhiteSpace(map.CustomTextTriggers?.GlobalCustomScriptCode?.Code))
                         {
-                            foreach (var function in trigger.Functions.Where(x => string.Equals(x.Name, "CustomScriptCode")))
+                            map.CustomTextTriggers.GlobalCustomScriptCode.Code = ConvertJassToLua(map.CustomTextTriggers.GlobalCustomScriptCode.Code.Replace("%%", "%")).Replace("%", "%%");
+                        }
+
+                        foreach (var textTrigger in map.CustomTextTriggers.CustomTextTriggers)
+                        {
+                            textTrigger.Code = ConvertJassToLua(textTrigger.Code);
+                        }
+                    }
+                }
+                catch
+                {
+                    // swallow exceptions (probably a blank/corrupt file)
+                }
+            }
+
+            if (ExtractFile(mapFileName_Jass, MapTriggers.FileName, tempTriggersFileName))
+            {
+                try
+                {
+                    map.SetNativeFile(tempTriggersFileName, MapTriggers.FileName);
+                    if (map.Triggers?.TriggerItems != null)
+                    {
+                        foreach (var trigger in map.Triggers.TriggerItems.OfType<TriggerDefinition>())
+                        {
+                            if (trigger.Functions != null)
                             {
-                                if (!string.IsNullOrWhiteSpace(function.Parameters?[0]?.Value))
+                                foreach (var function in trigger.Functions.Where(x => string.Equals(x.Name, "CustomScriptCode")))
                                 {
-                                    function.Parameters[0].Value = ConvertJassToLua(function.Parameters[0].Value, new Jass2LuaTranspiler.Options() { AddGithubAttributionLink = false, AddHelperFunctions = false, PrependTranspilerWarnings = false });
+                                    if (!string.IsNullOrWhiteSpace(function.Parameters?[0]?.Value))
+                                    {
+                                        function.Parameters[0].Value = ConvertJassToLua(function.Parameters[0].Value, new Jass2LuaTranspiler.Options() { AddGithubAttributionLink = false, AddHelperFunctions = false, PrependTranspilerWarnings = false });
+                                    }
                                 }
                             }
                         }
                     }
                 }
+                catch
+                {
+                    // swallow exceptions (probably a blank/corrupt file)
+                }
             }
-            catch
-            {
-                // swallow exceptions (probably a blank/corrupt file)
-            }
-        }
 
-        map.Info.ScriptLanguage = ScriptLanguage.Lua;
-        map.Info.FormatVersion = Enum.GetValues(typeof(MapInfoFormatVersion)).Cast<MapInfoFormatVersion>().OrderByDescending(x => x).First();
-        map.Info.GameDataVersion = GameDataVersion.TFT;
-        map.Info.GameVersion ??= new Version(2, 0, 0, 22370);
-        map.Info.SupportedModes = SupportedModes.SD | SupportedModes.HD;
-        map.Script = ConvertJassToLua(Utils.ReadFile_NoEncoding(tempScriptFileName));
+            map.Info.ScriptLanguage = ScriptLanguage.Lua;
+            map.Info.FormatVersion = Enum.GetValues(typeof(MapInfoFormatVersion)).Cast<MapInfoFormatVersion>().OrderByDescending(x => x).First();
+            map.Info.GameDataVersion = GameDataVersion.TFT;
+            map.Info.GameVersion ??= new Version(2, 0, 0, 22370);
+            map.Info.SupportedModes = SupportedModes.SD | SupportedModes.HD;
+            map.Script = ConvertJassToLua(Utils.ReadFile_NoEncoding(tempScriptFileName));
 
-        var tempLuaMapFileName = Path.GetTempFileName();
-        File.Copy(mapFileName_Jass, tempLuaMapFileName, true);
-        RemoveFile(tempLuaMapFileName, MapInfo.FileName);
-        using (var mpqStream = map.GetNativeFile(MapInfo.FileName))
-        using (var fileStream = File.Create(tempInfoFileName))
-        {
-            mpqStream.MpqStream.CopyTo(fileStream);
-        }
-        if (!AddFile(tempLuaMapFileName, tempInfoFileName, MapInfo.FileName))
-        {
-            throw new Exception("Unable to modify MPQ. It may be a protected map. Please de-protect first.");
-        }
-
-        RemoveFile(tempLuaMapFileName, JassMapScript.FileName);
-        RemoveFile(tempLuaMapFileName, JassMapScript.FullName);
-        using (var mpqStream = map.GetNativeFile(LuaMapScript.FileName))
-        using (var fileStream = File.Create(tempScriptFileName))
-        {
-            mpqStream.MpqStream.CopyTo(fileStream);
-        }
-        if (!AddFile(tempLuaMapFileName, tempScriptFileName, LuaMapScript.FileName))
-        {
-            throw new Exception("Unknown error adding lua script to MPQ");
-        }
-
-        RemoveFile(tempLuaMapFileName, MapCustomTextTriggers.FileName);
-        if (map.CustomTextTriggers != null)
-        {
-            using (var mpqStream = map.GetNativeFile(MapCustomTextTriggers.FileName))
-            using (var fileStream = File.Create(tempCustomTextTriggersFileName))
+            File.Copy(mapFileName_Jass, tempLuaMapFileName, true);
+            RemoveFile(tempLuaMapFileName, MapInfo.FileName);
+            using (var mpqStream = map.GetNativeFile(MapInfo.FileName))
+            using (var fileStream = File.Create(tempInfoFileName))
             {
                 mpqStream.MpqStream.CopyTo(fileStream);
             }
-            if (!AddFile(tempLuaMapFileName, tempCustomTextTriggersFileName, MapCustomTextTriggers.FileName))
+            if (!AddFile(tempLuaMapFileName, tempInfoFileName, MapInfo.FileName))
             {
-                throw new Exception("Unknown error updating custom text triggers file");
+                throw new Exception("Unable to modify MPQ. It may be a protected map. Please de-protect first.");
             }
-        }
 
-        RemoveFile(tempLuaMapFileName, MapTriggers.FileName);
-        if (map.Triggers != null)
-        {
-            using (var mpqStream = map.GetNativeFile(MapTriggers.FileName))
-            using (var fileStream = File.Create(tempTriggersFileName))
+            RemoveFile(tempLuaMapFileName, JassMapScript.FileName);
+            RemoveFile(tempLuaMapFileName, JassMapScript.FullName);
+            using (var mpqStream = map.GetNativeFile(LuaMapScript.FileName))
+            using (var fileStream = File.Create(tempScriptFileName))
             {
                 mpqStream.MpqStream.CopyTo(fileStream);
             }
-            if (!AddFile(tempLuaMapFileName, tempTriggersFileName, MapTriggers.FileName))
+            if (!AddFile(tempLuaMapFileName, tempScriptFileName, LuaMapScript.FileName))
             {
-                throw new Exception("Unknown error updating GUI triggers file");
+                throw new Exception("Unknown error adding lua script to MPQ");
             }
+
+            RemoveFile(tempLuaMapFileName, MapCustomTextTriggers.FileName);
+            if (map.CustomTextTriggers != null)
+            {
+                using (var mpqStream = map.GetNativeFile(MapCustomTextTriggers.FileName))
+                using (var fileStream = File.Create(tempCustomTextTriggersFileName))
+                {
+                    mpqStream.MpqStream.CopyTo(fileStream);
+                }
+                if (!AddFile(tempLuaMapFileName, tempCustomTextTriggersFileName, MapCustomTextTriggers.FileName))
+                {
+                    throw new Exception("Unknown error updating custom text triggers file");
+                }
+            }
+
+            RemoveFile(tempLuaMapFileName, MapTriggers.FileName);
+            if (map.Triggers != null)
+            {
+                using (var mpqStream = map.GetNativeFile(MapTriggers.FileName))
+                using (var fileStream = File.Create(tempTriggersFileName))
+                {
+                    mpqStream.MpqStream.CopyTo(fileStream);
+                }
+                if (!AddFile(tempLuaMapFileName, tempTriggersFileName, MapTriggers.FileName))
+                {
+                    throw new Exception("Unknown error updating GUI triggers file");
+                }
+            }
+
+            Directory.CreateDirectory(Path.GetDirectoryName(mapFileName_Lua));
+            File.Move(tempLuaMapFileName, mapFileName_Lua, true);
         }
-
-        Directory.CreateDirectory(Path.GetDirectoryName(mapFileName_Lua));
-        File.Move(tempLuaMapFileName, mapFileName_Lua, true);
-
-        Utils.SafeDeleteFile(tempInfoFileName);
-        Utils.SafeDeleteFile(tempScriptFileName);
-        Utils.SafeDeleteFile(tempCustomTextTriggersFileName);
-        Utils.SafeDeleteFile(tempTriggersFileName);
+        finally
+        {
+            Utils.SafeDeleteFile(tempInfoFileName);
+            Utils.SafeDeleteFile(tempScriptFileName);
+            Utils.SafeDeleteFile(tempCustomTextTriggersFileName);
+            Utils.SafeDeleteFile(tempTriggersFileName);
+            Utils.SafeDeleteFile(tempLuaMapFileName);
+        }
     }
 
     public static string ConvertJassToLua(string jassScript, Jass2LuaTranspiler.Options options = null)
@@ -427,7 +434,7 @@ public static class MapUtils
                 return map.SetFile(mpqFileName, true, stream, encoding, true);
             }
         }
-        catch (Exception e)
+        catch (Exception)
         {
             DebugSettings.Warn("Unable to set map file");
         }

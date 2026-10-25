@@ -207,36 +207,12 @@ public static class UnitExcelExporter
 
     private static string FormatAttackSplash(GenericObjectData<FourCC> data)
     {
-        var full = GetDisplayValue(data, "ua1f");
-        var medium = GetDisplayValue(data, "ua1h");
-        var small = GetDisplayValue(data, "ua1q");
-        var radius = GetDisplayValue(data, "usr1");
-        var targets = GetDisplayValue(data, "ua1p");
         return UnitExcelFormatting.FormatAttackSplash(data);
     }
 
-    private static bool HasNumericValue(string value)
-    {
-        return double.TryParse(value?.Trim(), NumberStyles.Float, CultureInfo.InvariantCulture, out var number) && number != 0;
-    }
+    private static string NormalizeOptionalText(string value) => UnitExcelFormatting.NormalizeOptionalText(value);
 
-    private static bool HasTargetValue(string value)
-    {
-        return !string.IsNullOrWhiteSpace(value) && value.Trim() != "_" && value.Trim() != "-";
-    }
-
-    private static string NormalizeOptionalText(string value)
-    {
-        if (string.IsNullOrWhiteSpace(value)) return "N/A";
-        var values = value.Split(',', StringSplitOptions.RemoveEmptyEntries).Select(x => x.Trim()).ToList();
-        return values.Count == 0 || values.All(x => string.IsNullOrWhiteSpace(x) || x == "-") ? "N/A" : value;
-    }
-
-    private static string CleanText(string value)
-    {
-        value = Regex.Replace(value ?? "", @"\|c[0-9A-Fa-f]{8}|\|r|\|n", " ");
-        return Regex.Replace(value, @"\s+", " ").Trim();
-    }
+    private static string CleanText(string value) => UnitExcelFormatting.CleanText(value);
 
     private static string ReadProperty(object value, string propertyName) => value?.GetType().GetProperty(propertyName)?.GetValue(value)?.ToString() ?? "";
 

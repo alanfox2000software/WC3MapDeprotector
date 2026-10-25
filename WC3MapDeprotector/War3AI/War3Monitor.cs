@@ -1,15 +1,17 @@
 using System.Drawing;
+using WC3MapDeprotector.War3AI.Network;
 
 namespace WC3MapDeprotector.War3AI
 {
     /// <summary>
     /// Main monitoring orchestrator for Warcraft III. C# port of War3AI's war3_monitor.py.
     /// </summary>
-    public class War3Monitor
+    public class War3Monitor : IDisposable
     {
         public War3ProcessDetector Detector { get; private set; }
         public War3ScreenshotCapture Screenshot { get; }
         public War3VisionAnalyzer Analyzer { get; }
+        public War3NetworkMonitor NetworkMonitor { get; }
         public bool IsRunning { get; private set; }
         public Bitmap LastScreenshot { get; private set; }
 
@@ -17,6 +19,7 @@ namespace WC3MapDeprotector.War3AI
         {
             Screenshot = new War3ScreenshotCapture(screenshotDir);
             Analyzer = new War3VisionAnalyzer(tesseractPath);
+            NetworkMonitor = new War3NetworkMonitor();
         }
 
         public string FindWarcraft3()
@@ -109,6 +112,13 @@ namespace WC3MapDeprotector.War3AI
         public List<War3VisionAnalyzer.DetectedObject> DetectColorObjects(OpenCvSharp.Scalar lowerHsv, OpenCvSharp.Scalar upperHsv)
         {
             return LastScreenshot == null ? new List<War3VisionAnalyzer.DetectedObject>() : Analyzer.DetectObjects(LastScreenshot, lowerHsv, upperHsv);
+        }
+
+        public void Dispose()
+        {
+            LastScreenshot?.Dispose();
+            LastScreenshot = null;
+            NetworkMonitor?.Dispose();
         }
     }
 }

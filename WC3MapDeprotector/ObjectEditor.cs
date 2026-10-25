@@ -1,4 +1,4 @@
-﻿using IniParser.Model.Configuration;
+using IniParser.Model.Configuration;
 using IniParser;
 using System.Text;
 using War3Net.Build;
@@ -573,6 +573,7 @@ public partial class ObjectEditor
             return null;
         }
 
+#pragma warning disable CS0612
         switch (dataType.ConvertToObjectDataType())
         {
             case War3Net.Build.Object.ObjectDataType.Bool:
@@ -585,6 +586,7 @@ public partial class ObjectEditor
             case War3Net.Build.Object.ObjectDataType.String:
                 return "";
         }
+#pragma warning restore CS0612
 
         return null;
 
@@ -1016,10 +1018,12 @@ public partial class ObjectEditor
                     {
                         isValid = false;
                     }
+#pragma warning disable CS0612
                     else if (modification.Type == War3Net.Build.Object.ObjectDataType.Char && modification.Value.GetType() != typeof(char))
                     {
                         isValid = false;
                     }
+#pragma warning restore CS0612
                     else if (modification.Type == War3Net.Build.Object.ObjectDataType.String && modification.Value.GetType() != typeof(string))
                     {
                         isValid = false;

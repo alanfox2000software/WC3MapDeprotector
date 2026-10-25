@@ -1,4 +1,4 @@
-﻿using War3Net.Build.Audio;
+using War3Net.Build.Audio;
 using System.Globalization;
 using System.Text.RegularExpressions;
 
@@ -18,7 +18,16 @@ public partial class ObjectManagerDecompiler_Lua
         var sound = input.StatementChildren.Where(x => x.IsInvocation() && x.GetInvocationName() == "CreateSound")
         .SafeMapFirst(x =>
         {
-            var filePath = Regex.Unescape(x.arguments[0].GetValueOrDefault<string>());
+            var rawPath = x.arguments[0]?.GetValueOrDefault<string>() ?? "";
+            string filePath;
+            try
+            {
+                filePath = Regex.Unescape(rawPath);
+            }
+            catch
+            {
+                filePath = rawPath;
+            }
 
             return new Sound
             {

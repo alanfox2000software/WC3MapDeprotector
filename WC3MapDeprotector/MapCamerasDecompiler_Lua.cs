@@ -1,118 +1,127 @@
-﻿using System.Drawing;
-using War3Net.Build.Common;
-using Region = War3Net.Build.Environment.Region;
+using War3Net.Build.Environment;
 
 namespace WC3MapDeprotector;
 
 public partial class ObjectManagerDecompiler_Lua
 {
     [RegisterStatementParser]
-    protected void ParseRegionCreation(StatementParserInput input)
+    protected void ParseCameraCreation(StatementParserInput input)
     {
         var variableAssignment = GetVariableAssignment(input.StatementChildren);
-        if (variableAssignment == null || !variableAssignment.StartsWith("gg_rct_"))
+        if (variableAssignment == null || !variableAssignment.StartsWith("gg_cam_"))
         {
             return;
         }
 
-        var region = input.StatementChildren.Where(x => x.IsInvocation() && x.GetInvocationName() == "Rect")
+        var camera = input.StatementChildren.Where(x => x.IsInvocation() && x.GetInvocationName() == "CreateCameraSetup")
         .SafeMapFirst(x =>
         {
-            return new Region
+            return new Camera
             {
-                Left = x.arguments[0].GetValueOrDefault<float>(),
-                Bottom = x.arguments[1].GetValueOrDefault<float>(),
-                Right = x.arguments[2].GetValueOrDefault<float>(),
-                Top = x.arguments[3].GetValueOrDefault<float>(),
-                Color = Color.FromArgb(unchecked((int)0xFF8080FF)),
-                CreationNumber = Context.GetNextCreationNumber()
+                NearClippingPlane = Context.Options.mapCamerasUseNewFormat ? default : 100f,
             };
         });
 
-        if (region != null)
+        if (camera != null)
         {
-            region.Name = variableAssignment["gg_rct_".Length..].Replace('_', ' ');
-            Context.Add(region, variableAssignment);
+            camera.Name = variableAssignment["gg_cam_".Length..].Replace('_', ' ');
+            Context.Add(camera, variableAssignment);
             Context.HandledStatements.Add(input.Statement);
         }
     }
 
     [RegisterStatementParser]
-    protected void ParseAddWeatherEffect(StatementParserInput input)
+    protected void ParseCameraSetupSetField(StatementParserInput input)
     {
-        var match = input.StatementChildren.Where(x => x.IsInvocation() && x.GetInvocationName() == "AddWeatherEffect")
+        var match = input.StatementChildren.Where(x => x.IsInvocation() && x.GetInvocationName() == "CameraSetupSetField")
         .SafeMapFirst(x =>
         {
             return new
             {
                 VariableName = x.arguments[0].name,
-                WeatherType = (WeatherType)x.arguments[1].GetFourCC(),
+                FieldName = x.arguments[1].name,
+                Value = x.arguments[2].GetValueOrDefault<float>(),
+                Duration = x.arguments[3].GetValueOrDefault<float>(),
             };
         });
 
         if (match != null)
         {
-            var region = Context.Get<Region>(match.VariableName) ?? Context.GetLastCreated<Region>();
-            if (region != null)
+            var camera = Context.Get<Camera>(match.VariableName) ?? Context.GetLastCreated<Camera>();
+            if (camera != null)
             {
-                region.WeatherType = match.WeatherType;
+                var handled = true;
+                var value = match.Value;
+                switch (match.FieldName)
+                {
+                    case "CAMERA_FIELD_ZOFFSET":
+                        camera.ZOffset = value;
+                        break;
+                    case "CAMERA_FIELD_ROTATION":
+                        camera.Rotation = value;
+                        break;
+                    case "CAMERA_FIELD_ANGLE_OF_ATTACK":
+                        camera.AngleOfAttack = value;
+                        break;
+                    case "CAMERA_FIELD_TARGET_DISTANCE":
+                        camera.TargetDistance = value;
+                        break;
+                    case "CAMERA_FIELD_ROLL":
+                        camera.Roll = value;
+                        break;
+                    case "CAMERA_FIELD_FIELD_OF_VIEW":
+                        camera.FieldOfView = value;
+                        break;
+                    case "CAMERA_FIELD_FARZ":
+                        camera.FarClippingPlane = value;
+                        break;
+                    case "CAMERA_FIELD_NEARZ":
+                        camera.NearClippingPlane = value;
+                        break;
+                    case "CAMERA_FIELD_LOCAL_PITCH":
+                        camera.LocalPitch = value;
+                        break;
+                    case "CAMERA_FIELD_LOCAL_YAW":
+                        camera.LocalYaw = value;
+                        break;
+                    case "CAMERA_FIELD_LOCAL_ROLL":
+                        camera.LocalRoll = value;
+                        break;
+                    default:
+                        handled = false;
+                        break;
+                }
+
+                if (handled)
+                {
+                    Context.HandledStatements.Add(input.Statement);
+                }
+            }
+        }
+    }
+
+    [RegisterStatementParser]
+    protected void ParseCameraSetupSetDestPosition(StatementParserInput input)
+    {
+        var match = input.StatementChildren.Where(x => x.IsInvocation() && x.GetInvocationName() == "CameraSetupSetDestPosition")
+        .SafeMapFirst(x =>
+        {
+            return new
+            {
+                VariableName = x.arguments[0].name,
+                X = x.arguments[1].GetValueOrDefault<float>(),
+                Y = x.arguments[2].GetValueOrDefault<float>(),
+                Duration = x.arguments[3].GetValueOrDefault<float>()
+            };
+        });
+
+        if (match != null)
+        {
+            var camera = Context.Get<Camera>(match.VariableName) ?? Context.GetLastCreated<Camera>();
+            if (camera != null)
+            {
+                camera.TargetPosition = new(match.X, match.Y);
                 Context.HandledStatements.Add(input.Statement);
-            }
-        }
-    }
-
-    [RegisterStatementParser]
-    protected void ParseSetSoundPosition(StatementParserInput input)
-    {
-        var match = input.StatementChildren.Where(x => x.IsInvocation() && x.GetInvocationName() == "SetSoundPosition")
-        .SafeMapFirst(x =>
-        {
-            return new
-            {
-                VariableName = x.arguments[0].name,
-                x = x.arguments[1].GetValueOrDefault<float>(),
-                y = x.arguments[2].GetValueOrDefault<float>()
-            };
-        });
-
-        if (match != null)
-        {
-            var region = Context.Get<Region>(match.VariableName) ?? Context.GetLastCreated<Region>();
-            if (region != null)
-            {
-                if (region.CenterX == match.x && region.CenterY == match.y)
-                {
-                    region.AmbientSound = match.VariableName;
-                    Context.HandledStatements.Add(input.Statement);
-                }
-            }
-        }
-    }
-
-    [RegisterStatementParser]
-    protected void ParseRegisterStackedSound(StatementParserInput input)
-    {
-        var match = input.StatementChildren.Where(x => x.IsInvocation() && x.GetInvocationName() == "RegisterStackedSound")
-        .SafeMapFirst(x =>
-        {
-            return new
-            {
-                VariableName = x.arguments[0].name,
-                Width = x.arguments[2].GetValueOrDefault<float>(),
-                Height = x.arguments[3].GetValueOrDefault<float>()
-            };
-        });
-
-        if (match != null)
-        {
-            var region = Context.Get<Region>(match.VariableName) ?? Context.GetLastCreated<Region>();
-            if (region != null)
-            {
-                if (region.Width == match.Width && region.Height == match.Height)
-                {
-                    region.AmbientSound = match.VariableName;
-                    Context.HandledStatements.Add(input.Statement);
-                }
             }
         }
     }

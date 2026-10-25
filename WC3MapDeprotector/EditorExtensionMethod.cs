@@ -1,4 +1,4 @@
-﻿using CSharpLua;
+using CSharpLua;
 using System.Collections.Immutable;
 using System.Diagnostics;
 using System.Reflection;
@@ -141,7 +141,7 @@ public static partial class JassTriggerExtensions
                         DebugSettings.Warn("Invalid JassASTNode_ReplaceChild params");
                     }
 
-                    propertyInfo.SetValue(parent_jassASTNode, replacementChild_jassASTNodes[0]);
+                    propertyInfo.SetValue(parent_jassASTNode, replacementChild_jassASTNodes.Length > 0 ? replacementChild_jassASTNodes[0] : null);
                 }
             }
             if (childProperty is FieldInfo fieldInfo)
@@ -154,7 +154,7 @@ public static partial class JassTriggerExtensions
                         DebugSettings.Warn("Invalid JassASTNode_ReplaceChild params");
                     }
 
-                    fieldInfo.SetValue(parent_jassASTNode, replacementChild_jassASTNodes[0]);
+                    fieldInfo.SetValue(parent_jassASTNode, replacementChild_jassASTNodes.Length > 0 ? replacementChild_jassASTNodes[0] : null);
                 }
             }
 
@@ -214,7 +214,8 @@ public static partial class JassTriggerExtensions
         var allChildren = original.GetChildren_RecursiveDepthFirst().ToArray();
         var allClonedChildren = cloned.GetChildren_RecursiveDepthFirst().ToArray();
 
-        for (var idx = 0; idx  < allChildren.Length; idx++)
+        var minCount = Math.Min(allChildren.Length, allClonedChildren.Length);
+        for (var idx = 0; idx < minCount; idx++)
         {
             if (allChildren[idx].ToString() != allClonedChildren[idx].ToString())
             {

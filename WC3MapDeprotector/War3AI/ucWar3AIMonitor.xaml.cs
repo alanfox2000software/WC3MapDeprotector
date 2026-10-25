@@ -1,5 +1,6 @@
-using Microsoft.Diagnostics.Tracing.AutomatedAnalysis;
+using Microsoft.Win32;
 using OpenCvSharp;
+using System.Collections.ObjectModel;
 using System.Diagnostics;
 using System.Drawing;
 using System.Drawing.Imaging;
@@ -8,22 +9,51 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media.Imaging;
 using System.Windows.Threading;
+using WC3MapDeprotector.War3AI.Network;
 
 namespace WC3MapDeprotector.War3AI
 {
     /// <summary>
-    /// Tab UI for the ported War3AI monitor: process detection, screenshot capture, and vision analysis.
+    /// Tab UI for the ported War3AI monitor: process detection, screenshot capture, vision analysis,
+    /// and network packet sniffing/analysis for Warcraft III.
     /// </summary>
     public partial class ucWar3AIMonitor : UserControl
     {
         private readonly War3Monitor _monitor = new();
         private readonly DispatcherTimer _monitorTimer = new();
+        private readonly DispatcherTimer _networkUiRefreshTimer = new();
+        private readonly ObservableCollection<W3GSPacket> _displayedPackets = new();
+        private readonly ObservableCollection<PlayerProfile> _displayedPlayers = new();
         private bool _isMonitoring;
+        private bool _isSniffing;
 
         public ucWar3AIMonitor()
         {
             InitializeComponent();
             _monitorTimer.Tick += MonitorTimer_Tick;
+
+            lvPackets.ItemsSource = _displayedPackets;
+            lvPlayers.ItemsSource = _displayedPlayers;
+
+            _networkUiRefreshTimer.Interval = TimeSpan.FromMilliseconds(250);
+            _networkUiRefreshTimer.Tick += NetworkUiRefreshTimer_Tick;
+
+            _monitor.NetworkMonitor.StatusChanged += OnNetworkStatusChanged;
+        }
+
+        private void OnNetworkStatusChanged(string message)
+        {
+            Dispatcher.InvokeAsync(() =>
+            {
+                AppendOutput($"[Network] {message}");
+            });
+        }
+
+        private void NetworkUiRefreshTimer_Tick(object sender, EventArgs e)
+        {
+            UpdatePacketStatsBanner();
+            RefreshPacketList();
+            RefreshPlayerRoster();
         }
 
         private void AppendOutput(string text)
@@ -38,7 +68,7 @@ namespace WC3MapDeprotector.War3AI
             {
                 return;
             }
-            
+
             using var stream = new MemoryStream();
             bitmap.Save(stream, ImageFormat.Png);
             stream.Position = 0;
@@ -93,8 +123,6 @@ namespace WC3MapDeprotector.War3AI
             var totalStopwatch = Stopwatch.StartNew();
             try
             {
-                // Bitmap/GDI+ is not thread-safe. Make all copies on the UI thread, before
-                // Task.Run starts; each worker then owns its Bitmap exclusively.
                 using var resourcesImage = new Bitmap(screenshot);
                 using var levelImage = _monitor.Analyzer.GetCloneLevelIndicator(screenshot);
                 using var scoreboardImage = _monitor.Analyzer.GetCloneScoreboard(screenshot);
@@ -128,6 +156,28 @@ namespace WC3MapDeprotector.War3AI
                 sb.AppendLine($"ScoreboardText: {scoreboard.Elapsed.TotalMilliseconds:F0} ms");
                 sb.AppendLine($"Total: {totalStopwatch.Elapsed.TotalMilliseconds:F0} ms");
                 AppendOutput(sb.ToString());
+
+                // Feed live HUD OCR resources into Player 1 (local player) in the player roster
+                if (resources.Result.Gold.HasValue || resources.Result.WoodOrCrystal.HasValue)
+                {
+                    _monitor.NetworkMonitor.PlayerRoster.UpdatePlayerResources(1, resources.Result.Gold, resources.Result.WoodOrCrystal, "HUD_VISION_OCR");
+                }
+
+                // Parse on-screen Hellhalt / LTD Multiboard rows for player metrics (Value, Income, Score, Leaks)
+                if (!string.IsNullOrWhiteSpace(scoreboard.Result))
+                {
+                    var multiboardRows = War3VisionAnalyzer.ParseMultiboardRows(scoreboard.Result);
+                    foreach (var (pName, val, inc, scr, lks) in multiboardRows)
+                    {
+                        var player = _monitor.NetworkMonitor.PlayerRoster.FindPlayerByName(pName);
+                        if (player != null)
+                        {
+                            _monitor.NetworkMonitor.PlayerRoster.UpdateCustomStats(player.PlayerId, val, inc, scr, lks, "MULTIBOARD_OCR");
+                        }
+                    }
+                }
+
+                RefreshPlayerRoster();
             }
             catch (Exception ex)
             {
@@ -166,6 +216,20 @@ namespace WC3MapDeprotector.War3AI
                 sb.AppendLine($"  {key}: {value}");
             }
             AppendOutput(sb.ToString());
+
+            // Sync with Player Roster if Gold or Wood were identified
+            int? extGold = (stats.IdentifiedStats.TryGetValue("Gold", out var gStr) || stats.IdentifiedStats.TryGetValue("gold", out gStr)) && int.TryParse(gStr, out var gVal) ? gVal : null;
+            int? extWood = (stats.IdentifiedStats.TryGetValue("Wood", out var wStr) || stats.IdentifiedStats.TryGetValue("wood", out wStr)) && int.TryParse(wStr, out var wVal) ? wVal : null;
+            if (extGold.HasValue || extWood.HasValue)
+            {
+                _monitor.NetworkMonitor.PlayerRoster.UpdatePlayerResources(1, extGold, extWood, "HUD_VISION_OCR");
+                RefreshPlayerRoster();
+            }
+
+            if (stats.IdentifiedStats.TryGetValue("game_time", out var ocrTime))
+            {
+                AppendOutput($"In-Game Match Clock (OCR): {ocrTime}");
+            }
         }
 
         private void btnListProcesses_Click(object sender, RoutedEventArgs e)
@@ -256,13 +320,332 @@ namespace WC3MapDeprotector.War3AI
             }
         }
 
-        private static string Truncate(string text, int maxLength)
+        #region Network Sniffer UI
+
+        private void btnToggleSniffer_Click(object sender, RoutedEventArgs e)
         {
-            if (string.IsNullOrEmpty(text))
+            if (_isSniffing)
             {
-                return "";
+                _monitor.NetworkMonitor.Stop();
+                _networkUiRefreshTimer.Stop();
+                _isSniffing = false;
+                btnToggleSniffer.Content = "Start Sniffer";
+                btnTabToggleSniffer.Content = "Start Sniffing";
+                tbNetworkStatus.Text = "Status: Stopped";
+                AppendOutput("Network packet sniffing stopped.");
+                return;
             }
-            return text.Length <= maxLength ? text : text[..maxLength] + "...";
+
+            var port = War3NetworkSniffer.DefaultWarcraftPort;
+            if (int.TryParse(tbFilterPort.Text, out var customPort) && customPort > 0 && customPort <= 65535)
+            {
+                port = customPort;
+            }
+
+            _monitor.NetworkMonitor.Sniffer.FilterPortStart = port;
+            _monitor.NetworkMonitor.Sniffer.FilterPortEnd = port + 7;
+
+            int? targetPid = null;
+            if (_monitor.CheckStatus())
+            {
+                targetPid = _monitor.Detector.GetProcess()?.Id;
+            }
+
+            var started = _monitor.NetworkMonitor.Start(targetPid);
+            if (started)
+            {
+                _isSniffing = true;
+                _networkUiRefreshTimer.Start();
+                btnToggleSniffer.Content = "Stop Sniffer";
+                btnTabToggleSniffer.Content = "Stop Sniffing";
+                tbNetworkStatus.Text = $"Status: Running (Port {port})";
+                AppendOutput($"Network packet sniffer started on port {port}.");
+            }
+            else
+            {
+                AppendOutput("Failed to start network sniffer. Ensure administrator privileges if using raw sockets.");
+            }
         }
+
+        private void UpdatePacketStatsBanner()
+        {
+            var stats = _monitor.NetworkMonitor.Stats;
+            var kb = stats.TotalBytes / 1024.0;
+            var gameDesc = !string.IsNullOrWhiteSpace(stats.DetectedGameName)
+                ? $"'{stats.DetectedGameName}'"
+                : "None";
+
+            var recEvents = _monitor.NetworkMonitor.SessionRecorder.RecordedEvents.Count;
+            var recDesc = _monitor.NetworkMonitor.SessionRecorder.IsRecording
+                ? $"Active ({recEvents} AI events)"
+                : (recEvents > 0 ? $"Saved ({recEvents} events)" : "Idle");
+
+            var playersCount = _monitor.NetworkMonitor.PlayerRoster?.Players.Count ?? 0;
+            var clockDesc = stats.IsInGame ? $"Game Clock: {stats.FormattedInGameTime} | " : "";
+            tbPacketStats.Text = $"{clockDesc}Captured: {stats.TotalPackets:N0} pkts ({kb:F1} KB) | Players: {playersCount} | Chats: {stats.ChatMessagesCount} | Actions: {stats.ActionPacketsCount} | Game: {gameDesc} | AI Log: {recDesc}";
+        }
+
+        private void RefreshPlayerRoster()
+        {
+            var roster = _monitor.NetworkMonitor.PlayerRoster;
+            if (roster == null)
+            {
+                return;
+            }
+
+            var players = roster.Players;
+            if (_displayedPlayers.Count != players.Count)
+            {
+                _displayedPlayers.Clear();
+                foreach (var p in players)
+                {
+                    _displayedPlayers.Add(p);
+                }
+            }
+            else
+            {
+                var needsReset = false;
+                for (var i = 0; i < players.Count; i++)
+                {
+                    if (_displayedPlayers[i].PlayerId != players.ElementAt(i).PlayerId)
+                    {
+                        needsReset = true;
+                        break;
+                    }
+                }
+                if (needsReset)
+                {
+                    _displayedPlayers.Clear();
+                    foreach (var p in players)
+                    {
+                        _displayedPlayers.Add(p);
+                    }
+                }
+            }
+
+            if (_displayedPlayers.Count > 0)
+            {
+                lvPlayers.Items.Refresh();
+            }
+        }
+
+        private void RefreshPacketList()
+        {
+            var filterType = GetSelectedFilterType();
+            var search = tbSearchFilter.Text?.Trim();
+
+            var packets = _monitor.NetworkMonitor.GetPackets(500, filterType, search);
+
+            // Update collection smoothly
+            if (packets.Count != _displayedPackets.Count ||
+                (packets.Count > 0 && _displayedPackets.Count > 0 && packets[^1] != _displayedPackets[^1]))
+            {
+                var selectedItem = lvPackets.SelectedItem as W3GSPacket;
+
+                _displayedPackets.Clear();
+                foreach (var packet in packets)
+                {
+                    _displayedPackets.Add(packet);
+                }
+
+                if (selectedItem != null && _displayedPackets.Contains(selectedItem))
+                {
+                    lvPackets.SelectedItem = selectedItem;
+                }
+                else if (lvPackets.SelectedItem == null && _displayedPackets.Count > 0)
+                {
+                    lvPackets.SelectedIndex = _displayedPackets.Count - 1;
+                    lvPackets.ScrollIntoView(lvPackets.SelectedItem);
+                }
+            }
+        }
+
+        private W3GSPacketType? GetSelectedFilterType()
+        {
+            if (cbPacketFilter.SelectedItem is not ComboBoxItem item)
+            {
+                return null;
+            }
+
+            var text = item.Content?.ToString();
+            return text switch
+            {
+                "Chat Messages" => W3GSPacketType.ChatMessage,
+                "Game Info" => W3GSPacketType.GameInfo,
+                "Player Info" => W3GSPacketType.PlayerInfo,
+                "Player Left" => W3GSPacketType.PlayerLeft,
+                "Turn Actions" => W3GSPacketType.Action,
+                "Ping / Pong" => W3GSPacketType.Ping,
+                _ => null
+            };
+        }
+
+        private void cbPacketFilter_SelectionChanged(object sender, SelectionChangedEventArgs e)
+        {
+            RefreshPacketList();
+        }
+
+        private void tbSearchFilter_TextChanged(object sender, TextChangedEventArgs e)
+        {
+            RefreshPacketList();
+        }
+
+        private void lvPackets_SelectionChanged(object sender, SelectionChangedEventArgs e)
+        {
+            if (lvPackets.SelectedItem is not W3GSPacket packet)
+            {
+                tbHexDump.Text = string.Empty;
+                tbParsedFields.Text = string.Empty;
+                return;
+            }
+
+            tbHexDump.Text = packet.GetHexDump();
+
+            var sb = new StringBuilder();
+            sb.AppendLine($"Packet: {packet.PacketName} (0x{packet.PacketId:X2})");
+            sb.AppendLine($"Wall-Clock Time: {packet.Timestamp:yyyy-MM-dd HH:mm:ss.fff}");
+            if (packet.InGameTime.HasValue)
+            {
+                sb.AppendLine($"In-Game Time: {packet.FormattedInGameTime} ({packet.InGameMilliseconds:N0} ms)");
+            }
+            sb.AppendLine($"Protocol: {packet.Protocol}");
+            sb.AppendLine($"Source: {packet.SourceEndPoint}");
+            sb.AppendLine($"Destination: {packet.DestinationEndPoint}");
+            sb.AppendLine($"Length: {packet.Length} bytes");
+            sb.AppendLine($"Summary: {packet.Summary}");
+            sb.AppendLine();
+            sb.AppendLine("=== Decoded Fields ===");
+            if (packet.Fields.Count > 0)
+            {
+                foreach (var (k, v) in packet.Fields)
+                {
+                    sb.AppendLine($"  {k}: {v}");
+                }
+            }
+            else
+            {
+                sb.AppendLine("  (No extra fields decoded)");
+            }
+
+            tbParsedFields.Text = sb.ToString();
+        }
+
+        private void btnClearPackets_Click(object sender, RoutedEventArgs e)
+        {
+            _monitor.NetworkMonitor.Clear();
+            _displayedPackets.Clear();
+            tbHexDump.Text = string.Empty;
+            tbParsedFields.Text = string.Empty;
+            UpdatePacketStatsBanner();
+            AppendOutput("Packet capture buffer cleared.");
+        }
+
+        private void btnExportPackets_Click(object sender, RoutedEventArgs e)
+        {
+            var sfd = new SaveFileDialog
+            {
+                Filter = "Text Files (*.txt)|*.txt|All Files (*.*)|*.*",
+                FileName = $"w3_packets_{DateTime.Now:yyyyMMdd_HHmmss}.txt"
+            };
+
+            if (sfd.ShowDialog() == true)
+            {
+                try
+                {
+                    _monitor.NetworkMonitor.ExportToText(sfd.FileName);
+                    AppendOutput($"Exported packets to: {sfd.FileName}");
+                }
+                catch (Exception ex)
+                {
+                    AppendOutput($"Failed to export packets: {ex.Message}");
+                }
+            }
+        }
+
+        private void btnExportJson_Click(object sender, RoutedEventArgs e)
+        {
+            var sfd = new SaveFileDialog
+            {
+                Filter = "JSON Files (*.json)|*.json|All Files (*.*)|*.*",
+                FileName = $"w3_packets_{DateTime.Now:yyyyMMdd_HHmmss}.json"
+            };
+
+            if (sfd.ShowDialog() == true)
+            {
+                try
+                {
+                    _monitor.NetworkMonitor.ExportToJson(sfd.FileName);
+                    AppendOutput($"Exported packets JSON to: {sfd.FileName}");
+                }
+                catch (Exception ex)
+                {
+                    AppendOutput($"Failed to export JSON: {ex.Message}");
+                }
+            }
+        }
+
+        private void cbAutoRecord_CheckedChanged(object sender, RoutedEventArgs e)
+        {
+            _monitor.NetworkMonitor.AutoRecordSession = cbAutoRecord.IsChecked == true;
+        }
+
+        private void btnOpenRecordings_Click(object sender, RoutedEventArgs e)
+        {
+            try
+            {
+                var dir = _monitor.NetworkMonitor.SessionRecorder.CurrentSessionFolder;
+                if (string.IsNullOrWhiteSpace(dir) || !Directory.Exists(dir))
+                {
+                    dir = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, _monitor.NetworkMonitor.SessionRecorder.OutputDirectory);
+                    Directory.CreateDirectory(dir);
+                }
+
+                Process.Start(new ProcessStartInfo
+                {
+                    FileName = dir,
+                    UseShellExecute = true
+                });
+            }
+            catch (Exception ex)
+            {
+                AppendOutput($"Could not open recordings folder: {ex.Message}");
+            }
+        }
+
+        private void btnExportAiReport_Click(object sender, RoutedEventArgs e)
+        {
+            var recorder = _monitor.NetworkMonitor.SessionRecorder;
+            var sfd = new SaveFileDialog
+            {
+                Filter = "Markdown Strategy Report (*.md)|*.md|All Files (*.*)|*.*",
+                FileName = $"ai_strategy_report_{DateTime.Now:yyyyMMdd_HHmmss}.md"
+            };
+
+            if (sfd.ShowDialog() == true)
+            {
+                try
+                {
+                    var sourcePath = recorder.CurrentMarkdownPath;
+                    recorder.GenerateMarkdownStrategyReport();
+
+                    if (!string.IsNullOrWhiteSpace(sourcePath) && File.Exists(sourcePath))
+                    {
+                        File.Copy(sourcePath, sfd.FileName, true);
+                    }
+                    else
+                    {
+                        File.WriteAllText(sfd.FileName, "# Warcraft III Match Strategy Dossier\n\nNo strategic events recorded yet.", Encoding.UTF8);
+                    }
+
+                    AppendOutput($"AI Strategy Report saved to: {sfd.FileName}");
+                }
+                catch (Exception ex)
+                {
+                    AppendOutput($"Failed to export AI report: {ex.Message}");
+                }
+            }
+        }
+
+        #endregion
     }
 }

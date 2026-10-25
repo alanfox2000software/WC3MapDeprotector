@@ -1,4 +1,4 @@
-﻿using System.Text;
+using System.Text;
 
 namespace WC3MapDeprotector;
 
@@ -6,7 +6,7 @@ public static class JassExtensions
 {
     public static int FromFourCCToInt(this string code)
     {
-        if (code.Length != 4)
+        if (code == null || code.Length != 4)
         {
             return 0;
         }

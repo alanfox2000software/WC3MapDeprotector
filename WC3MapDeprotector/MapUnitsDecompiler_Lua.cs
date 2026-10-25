@@ -1,4 +1,4 @@
-﻿using System.Numerics;
+using System.Numerics;
 using War3Net.Build.Common;
 using War3Net.Build.Widget;
 using War3Net.Common.Extensions;
@@ -233,7 +233,7 @@ public partial class ObjectManagerDecompiler_Lua
             return new
             {
                 VariableName = x.arguments[0]?.IsIdentifier() == true ? x.arguments[0].name : "",
-                ItemId = x.arguments[1].GetFourCC().Value,
+                ItemId = x.arguments[1].GetFourCC() ?? 0,
                 Slot = x.arguments[2].GetValueOrDefault<int>()
             };
         });
@@ -331,7 +331,7 @@ public partial class ObjectManagerDecompiler_Lua
             return new
             {
                 VariableName = x.arguments[0]?.IsIdentifier() == true ? x.arguments[0].name : "",
-                SkillId = x.arguments[1].GetFourCC().Value
+                SkillId = x.arguments[1].GetFourCC() ?? 0
             };
         });
 

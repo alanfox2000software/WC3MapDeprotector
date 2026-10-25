@@ -1,4 +1,4 @@
-﻿using System.Reflection;
+using System.Reflection;
 using War3Net.IO.Mpq;
 using System.Runtime.CompilerServices;
 
@@ -81,9 +81,18 @@ public struct MPQPartialHash
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public void AddString(string text)
     {
-        text = text.ToUpper();
-        foreach (var character in text)
+        if (text == null) return;
+        for (var i = 0; i < text.Length; i++)
         {
+            var character = text[i];
+            if (character >= 'a' && character <= 'z')
+            {
+                character = (char)(character - 32);
+            }
+            else if (character > 127)
+            {
+                character = char.ToUpperInvariant(character);
+            }
             AddChar(character);
         }
     }

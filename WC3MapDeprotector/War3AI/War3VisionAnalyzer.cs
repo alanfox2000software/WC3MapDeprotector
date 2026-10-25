@@ -425,6 +425,84 @@ namespace WC3MapDeprotector.War3AI
             return ExtractText(cropped, "--psm 6");
         }
 
+        /// <summary>
+        /// Parses multiboard text from Hellhalt, Legion TD, or Castle Fight into per-player metrics:
+        /// PlayerName, Value, Income, Score, Leaks.
+        /// </summary>
+        public static List<(string PlayerName, int? Value, int? Income, int? Score, int? Leaks)> ParseMultiboardRows(string multiboardText)
+        {
+            var rows = new List<(string PlayerName, int? Value, int? Income, int? Score, int? Leaks)>();
+            if (string.IsNullOrWhiteSpace(multiboardText))
+            {
+                return rows;
+            }
+
+            var lines = multiboardText.Split(new[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries);
+            foreach (var rawLine in lines)
+            {
+                var line = rawLine.Trim();
+                if (line.Length < 3 || line.StartsWith("===") || line.StartsWith("---"))
+                {
+                    continue;
+                }
+
+                // Match player line: e.g. "Arthas 1450 85 0 3400" or with separators "|", tabs, spaces
+                var parts = line.Split(new[] { '|', '\t', ' ' }, StringSplitOptions.RemoveEmptyEntries);
+                if (parts.Length >= 2)
+                {
+                    var nameCandidate = parts[0];
+                    if (nameCandidate.Equals("Player", StringComparison.OrdinalIgnoreCase) ||
+                        nameCandidate.Equals("Name", StringComparison.OrdinalIgnoreCase) ||
+                        nameCandidate.Equals("Team", StringComparison.OrdinalIgnoreCase))
+                    {
+                        continue;
+                    }
+
+                    int? val = null, inc = null, score = null, leaks = null;
+                    var numbers = parts.Skip(1).Where(p => int.TryParse(p, out _)).Select(int.Parse).ToList();
+
+                    if (numbers.Count >= 4)
+                    {
+                        val = numbers[0];
+                        inc = numbers[1];
+                        // Disambiguate Score vs Leaks: Score is typically large (hundreds/thousands), Leaks is a small integer (usually 0..50)
+                        if (numbers[2] > 100 && numbers[3] <= 100)
+                        {
+                            score = numbers[2];
+                            leaks = numbers[3];
+                        }
+                        else
+                        {
+                            leaks = numbers[2];
+                            score = numbers[3];
+                        }
+                    }
+                    else if (numbers.Count == 3)
+                    {
+                        val = numbers[0];
+                        inc = numbers[1];
+                        leaks = numbers[2];
+                    }
+                    else if (numbers.Count == 2)
+                    {
+                        val = numbers[0];
+                        inc = numbers[1];
+                    }
+                    else if (numbers.Count == 1)
+                    {
+                        val = numbers[0];
+                    }
+
+                    if (val.HasValue || inc.HasValue || score.HasValue || leaks.HasValue)
+                    {
+                        rows.Add((nameCandidate, val, inc, score, leaks));
+                    }
+                }
+            }
+
+            return rows;
+        }
+
         private static readonly (double X, double Y, double W, double H) SelectedUnitNameRegion = (0.41551247, 0.80374753, 0.13850416, 0.02958580);
         private static readonly (double X, double Y, double W, double H) UnitCommandCardRegion = (0.72022161, 0.76923077, 0.16066482, 0.13806706);
 
@@ -749,13 +827,25 @@ namespace WC3MapDeprotector.War3AI
                     FileName = TesseractCmd,
                     Arguments = $"\"{tempImage}\" \"{tempOutputBase}\" {psmConfig}",
                     UseShellExecute = false,
-                    RedirectStandardOutput = true,
-                    RedirectStandardError = true,
+                    RedirectStandardOutput = false,
+                    RedirectStandardError = false,
                     CreateNoWindow = true
                 };
 
                 using var process = Process.Start(psi);
-                process.WaitForExit(15000);
+                if (process != null)
+                {
+                    if (!process.WaitForExit(15000))
+                    {
+                        try
+                        {
+                            process.Kill();
+                        }
+                        catch
+                        {
+                        }
+                    }
+                }
 
                 var outputFile = tempOutputBase + ".txt";
                 return File.Exists(outputFile) ? File.ReadAllText(outputFile) : "";
@@ -871,7 +961,8 @@ namespace WC3MapDeprotector.War3AI
                 ["wood"] = @"(?:Wood|wood|Lumber)[\s:]*(\d+)",
                 ["food"] = @"(?:Food|food|Supply)[\s:]*(\d+)",
                 ["population"] = @"(?:Pop|Population|pop)[\s:]*(\d+)",
-                ["supply"] = @"(?:Supply|supply)[\s:]*(\d+)"
+                ["supply"] = @"(?:Supply|supply)[\s:]*(\d+)",
+                ["game_time"] = @"(?:Time|Timer|Elapsed|Game Time)[\s:]*(\d{1,2}:\d{2}(?::\d{2})?)"
             };
 
             foreach (var (key, pattern) in patterns)

@@ -1,4 +1,4 @@
-﻿using CSharpLua;
+using CSharpLua;
 using NAudio.Wave;
 
 namespace WC3MapDeprotector;
@@ -69,7 +69,7 @@ public static class StormMPQArchiveExtensions
     {
         var directories = new HashSet<string>(StringComparer.InvariantCultureIgnoreCase);
         directories.AddRange(_extraSearchDirectories);
-        directories.AddRange(archive.GetDiscoveredFileNames().Select(x => Path.GetDirectoryName(x)).Select(x => x.Trim('\\')).Distinct(StringComparer.InvariantCultureIgnoreCase));
+        directories.AddRange(archive.GetDiscoveredFileNames().Select(x => Path.GetDirectoryName(x)).Where(x => x != null).Select(x => x.Trim('\\')).Distinct(StringComparer.InvariantCultureIgnoreCase));
         directories.AddRange(scannedFileNames.Select(x => Path.GetDirectoryName(x.Replace("/", "\\").Trim('\\'))).Where(x => x != null));
         foreach (var directory in directories.ToList())
         {

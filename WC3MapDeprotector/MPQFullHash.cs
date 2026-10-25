@@ -1,4 +1,4 @@
-﻿using System.Runtime.CompilerServices;
+using System.Runtime.CompilerServices;
 
 namespace WC3MapDeprotector;
 
@@ -37,8 +37,8 @@ public struct MPQFullHash
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static Tuple<uint, uint> SplitValue(ulong fullHash)
+    public static (uint Item1, uint Item2) SplitValue(ulong fullHash)
     {
-        return new Tuple<uint, uint>((uint)((fullHash & 0xFFFFFFFF00000000) >> 32), (uint)(fullHash & 0x00000000FFFFFFFF));
+        return ((uint)((fullHash & 0xFFFFFFFF00000000) >> 32), (uint)(fullHash & 0x00000000FFFFFFFF));
     }
 }

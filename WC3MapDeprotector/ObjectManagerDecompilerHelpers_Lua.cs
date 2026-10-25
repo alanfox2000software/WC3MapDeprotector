@@ -1,4 +1,4 @@
-﻿using Jass2Lua;
+using Jass2Lua;
 using War3Net.Build.Audio;
 
 namespace WC3MapDeprotector;
@@ -87,7 +87,6 @@ public partial class ObjectManagerDecompiler_Lua
         return flags;
     }
 
-    [Obsolete]
     private static bool IsInternalSound(string filePath)
     {
         return filePath.StartsWith(@"Sound\", StringComparison.OrdinalIgnoreCase)

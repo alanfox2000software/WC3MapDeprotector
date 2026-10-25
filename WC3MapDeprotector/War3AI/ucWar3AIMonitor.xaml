@@ -3,72 +3,186 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
-             mc:Ignorable="d" d:DesignWidth="740" d:DesignHeight="560">
+             mc:Ignorable="d" d:DesignWidth="900" d:DesignHeight="600">
     <Grid Margin="12">
         <Grid.ColumnDefinitions>
             <ColumnDefinition Width="220"/>
             <ColumnDefinition Width="*"/>
         </Grid.ColumnDefinitions>
 
-        <StackPanel Grid.Column="0" Margin="0,0,12,0">
-            <TextBlock Text="Warcraft III Process" FontWeight="Bold" Margin="0,0,0,4"/>
-            <TextBlock x:Name="tbProcessStatus" Text="Status: unknown" TextWrapping="Wrap" Margin="0,0,0,8"/>
-            <Button x:Name="btnRefreshStatus" Content="Refresh Status" Margin="0,0,0,4" Click="btnRefreshStatus_Click"/>
-            <Button x:Name="btnCaptureScreenshot" Content="Capture Screenshot" Margin="0,0,0,4" Click="btnCaptureScreenshot_Click"/>
-            <Button x:Name="btnAnalyze" Content="Analyze Screenshot" Margin="0,0,0,4" Click="btnAnalyze_Click"/>
-            <Button x:Name="btnExtractStats" Content="Extract Game Stats" Margin="0,0,0,4" Click="btnExtractStats_Click"/>
-            <Button x:Name="btnListProcesses" Content="List Processes" Margin="0,0,0,12" Click="btnListProcesses_Click"/>
+        <ScrollViewer Grid.Column="0" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Margin="0,0,12,0">
+            <StackPanel>
+                <TextBlock Text="Warcraft III Process" FontWeight="Bold" Margin="0,0,0,4"/>
+                <TextBlock x:Name="tbProcessStatus" Text="Status: unknown" TextWrapping="Wrap" Margin="0,0,0,8"/>
+                <Button x:Name="btnRefreshStatus" Content="Refresh Status" Margin="0,0,0,4" Click="btnRefreshStatus_Click"/>
+                <Button x:Name="btnCaptureScreenshot" Content="Capture Screenshot" Margin="0,0,0,4" Click="btnCaptureScreenshot_Click"/>
+                <Button x:Name="btnAnalyze" Content="Analyze Screenshot" Margin="0,0,0,4" Click="btnAnalyze_Click"/>
+                <Button x:Name="btnExtractStats" Content="Extract Game Stats" Margin="0,0,0,4" Click="btnExtractStats_Click"/>
+                <Button x:Name="btnListProcesses" Content="List Processes" Margin="0,0,0,12" Click="btnListProcesses_Click"/>
 
-            <TextBlock Text="Color Detection (HSV)" FontWeight="Bold" Margin="0,0,0,4"/>
-            <Grid Margin="0,0,0,4">
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="Auto"/>
-                    <ColumnDefinition/>
-                    <ColumnDefinition/>
-                    <ColumnDefinition/>
-                </Grid.ColumnDefinitions>
-                <TextBlock Text="Lower" VerticalAlignment="Center"/>
-                <TextBox x:Name="tbLowerH" Grid.Column="1" Text="0" Margin="2,0"/>
-                <TextBox x:Name="tbLowerS" Grid.Column="2" Text="100" Margin="2,0"/>
-                <TextBox x:Name="tbLowerV" Grid.Column="3" Text="100" Margin="2,0"/>
-            </Grid>
-            <Grid Margin="0,0,0,4">
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="Auto"/>
-                    <ColumnDefinition/>
-                    <ColumnDefinition/>
-                    <ColumnDefinition/>
-                </Grid.ColumnDefinitions>
-                <TextBlock Text="Upper" VerticalAlignment="Center"/>
-                <TextBox x:Name="tbUpperH" Grid.Column="1" Text="10" Margin="2,0"/>
-                <TextBox x:Name="tbUpperS" Grid.Column="2" Text="255" Margin="2,0"/>
-                <TextBox x:Name="tbUpperV" Grid.Column="3" Text="255" Margin="2,0"/>
-            </Grid>
-            <Button x:Name="btnDetectColor" Content="Detect Color Objects" Margin="0,0,0,12" Click="btnDetectColor_Click"/>
+                <TextBlock Text="Network Packet Sniffer" FontWeight="Bold" Margin="0,0,0,4"/>
+                <TextBlock x:Name="tbNetworkStatus" Text="Status: Stopped" TextWrapping="Wrap" Margin="0,0,0,4"/>
+                <Grid Margin="0,0,0,4">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition/>
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Text="Port" VerticalAlignment="Center" Margin="0,0,4,0"/>
+                    <TextBox x:Name="tbFilterPort" Grid.Column="1" Text="6112"/>
+                </Grid>
+                <Button x:Name="btnToggleSniffer" Content="Start Sniffer" Margin="0,0,0,12" Click="btnToggleSniffer_Click"/>
 
-            <TextBlock Text="Continuous Monitoring" FontWeight="Bold" Margin="0,0,0,4"/>
-            <Grid Margin="0,0,0,4">
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="Auto"/>
-                    <ColumnDefinition/>
-                </Grid.ColumnDefinitions>
-                <TextBlock Text="Interval (s)" VerticalAlignment="Center"/>
-                <TextBox x:Name="tbMonitorInterval" Grid.Column="1" Text="5" Margin="4,0,0,0"/>
-            </Grid>
-            <Button x:Name="btnToggleMonitoring" Content="Start Monitoring" Click="btnToggleMonitoring_Click"/>
-        </StackPanel>
+                <TextBlock Text="Color Detection (HSV)" FontWeight="Bold" Margin="0,0,0,4"/>
+                <Grid Margin="0,0,0,4">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition/>
+                        <ColumnDefinition/>
+                        <ColumnDefinition/>
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Text="Lower" VerticalAlignment="Center"/>
+                    <TextBox x:Name="tbLowerH" Grid.Column="1" Text="0" Margin="2,0"/>
+                    <TextBox x:Name="tbLowerS" Grid.Column="2" Text="100" Margin="2,0"/>
+                    <TextBox x:Name="tbLowerV" Grid.Column="3" Text="100" Margin="2,0"/>
+                </Grid>
+                <Grid Margin="0,0,0,4">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition/>
+                        <ColumnDefinition/>
+                        <ColumnDefinition/>
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Text="Upper" VerticalAlignment="Center"/>
+                    <TextBox x:Name="tbUpperH" Grid.Column="1" Text="10" Margin="2,0"/>
+                    <TextBox x:Name="tbUpperS" Grid.Column="2" Text="255" Margin="2,0"/>
+                    <TextBox x:Name="tbUpperV" Grid.Column="3" Text="255" Margin="2,0"/>
+                </Grid>
+                <Button x:Name="btnDetectColor" Content="Detect Color Objects" Margin="0,0,0,12" Click="btnDetectColor_Click"/>
 
-        <Grid Grid.Column="1">
-            <Grid.RowDefinitions>
-                <RowDefinition Height="240"/>
-                <RowDefinition Height="*"/>
-            </Grid.RowDefinitions>
-            <Border Grid.Row="0" BorderBrush="Gray" BorderThickness="1">
-                <Image x:Name="imgPreview" Stretch="Uniform"/>
-            </Border>
-            <TextBox x:Name="tbOutput" Grid.Row="1" Margin="0,8,0,0" IsReadOnly="True" AcceptsReturn="True"
-                     TextWrapping="NoWrap" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto"
-                     FontFamily="Consolas"/>
-        </Grid>
+                <TextBlock Text="Continuous Monitoring" FontWeight="Bold" Margin="0,0,0,4"/>
+                <Grid Margin="0,0,0,4">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition/>
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Text="Interval (s)" VerticalAlignment="Center"/>
+                    <TextBox x:Name="tbMonitorInterval" Grid.Column="1" Text="5" Margin="4,0,0,0"/>
+                </Grid>
+                <Button x:Name="btnToggleMonitoring" Content="Start Monitoring" Margin="0,0,0,8" Click="btnToggleMonitoring_Click"/>
+            </StackPanel>
+        </ScrollViewer>
+
+        <TabControl Grid.Column="1">
+            <TabItem Header="Network Packet Sniffer">
+                <Grid Margin="8">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="2*"/>
+                        <RowDefinition Height="5"/>
+                        <RowDefinition Height="1*"/>
+                    </Grid.RowDefinitions>
+
+                    <!-- Control bar -->
+                    <WrapPanel Grid.Row="0" Margin="0,0,0,6" VerticalAlignment="Center">
+                        <Button x:Name="btnTabToggleSniffer" Content="Start Sniffing" Width="100" Height="26" Margin="0,0,8,4" Click="btnToggleSniffer_Click"/>
+                        <TextBlock Text="Filter:" VerticalAlignment="Center" Margin="0,0,4,4"/>
+                        <ComboBox x:Name="cbPacketFilter" Width="120" Height="26" Margin="0,0,8,4" SelectionChanged="cbPacketFilter_SelectionChanged">
+                            <ComboBoxItem Content="All Packets" IsSelected="True"/>
+                            <ComboBoxItem Content="Chat Messages"/>
+                            <ComboBoxItem Content="Game Info"/>
+                            <ComboBoxItem Content="Player Info"/>
+                            <ComboBoxItem Content="Player Left"/>
+                            <ComboBoxItem Content="Turn Actions"/>
+                            <ComboBoxItem Content="Ping / Pong"/>
+                        </ComboBox>
+                        <TextBlock Text="Search:" VerticalAlignment="Center" Margin="0,0,4,4"/>
+                        <TextBox x:Name="tbSearchFilter" Width="100" Height="26" Margin="0,0,8,4" TextChanged="tbSearchFilter_TextChanged"/>
+                        <CheckBox x:Name="cbAutoRecord" Content="Auto-Record AI" IsChecked="True" VerticalAlignment="Center" Margin="0,0,8,4" Checked="cbAutoRecord_CheckedChanged" Unchecked="cbAutoRecord_CheckedChanged" ToolTip="Automatically logs all gameplay actions, placements, and upgrades into AI-ready .jsonl and .md dossiers"/>
+                        <Button x:Name="btnExportAiReport" Content="AI Report" Width="72" Height="26" Margin="0,0,4,4" Click="btnExportAiReport_Click" ToolTip="Export/View the AI Strategy Report (.md) for LLM prompts"/>
+                        <Button x:Name="btnOpenRecordings" Content="📁 Folder" Width="68" Height="26" Margin="0,0,4,4" Click="btnOpenRecordings_Click" ToolTip="Open the folder containing all recorded match sessions"/>
+                        <Button x:Name="btnClearPackets" Content="Clear" Width="50" Height="26" Margin="0,0,4,4" Click="btnClearPackets_Click"/>
+                        <Button x:Name="btnExportPackets" Content="Log" Width="45" Height="26" Margin="0,0,4,4" Click="btnExportPackets_Click" ToolTip="Export raw packet log"/>
+                        <Button x:Name="btnExportJson" Content="JSON" Width="50" Height="26" Margin="0,0,4,4" Click="btnExportJson_Click" ToolTip="Export raw packets JSON"/>
+                    </WrapPanel>
+
+                    <!-- Stats banner -->
+                    <Border Grid.Row="1" Background="#F0F0F0" BorderBrush="#D0D0D0" BorderThickness="1" Padding="6,4" Margin="0,0,0,6">
+                        <TextBlock x:Name="tbPacketStats" Text="Captured: 0 packets (0 KB) | Chats: 0 | Active Game: None" FontSize="11"/>
+                    </Border>
+
+                    <!-- Packet List -->
+                    <ListView Grid.Row="2" x:Name="lvPackets" SelectionMode="Single" SelectionChanged="lvPackets_SelectionChanged">
+                        <ListView.View>
+                            <GridView>
+                                <GridViewColumn Header="Clock" Width="80" DisplayMemberBinding="{Binding Timestamp, StringFormat='{}{0:HH:mm:ss.fff}'}"/>
+                                <GridViewColumn Header="Game Time" Width="75" DisplayMemberBinding="{Binding FormattedInGameTime}"/>
+                                <GridViewColumn Header="Proto" Width="50" DisplayMemberBinding="{Binding Protocol}"/>
+                                <GridViewColumn Header="Source" Width="125" DisplayMemberBinding="{Binding SourceEndPoint}"/>
+                                <GridViewColumn Header="Destination" Width="125" DisplayMemberBinding="{Binding DestinationEndPoint}"/>
+                                <GridViewColumn Header="Type" Width="105" DisplayMemberBinding="{Binding PacketName}"/>
+                                <GridViewColumn Header="Size" Width="45" DisplayMemberBinding="{Binding Length}"/>
+                                <GridViewColumn Header="Summary" Width="260" DisplayMemberBinding="{Binding Summary}"/>
+                            </GridView>
+                        </ListView.View>
+                    </ListView>
+
+                    <GridSplitter Grid.Row="3" Height="5" HorizontalAlignment="Stretch" Background="#E0E0E0" Cursor="SizeNS"/>
+
+                    <!-- Details of selected packet and Players Roster -->
+                    <TabControl Grid.Row="4" Margin="0,4,0,0">
+                        <TabItem Header="Players &amp; Economy">
+                            <ListView x:Name="lvPlayers" SelectionMode="Single">
+                                <ListView.View>
+                                    <GridView>
+                                        <GridViewColumn Header="ID" Width="32" DisplayMemberBinding="{Binding PlayerId}"/>
+                                        <GridViewColumn Header="Player Name" Width="135" DisplayMemberBinding="{Binding Name}"/>
+                                        <GridViewColumn Header="Team" Width="65" DisplayMemberBinding="{Binding Team}"/>
+                                        <GridViewColumn Header="Race" Width="70" DisplayMemberBinding="{Binding Race}"/>
+                                        <GridViewColumn Header="Color" Width="65" DisplayMemberBinding="{Binding Color}"/>
+                                        <GridViewColumn Header="Gold" Width="80" DisplayMemberBinding="{Binding FormattedGold}"/>
+                                        <GridViewColumn Header="Wood" Width="80" DisplayMemberBinding="{Binding FormattedWoodOrCrystal}"/>
+                                        <GridViewColumn Header="Value" Width="70" DisplayMemberBinding="{Binding FormattedValue}"/>
+                                        <GridViewColumn Header="Income" Width="60" DisplayMemberBinding="{Binding FormattedIncome}"/>
+                                        <GridViewColumn Header="Score" Width="65" DisplayMemberBinding="{Binding FormattedScore}"/>
+                                        <GridViewColumn Header="Leaks" Width="65" DisplayMemberBinding="{Binding FormattedLeaks}"/>
+                                        <GridViewColumn Header="Gold Inv." Width="70" DisplayMemberBinding="{Binding TotalGoldInvested, StringFormat='{}{0:N0}'}"/>
+                                        <GridViewColumn Header="Lumber Inv." Width="70" DisplayMemberBinding="{Binding TotalLumberInvested, StringFormat='{}{0:N0}'}"/>
+                                        <GridViewColumn Header="Last Active" Width="70" DisplayMemberBinding="{Binding FormattedLastActionGameTime}"/>
+                                        <GridViewColumn Header="Source" Width="80" DisplayMemberBinding="{Binding ResourceSource}"/>
+                                        <GridViewColumn Header="Actions" Width="55" DisplayMemberBinding="{Binding TotalActionsCount}"/>
+                                    </GridView>
+                                </ListView.View>
+                            </ListView>
+                        </TabItem>
+                        <TabItem Header="Hex &amp; ASCII Dump">
+                            <TextBox x:Name="tbHexDump" IsReadOnly="True" AcceptsReturn="True"
+                                     TextWrapping="NoWrap" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto"
+                                     FontFamily="Consolas" FontSize="11" Margin="2"/>
+                        </TabItem>
+                        <TabItem Header="Dissected Fields">
+                            <TextBox x:Name="tbParsedFields" IsReadOnly="True" AcceptsReturn="True"
+                                     TextWrapping="NoWrap" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto"
+                                     FontFamily="Consolas" FontSize="11" Margin="2"/>
+                        </TabItem>
+                    </TabControl>
+                </Grid>
+            </TabItem>
+
+            <TabItem Header="Vision &amp; OCR">
+                <Grid Margin="8">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="240"/>
+                        <RowDefinition Height="*"/>
+                    </Grid.RowDefinitions>
+                    <Border Grid.Row="0" BorderBrush="Gray" BorderThickness="1">
+                        <Image x:Name="imgPreview" Stretch="Uniform"/>
+                    </Border>
+                    <TextBox x:Name="tbOutput" Grid.Row="1" Margin="0,8,0,0" IsReadOnly="True" AcceptsReturn="True"
+                             TextWrapping="NoWrap" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto"
+                             FontFamily="Consolas"/>
+                </Grid>
+            </TabItem>
+        </TabControl>
     </Grid>
 </UserControl>

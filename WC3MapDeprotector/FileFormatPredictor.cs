@@ -1,4 +1,4 @@
-﻿using NAudio.Wave;
+using NAudio.Wave;
 using System.Globalization;
 using System.IO;
 using System.Text;
@@ -149,17 +149,15 @@ public static partial class FileFormatPredictor
 
             //NOTE: When comparing binary files with String.StartsWith/etc, you need to use Ordinal if you don't want extra non-visible characters like \0 to skew the results
             var nonReadableAsciiCount = 0;
-            var stringBuilder = new StringBuilder();
             for (var i = 0; i < bytes.Length; i++)
             {
-                var character = (char)bytes[i];
-                if (character >= 127 || (character >= '\0' && character < (byte)' '))
+                var b = bytes[i];
+                if (b >= 127 || (b < 32 && b != 9 && b != 10 && b != 13))
                 {
                     nonReadableAsciiCount++;
                 }
-                stringBuilder.Append(character);
             }
-            var fileContents = stringBuilder.ToString();
+            var fileContents = Encoding.Latin1.GetString(bytes);
             var isProbablyBinaryOrUnicode = nonReadableAsciiCount >= Math.Max(bytes.Length / 2, 1);
             var isProbablyAscii = !isProbablyBinaryOrUnicode;
 
@@ -167,10 +165,9 @@ public static partial class FileFormatPredictor
             var nonReadableUtf8Count = 0;
             foreach (var character in utf8String)
             {
-                var charBytes = Encoding.UTF8.GetBytes(character.ToString());
-                if (charBytes.Length == 1)
+                if (character <= 0x7F)
                 {
-                    if (character >= 127 || (character >= '\0' && character < (byte)' '))
+                    if (character >= 127 || (character < 32 && character != '\t' && character != '\n' && character != '\r'))
                     {
                         nonReadableUtf8Count++;
                     }
@@ -337,7 +334,7 @@ public static partial class FileFormatPredictor
                 return ".lua";
             }
 
-            if (isProbablyBinaryOrUnicode && fileContents.StartsWith("ÿØÿà", StringComparison.Ordinal))
+            if (isProbablyBinaryOrUnicode && bytes.Length >= 3 && bytes[0] == 0xFF && bytes[1] == 0xD8 && bytes[2] == 0xFF)
             {
                 return ".jpg";
             }
@@ -389,7 +386,7 @@ public static partial class FileFormatPredictor
                 return ".html";
             }
 
-            var iniLines = lines.Count(x => (x.Length - x.Replace("=", "").Length) == 1 || (!x.Contains("=") && x.Trim().StartsWith("[") && x.Trim().EndsWith("]")));
+            var iniLines = lines.Count(x => x.Count(c => c == '=') == 1 || (!x.Contains('=') && x.Trim().StartsWith("[") && x.Trim().EndsWith("]")));
             if (iniLines >= Math.Max(lines.Count / 2, 1))
             {
                 //note: could technically also be ini, but unlikely

@@ -1,4 +1,4 @@
-﻿using CSharpLua;
+using CSharpLua;
 using System.Runtime.InteropServices;
 using System.Text.RegularExpressions;
 
@@ -160,7 +160,7 @@ public partial class StormMPQArchive : IDisposable
         return _rightPartialHashes.Contains(rightPartialHash);
     }
 
-    public bool FullHashExists(uint fullHash)
+    public bool FullHashExists(ulong fullHash)
     {
         return _fullHashes.Contains(fullHash);
     }
@@ -302,8 +302,6 @@ public partial class StormMPQArchive : IDisposable
         //NOTE: can't call SFileExtractFile because it hides the encryption key
         if (StormLibrary.SFileOpenFileEx(_archiveHandle, archiveFileName, 0, out var fileHandle))
         {
-            IntPtr ptrFileIndex = Marshal.AllocHGlobal(Marshal.SizeOf(typeof(uint)));
-            IntPtr ptrEncryptionKey = Marshal.AllocHGlobal(Marshal.SizeOf(typeof(uint)));
             try
             {
                 var buffer = new byte[1];
@@ -315,10 +313,12 @@ public partial class StormMPQArchive : IDisposable
 
                 //NOTE: encryptionKey is based on real file name. SFileOpenFileEx will have blank encryption key for psuedoFileName. SFileReadFile attempts to crack the encryption key, but it's only stored on the current filehandle. So, we have to read 1 byte to get key for later before calling normal SFileExtractFile
                 //NOTE: If encryptionKey is blank, extracted file will have garbage bytes. We can still use MD5 as unique key, but once we discover real filename we need to re-extract & update MD5s. If extracted with fake file name, extracted file will still be garbage.
-                StormLibrary.SFileGetFileInfo(fileHandle, StormLibrary.SFileInfoClass.SFileInfoFileIndex, ptrFileIndex, (uint)Marshal.SizeOf(typeof(uint)), out var _);
-                StormLibrary.SFileGetFileInfo(fileHandle, StormLibrary.SFileInfoClass.SFileInfoEncryptionKey, ptrEncryptionKey, (uint)Marshal.SizeOf(typeof(uint)), out var _);
-                fileIndex = (uint)Marshal.ReadInt32(ptrFileIndex);
-                encryptionKey = (uint)Marshal.ReadInt32(ptrEncryptionKey);
+                uint localFileIndex = 0;
+                uint localEncryptionKey = 0;
+                StormLibrary.SFileGetFileInfo(fileHandle, StormLibrary.SFileInfoClass.SFileInfoFileIndex, (nint)(&localFileIndex), 4, out var _);
+                StormLibrary.SFileGetFileInfo(fileHandle, StormLibrary.SFileInfoClass.SFileInfoEncryptionKey, (nint)(&localEncryptionKey), 4, out var _);
+                fileIndex = localFileIndex;
+                encryptionKey = localEncryptionKey;
 
                 var parentDirectory = Path.GetDirectoryName(extractedFileName);
                 if (string.IsNullOrWhiteSpace(parentDirectory) || File.Exists(parentDirectory))
@@ -333,8 +333,6 @@ public partial class StormMPQArchive : IDisposable
             finally
             {
                 StormLibrary.SFileCloseFile(fileHandle);
-                Marshal.FreeHGlobal(ptrFileIndex);
-                Marshal.FreeHGlobal(ptrEncryptionKey);
             }
         }
 
@@ -359,27 +357,25 @@ public partial class StormMPQArchive : IDisposable
         return TryGetHashByFilename(pseudoFileName, out var _, out hashIndex, out leftHash, out rightHash, out fullHash, out var _);
     }
 
-    protected bool TryGetFileIndexByFilename(string fileName, out uint fileIndex, out uint encryptionKey)
+    protected unsafe bool TryGetFileIndexByFilename(string fileName, out uint fileIndex, out uint encryptionKey)
     {
         //NOTE: encryptionKey will only be available for a DiscoveredFile, not a PseudoFileName(FileIndex).
         if (StormLibrary.SFileOpenFileEx(_archiveHandle, fileName, 0, out var fileHandle))
         {
-            IntPtr ptrFileIndex = Marshal.AllocHGlobal(Marshal.SizeOf(typeof(uint)));
-            IntPtr ptrEncryptionKey = Marshal.AllocHGlobal(Marshal.SizeOf(typeof(uint)));
             try
             {
-                StormLibrary.SFileGetFileInfo(fileHandle, StormLibrary.SFileInfoClass.SFileInfoFileIndex, ptrFileIndex, (uint)Marshal.SizeOf(typeof(uint)), out var _);
-                StormLibrary.SFileGetFileInfo(fileHandle, StormLibrary.SFileInfoClass.SFileInfoEncryptionKey, ptrEncryptionKey, (uint)Marshal.SizeOf(typeof(uint)), out var _);
-                fileIndex = (uint)Marshal.ReadInt32(ptrFileIndex);
-                encryptionKey = (uint)Marshal.ReadInt32(ptrEncryptionKey);
+                uint localFileIndex = 0;
+                uint localEncryptionKey = 0;
+                StormLibrary.SFileGetFileInfo(fileHandle, StormLibrary.SFileInfoClass.SFileInfoFileIndex, (nint)(&localFileIndex), 4, out var _);
+                StormLibrary.SFileGetFileInfo(fileHandle, StormLibrary.SFileInfoClass.SFileInfoEncryptionKey, (nint)(&localEncryptionKey), 4, out var _);
+                fileIndex = localFileIndex;
+                encryptionKey = localEncryptionKey;
                 return true;
 
             }
             finally
             {
                 StormLibrary.SFileCloseFile(fileHandle);
-                Marshal.FreeHGlobal(ptrFileIndex);
-                Marshal.FreeHGlobal(ptrEncryptionKey);
             }
         }
 
@@ -388,39 +384,34 @@ public partial class StormMPQArchive : IDisposable
         return false;
     }
 
-    protected bool TryGetHashByFilename(string fileName, out uint fileIndex, out uint hashIndex, out uint leftHash, out uint rightHash, out ulong fullHash, out uint encryptionKey)
+    protected unsafe bool TryGetHashByFilename(string fileName, out uint fileIndex, out uint hashIndex, out uint leftHash, out uint rightHash, out ulong fullHash, out uint encryptionKey)
     {
         if (StormLibrary.SFileOpenFileEx(_archiveHandle, fileName, 0, out var fileHandle))
         {
-            IntPtr ptrFileIndex = Marshal.AllocHGlobal(Marshal.SizeOf(typeof(uint)));
-            IntPtr ptrHashIndex = Marshal.AllocHGlobal(Marshal.SizeOf(typeof(uint)));
-            IntPtr ptrRightHash = Marshal.AllocHGlobal(Marshal.SizeOf(typeof(uint)));
-            IntPtr ptrLeftHash = Marshal.AllocHGlobal(Marshal.SizeOf(typeof(uint)));
-            IntPtr ptrEncryptionKey = Marshal.AllocHGlobal(Marshal.SizeOf(typeof(uint)));
             try
             {
-                StormLibrary.SFileGetFileInfo(fileHandle, StormLibrary.SFileInfoClass.SFileInfoFileIndex, ptrFileIndex, (uint)Marshal.SizeOf(typeof(uint)), out var _);
-                StormLibrary.SFileGetFileInfo(fileHandle, StormLibrary.SFileInfoClass.SFileInfoHashIndex, ptrHashIndex, (uint)Marshal.SizeOf(typeof(uint)), out var _);
-                StormLibrary.SFileGetFileInfo(fileHandle, StormLibrary.SFileInfoClass.SFileInfoNameHash1, ptrRightHash, (uint)Marshal.SizeOf(typeof(uint)), out var _);
-                StormLibrary.SFileGetFileInfo(fileHandle, StormLibrary.SFileInfoClass.SFileInfoNameHash2, ptrLeftHash, (uint)Marshal.SizeOf(typeof(uint)), out var _);
-                StormLibrary.SFileGetFileInfo(fileHandle, StormLibrary.SFileInfoClass.SFileInfoEncryptionKey, ptrEncryptionKey, (uint)Marshal.SizeOf(typeof(uint)), out var _);
+                uint localFileIndex = 0;
+                uint localHashIndex = 0;
+                uint localRightHash = 0;
+                uint localLeftHash = 0;
+                uint localEncryptionKey = 0;
+                StormLibrary.SFileGetFileInfo(fileHandle, StormLibrary.SFileInfoClass.SFileInfoFileIndex, (nint)(&localFileIndex), 4, out var _);
+                StormLibrary.SFileGetFileInfo(fileHandle, StormLibrary.SFileInfoClass.SFileInfoHashIndex, (nint)(&localHashIndex), 4, out var _);
+                StormLibrary.SFileGetFileInfo(fileHandle, StormLibrary.SFileInfoClass.SFileInfoNameHash1, (nint)(&localRightHash), 4, out var _);
+                StormLibrary.SFileGetFileInfo(fileHandle, StormLibrary.SFileInfoClass.SFileInfoNameHash2, (nint)(&localLeftHash), 4, out var _);
+                StormLibrary.SFileGetFileInfo(fileHandle, StormLibrary.SFileInfoClass.SFileInfoEncryptionKey, (nint)(&localEncryptionKey), 4, out var _);
 
-                fileIndex = (uint)Marshal.ReadInt32(ptrFileIndex);
-                hashIndex = (uint)Marshal.ReadInt32(ptrHashIndex);
-                leftHash = (uint)Marshal.ReadInt32(ptrLeftHash);
-                rightHash = (uint)Marshal.ReadInt32(ptrRightHash);
+                fileIndex = localFileIndex;
+                hashIndex = localHashIndex;
+                leftHash = localLeftHash;
+                rightHash = localRightHash;
                 fullHash = ((ulong)leftHash << 32) | rightHash;
-                encryptionKey = (uint)Marshal.ReadInt32(ptrEncryptionKey);
+                encryptionKey = localEncryptionKey;
                 return true;
             }
             finally
             {
                 StormLibrary.SFileCloseFile(fileHandle);
-                Marshal.FreeHGlobal(ptrFileIndex);
-                Marshal.FreeHGlobal(ptrHashIndex);
-                Marshal.FreeHGlobal(ptrLeftHash);
-                Marshal.FreeHGlobal(ptrRightHash);
-                Marshal.FreeHGlobal(ptrEncryptionKey);
             }
         }
 

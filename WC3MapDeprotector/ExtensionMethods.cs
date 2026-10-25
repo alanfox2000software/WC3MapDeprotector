@@ -1,4 +1,4 @@
-﻿using System.Security.Cryptography;
+using System.Security.Cryptography;
 
 namespace WC3MapDeprotector;
 
@@ -17,6 +17,11 @@ public static class ExtensionMethods
 
     public static string TrimStart(this string text, string trim)
     {
+        if (string.IsNullOrEmpty(text) || string.IsNullOrEmpty(trim))
+        {
+            return text;
+        }
+
         if (text.StartsWith(trim))
         {
             return text[trim.Length..];
@@ -27,6 +32,11 @@ public static class ExtensionMethods
 
     public static string TrimEnd(this string text, string trim)
     {
+        if (string.IsNullOrEmpty(text) || string.IsNullOrEmpty(trim))
+        {
+            return text;
+        }
+
         if (text.EndsWith(trim))
         {
             return text[..^trim.Length];
