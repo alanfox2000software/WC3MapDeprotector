@@ -33,9 +33,122 @@ namespace WC3MapDeprotector.War3AI
             { (1, 1), "S" }
         };
 
+        public static readonly Dictionary<string, string> KnownIconUnitNames = new(StringComparer.OrdinalIgnoreCase)
+        {
+            { "aqua_spirit", "Aqua Spirit" },
+            { "BTNAcolyte", "Acolyte" },
+            { "BTNArcher", "Ranger" },
+            { "BTNArmorGolem", "Cyborg" },
+            { "BTNAssassin", "Moon Guard" },
+            { "BTNBanditMage", "Disciple" },
+            { "BTNBanshee", "Specter" },
+            { "BTNBloodElfPeasant", "Novice" },
+            { "BTNBlueDragonSpawn", "Spawn of Dragon" },
+            { "BTNCentaur", "Centaur" },
+            { "BTNChaosWarlockGreen", "Orc Warlock" },
+            { "BTNChaosWarlord", "Orc Warchief" },
+            { "BTNCryptFiend", "Carrion Spitter" },
+            { "BTNDeepLordRevenant", "Outcast" },
+            { "BTNDemoness", "Harlot" },
+            { "BTNDragonHawk", "Dragon Hawk" },
+            { "BTNDruidOfTheClaw", "Halfbreed" },
+            { "BTNDruidOfTheTalon", "Druid" },
+            { "BTNEnt", "Ent" },
+            { "BTNEredarWarlockPurple", "Lord of Death" },
+            { "BTNFacelessOne", "Nightmare" },
+            { "BTNFaerieDragon", "Sprite" },
+            { "BTNFelGuard", "Gateguard" },
+            { "BTNFlyingMachine", "Flying Machine" },
+            { "BTNFootman", "Footman" },
+            { "BTNForestTroll", "Tribesman" },
+            { "BTNFrostBear", "Polar Bear" },
+            { "BTNFurbolg", "Furbolg" },
+            { "BTNGhoul", "Ghoul" },
+            { "BTNGnoll", "Gnoll Warrior" },
+            { "BTNGoblinBruiser", "Goblin Mechanic" },
+            { "BTNGoblinSapper", "Goblin Scientist" },
+            { "BTNGoblinSteamroller", "Steamroller" },
+            { "BTNGoblinZeppelin", "Tempest" },
+            { "BTNGreedisGood2", "Goblin Brawler" },
+            { "BTNGrizzlyBear", "Grizzly" },
+            { "BTNGrunt", "Blood Orc" },
+            { "BTNHarpy", "Harpy" },
+            { "BTNHighElvenArcher", "Archer" },
+            { "BTNHippogriff", "Colt" },
+            { "BTNHuntress", "Sentry" },
+            { "BTNIceTrollShadowPriest", "Ice Troll" },
+            { "BTNKnight", "Knight" },
+            { "BTNLobstrokkRed", "Bottom Feeder" },
+            { "BTNMeatWagon", "Meat Wagon" },
+            { "BTNNecromancer", "Necromancer" },
+            { "BTNNetherDragon", "Seer of Darkness" },
+            { "BTNObsidianStatue", "Overseer" },
+            { "BTNOgre", "Ogre Basher" },
+            { "BTNOrcWarlockRed", "Young Witch Doctor" },
+            { "BTNPeasant", "Peasant" },
+            { "BTNPeon", "Servant" },
+            { "BTNPig", "Boar" },
+            { "BTNPriest", "Dark Priest" },
+            { "BTNRaider", "Raider" },
+            { "BTNRazorback", "Hedgehog" },
+            { "BTNRifleman", "Infantry" },
+            { "BTNRockGolem", "Mudman" },
+            { "BTNScout", "Watcher" },
+            { "BTNSeaGiantGreen", "Sea Giant" },
+            { "BTNSeaWitch", "Mermaid" },
+            { "BTNShade", "Wanderer" },
+            { "BTNSkeletonWarrior", "Bone Warrior" },
+            { "BTNSnapDragon", "Komodo" },
+            { "BTNSpellBreaker", "Captain" },
+            { "BTNSpiderBlack", "Giant Spider" },
+            { "BTNSpiritWyvern", "Apparition" },
+            { "BTNSteamTank", "Neotank" },
+            { "BTNTauren", "Minotaur" },
+            { "BTNTimberWolf", "Frost Wolf" },
+            { "BTNTrollworker", "Troll Fighter" },
+            { "BTNTurret", "Machine Turret" },
+            { "BTNTuskaarBrown", "Tuskarr" },
+            { "BTNVoidWalker", "Phantom" },
+            { "BTNWarEagle", "Hawk" },
+            { "BTNWendigo", "Wandigoo" },
+            { "BTNWitchDoctor", "Medicine Man" },
+            { "BTNWyvern", "Wyvern" },
+            { "BTNZombie", "Zombie" },
+            { "constrained_spirit", "Constrained Spirit" },
+            { "egg_sack", "Egg Sack" },
+            { "guardian_of_death", "Guardian of Death" },
+            { "hatchling", "Hatchling" },
+            { "proton", "Proton" },
+            { "small_land_mine", "Small Land Mine" },
+            { "tree_of_travel", "Tree of Travel" },
+            { "yggdrasil", "Yggdrasil" },
+            { "young_frost_dragon", "Young Frost Dragon" }
+        };
+
+        public static string ResolveUnitName(string rawName)
+        {
+            if (string.IsNullOrWhiteSpace(rawName)) return "";
+            if (KnownIconUnitNames.TryGetValue(rawName, out var mapped))
+            {
+                return mapped;
+            }
+            return rawName;
+        }
+
         private readonly Dictionary<string, Mat> _templates = new(StringComparer.OrdinalIgnoreCase);
         private readonly object _lock = new();
         private bool _disposed;
+
+        public int TemplateCount
+        {
+            get
+            {
+                lock (_lock)
+                {
+                    return _templates.Count;
+                }
+            }
+        }
 
         public HellhaltProphetUnitRecognizer(string iconsDirectory = null)
         {
@@ -74,7 +187,19 @@ namespace WC3MapDeprotector.War3AI
                     using var bmp = new Bitmap(file);
                     using var mat = BitmapConverter.ToMat(bmp);
                     using var bgr = new Mat();
-                    Cv2.CvtColor(mat, bgr, ColorConversionCodes.BGRA2BGR);
+                    if (mat.Channels() == 4)
+                    {
+                        Cv2.CvtColor(mat, bgr, ColorConversionCodes.BGRA2BGR);
+                    }
+                    else if (mat.Channels() == 1)
+                    {
+                        Cv2.CvtColor(mat, bgr, ColorConversionCodes.GRAY2BGR);
+                    }
+                    else
+                    {
+                        mat.CopyTo(bgr);
+                    }
+
                     var resized = new Mat();
                     Cv2.Resize(bgr, resized, new OpenCvSharp.Size(48, 48), interpolation: InterpolationFlags.Area);
                     _templates[unitName] = resized;
@@ -100,7 +225,19 @@ namespace WC3MapDeprotector.War3AI
 
                 using var mat = BitmapConverter.ToMat(templateBitmap);
                 using var bgr = new Mat();
-                Cv2.CvtColor(mat, bgr, ColorConversionCodes.BGRA2BGR);
+                if (mat.Channels() == 4)
+                {
+                    Cv2.CvtColor(mat, bgr, ColorConversionCodes.BGRA2BGR);
+                }
+                else if (mat.Channels() == 1)
+                {
+                    Cv2.CvtColor(mat, bgr, ColorConversionCodes.GRAY2BGR);
+                }
+                else
+                {
+                    mat.CopyTo(bgr);
+                }
+
                 var resized = new Mat();
                 Cv2.Resize(bgr, resized, new OpenCvSharp.Size(48, 48), interpolation: InterpolationFlags.Area);
                 _templates[unitName] = resized;
@@ -174,7 +311,7 @@ namespace WC3MapDeprotector.War3AI
                     Slot = slot,
                     Row = row,
                     Column = col,
-                    UnitName = bestMatch,
+                    UnitName = ResolveUnitName(bestMatch),
                     Confidence = bestConfidence
                 };
             }

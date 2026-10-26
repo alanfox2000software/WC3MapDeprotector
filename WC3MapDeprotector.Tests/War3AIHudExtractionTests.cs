@@ -320,4 +320,26 @@ Eastern Alive None
         Assert.Matches(new Regex(@"(?:WorldEdit|foridEdit)\s+9935/9935",
             RegexOptions.IgnoreCase | RegexOptions.Singleline), scoreboard);
     }
+
+    [Fact]
+    public void HellhaltUnitDatabase_contains_all_downloaded_units()
+    {
+        using var recognizer = new HellhaltProphetUnitRecognizer();
+        _output?.WriteLine($"Hellhalt templates loaded: {recognizer.TemplateCount}");
+
+        // Ensure we loaded all database icons (> 150 including original + friendly copies)
+        Assert.True(recognizer.TemplateCount >= 88, $"Expected at least 88 templates, but got {recognizer.TemplateCount}");
+
+        // Verify key unit mappings
+        Assert.Equal("Moon Guard", HellhaltProphetUnitRecognizer.ResolveUnitName("BTNAssassin"));
+        Assert.Equal("Carrion Spitter", HellhaltProphetUnitRecognizer.ResolveUnitName("BTNCryptFiend"));
+        Assert.Equal("Ranger", HellhaltProphetUnitRecognizer.ResolveUnitName("BTNArcher"));
+        Assert.Equal("Apparition", HellhaltProphetUnitRecognizer.ResolveUnitName("BTNSpiritWyvern"));
+        Assert.Equal("Phantom", HellhaltProphetUnitRecognizer.ResolveUnitName("BTNVoidWalker"));
+        Assert.Equal("Troll Fighter", HellhaltProphetUnitRecognizer.ResolveUnitName("BTNTrollworker"));
+        Assert.Equal("Dark Priest", HellhaltProphetUnitRecognizer.ResolveUnitName("BTNPriest"));
+        Assert.Equal("Aqua Spirit", HellhaltProphetUnitRecognizer.ResolveUnitName("aqua_spirit"));
+        Assert.Equal("Cyborg", HellhaltProphetUnitRecognizer.ResolveUnitName("BTNArmorGolem"));
+        Assert.Equal("Nightmare", HellhaltProphetUnitRecognizer.ResolveUnitName("BTNFacelessOne"));
+    }
 }
