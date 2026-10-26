@@ -127,6 +127,7 @@ namespace WC3MapDeprotector.War3AI
         {
             LastScreenshot?.Dispose();
             LastScreenshot = null;
+            Analyzer?.Dispose();
             NetworkMonitor?.Dispose();
         }
     }

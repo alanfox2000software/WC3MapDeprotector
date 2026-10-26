@@ -130,13 +130,20 @@ namespace WC3MapDeprotector.War3AI.Network
             {
                 if (kvp.Value.LastActivity < cutoff)
                 {
-                    _sessions.TryRemove(kvp.Key, out _);
+                    if (_sessions.TryRemove(kvp.Key, out var removed))
+                    {
+                        try { removed.Stream.Dispose(); } catch { }
+                    }
                 }
             }
         }
 
         public void Clear()
         {
+            foreach (var session in _sessions.Values)
+            {
+                try { session.Stream.Dispose(); } catch { }
+            }
             _sessions.Clear();
         }
     }

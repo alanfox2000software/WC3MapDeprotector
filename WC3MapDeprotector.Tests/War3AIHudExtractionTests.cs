@@ -589,6 +589,28 @@ Eastern Alive None
         Assert.NotNull(moonGuard);
         Assert.Contains(moonGuard.Abilities, a => a.Name.Equals("Fan of Knives", StringComparison.OrdinalIgnoreCase));
         Assert.Equal("good until 6, bad 7+", moonGuard.StrategyNotes);
+
+        var tier1Units = db.GetUnitsByTier(1).ToList();
+        Assert.True(tier1Units.Count > 0, "Expected tier 1 units");
+
+        var kniveUnits = db.SearchUnits("Fan of Knives").ToList();
+        Assert.Contains(kniveUnits, u => u.Name.Equals("Moon Guard", StringComparison.OrdinalIgnoreCase));
+
+        var alphaMale = db.GetUnit("Alpha Male");
+        Assert.NotNull(alphaMale);
+        Assert.Equal(140, alphaMale.ParsedUpgrade2Cost);
+    }
+
+    [Fact]
+    public void War3VisionAnalyzer_disposes_resources_and_streams_ocr()
+    {
+        using (var analyzer = new War3VisionAnalyzer())
+        {
+            Assert.True(analyzer.TesseractFound);
+            using var image = LoadTestScreenshot("prophet_commander_user.png");
+            var text = analyzer.ExtractText(image, "--psm 6");
+            Assert.False(string.IsNullOrWhiteSpace(text));
+        }
     }
 
     [Fact]

@@ -140,6 +140,9 @@ namespace WC3MapDeprotector.War3AI
         [JsonPropertyName("upgrade2Cost")]
         public string Upgrade2Cost { get; set; }
 
+        [JsonIgnore]
+        public int? ParsedUpgrade2Cost => int.TryParse(Upgrade2Cost, out var val) ? val : null;
+
         [JsonPropertyName("totalGoldCost")]
         public int? TotalGoldCost { get; set; }
 
@@ -260,6 +263,27 @@ namespace WC3MapDeprotector.War3AI
             lock (_lock)
             {
                 return _unitsById.Values.Distinct().ToList();
+            }
+        }
+
+        public IEnumerable<HellhaltUnitStats> GetUnitsByTier(int tier)
+        {
+            lock (_lock)
+            {
+                return _unitsById.Values.Distinct().Where(u => u.Tier == tier).ToList();
+            }
+        }
+
+        public IEnumerable<HellhaltUnitStats> SearchUnits(string query)
+        {
+            if (string.IsNullOrWhiteSpace(query)) return GetAllUnits();
+            lock (_lock)
+            {
+                return _unitsById.Values.Distinct()
+                    .Where(u => (u.Name != null && u.Name.Contains(query, StringComparison.OrdinalIgnoreCase)) ||
+                                (u.Id != null && u.Id.Contains(query, StringComparison.OrdinalIgnoreCase)) ||
+                                (u.Abilities != null && u.Abilities.Any(a => a.Name != null && a.Name.Contains(query, StringComparison.OrdinalIgnoreCase))))
+                    .ToList();
             }
         }
 

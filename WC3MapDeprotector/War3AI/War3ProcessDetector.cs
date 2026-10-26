@@ -38,7 +38,8 @@ namespace WC3MapDeprotector.War3AI
 
         public bool IsRunning()
         {
-            return GetProcess() != null;
+            using var proc = GetProcess();
+            return proc != null;
         }
 
         public Process GetProcess()
@@ -75,7 +76,7 @@ namespace WC3MapDeprotector.War3AI
 
         public ProcessInfo GetProcessInfo()
         {
-            var proc = GetProcess();
+            using var proc = GetProcess();
             if (proc == null)
             {
                 return null;
@@ -106,10 +107,12 @@ namespace WC3MapDeprotector.War3AI
             var titlesToTry = new List<string> { ProcessName, ProcessName.Replace(".exe", "") };
             titlesToTry.AddRange(WarcraftWindowTitles);
 
-            var proc = GetProcess();
-            if (proc != null && proc.MainWindowHandle != IntPtr.Zero)
+            using (var proc = GetProcess())
             {
-                return proc.MainWindowHandle;
+                if (proc != null && proc.MainWindowHandle != IntPtr.Zero)
+                {
+                    return proc.MainWindowHandle;
+                }
             }
 
             foreach (var title in titlesToTry.Distinct())

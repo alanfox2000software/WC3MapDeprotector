@@ -138,6 +138,7 @@ namespace WC3MapDeprotector.War3AI
         }
 
         private readonly Dictionary<string, Mat> _templates = new(StringComparer.OrdinalIgnoreCase);
+        private KeyValuePair<string, Mat>[] _templateArray = Array.Empty<KeyValuePair<string, Mat>>();
         private readonly Mat _hotkeyCornerMask = CreateHotkeyCornerMask();
         private readonly object _lock = new();
         private bool _disposed;
@@ -223,6 +224,10 @@ namespace WC3MapDeprotector.War3AI
                     }
                 }
             }
+            lock (_lock)
+            {
+                _templateArray = _templates.ToArray();
+            }
         }
 
         /// <summary>
@@ -307,19 +312,18 @@ namespace WC3MapDeprotector.War3AI
             string bestMatch = null;
             double bestConfidence = -1.0;
 
-            lock (_lock)
-            {
-                foreach (var (name, template) in _templates)
-                {
-                    using var result = new Mat();
-                    Cv2.MatchTemplate(candidate, template, result, TemplateMatchModes.CCoeffNormed, _hotkeyCornerMask);
-                    Cv2.MinMaxLoc(result, out _, out double maxVal, out _, out _);
+            var templates = _templateArray;
+            using var matchResult = new Mat();
 
-                    if (maxVal > bestConfidence)
-                    {
-                        bestConfidence = maxVal;
-                        bestMatch = name;
-                    }
+            foreach (var kvp in templates)
+            {
+                Cv2.MatchTemplate(candidate, kvp.Value, matchResult, TemplateMatchModes.CCoeffNormed, _hotkeyCornerMask);
+                Cv2.MinMaxLoc(matchResult, out _, out double maxVal, out _, out _);
+
+                if (maxVal > bestConfidence)
+                {
+                    bestConfidence = maxVal;
+                    bestMatch = kvp.Key;
                 }
             }
 
@@ -340,15 +344,15 @@ namespace WC3MapDeprotector.War3AI
 
         public List<ProphetBuildableUnit> RecognizeCommandCardGrid(List<(int Row, int Col, Bitmap Bitmap)> cells, double minConfidence = 0.50)
         {
-            var results = new List<ProphetBuildableUnit>();
-            foreach (var (r, c, bmp) in cells)
+            var results = new System.Collections.Concurrent.ConcurrentBag<ProphetBuildableUnit>();
+            Parallel.ForEach(cells, item =>
             {
-                var recognized = RecognizeCell(bmp, r, c, minConfidence);
+                var recognized = RecognizeCell(item.Bitmap, item.Row, item.Col, minConfidence);
                 if (recognized != null)
                 {
                     results.Add(recognized);
                 }
-            }
+            });
             return results.OrderBy(u => u.Row).ThenBy(u => u.Column).ToList();
         }
 
@@ -364,6 +368,7 @@ namespace WC3MapDeprotector.War3AI
                     mat.Dispose();
                 }
                 _templates.Clear();
+                _templateArray = Array.Empty<KeyValuePair<string, Mat>>();
             }
         }
     }

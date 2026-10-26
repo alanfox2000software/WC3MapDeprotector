@@ -10,7 +10,7 @@ namespace WC3MapDeprotector.War3AI
     /// Computer vision analysis on captured screenshots. C# port of War3AI's vision_analyzer.py.
     /// OCR is performed by shelling out to an installed Tesseract-OCR executable (same approach as pytesseract).
     /// </summary>
-    public class War3VisionAnalyzer
+    public class War3VisionAnalyzer : IDisposable
     {
         public bool TesseractFound { get; private set; }
         public string TesseractCmd { get; private set; }
@@ -74,11 +74,12 @@ namespace WC3MapDeprotector.War3AI
 
         public static Rectangle GetPixelRegion(Bitmap image, (double X, double Y, double W, double H) region)
         {
-            return new Rectangle(
-                (int)(image.Width * region.X),
-                (int)(image.Height * region.Y),
-                (int)(image.Width * region.W),
-                (int)(image.Height * region.H));
+            if (image == null) return Rectangle.Empty;
+            int x = Math.Max(0, (int)(image.Width * region.X));
+            int y = Math.Max(0, (int)(image.Height * region.Y));
+            int w = Math.Min(image.Width - x, (int)(image.Width * region.W));
+            int h = Math.Min(image.Height - y, (int)(image.Height * region.H));
+            return new Rectangle(x, y, Math.Max(0, w), Math.Max(0, h));
         }
 
         /// <summary>
@@ -605,6 +606,15 @@ namespace WC3MapDeprotector.War3AI
         }
 
         private HellhaltProphetUnitRecognizer _defaultProphetRecognizer;
+        private bool _disposed;
+
+        public void Dispose()
+        {
+            if (_disposed) return;
+            _disposed = true;
+            _defaultProphetRecognizer?.Dispose();
+            _defaultProphetRecognizer = null;
+        }
 
         /// <summary>
         /// Detects buildable units offered by the Prophet builder on the 3x4 command card.
@@ -922,14 +932,70 @@ namespace WC3MapDeprotector.War3AI
 
         /// <summary>
         /// Runs the installed Tesseract-OCR executable against the image and returns the extracted text.
+        /// Streams image data through stdin/stdout to avoid disk I/O, with fallback to temporary files.
         /// </summary>
         public string ExtractText(Bitmap image, string psmConfig = "--psm 6")
         {
-            if (!TesseractFound)
+            if (!TesseractFound || image == null)
             {
                 return "";
             }
 
+            try
+            {
+                var psi = new ProcessStartInfo
+                {
+                    FileName = TesseractCmd,
+                    Arguments = $"stdin stdout {psmConfig}",
+                    UseShellExecute = false,
+                    RedirectStandardInput = true,
+                    RedirectStandardOutput = true,
+                    RedirectStandardError = true,
+                    CreateNoWindow = true
+                };
+
+                using var process = new Process { StartInfo = psi };
+                if (process.Start())
+                {
+                    var writeTask = Task.Run(() =>
+                    {
+                        try
+                        {
+                            using var stdin = process.StandardInput.BaseStream;
+                            image.Save(stdin, System.Drawing.Imaging.ImageFormat.Png);
+                            stdin.Flush();
+                        }
+                        catch { }
+                    });
+
+                    var readTask = process.StandardOutput.ReadToEndAsync();
+                    var errTask = process.StandardError.ReadToEndAsync();
+
+                    if (process.WaitForExit(15000))
+                    {
+                        writeTask.Wait(1000);
+                        var text = readTask.Result;
+                        if (!string.IsNullOrEmpty(text))
+                        {
+                            return text;
+                        }
+                    }
+                    else
+                    {
+                        try { process.Kill(); } catch { }
+                    }
+                }
+            }
+            catch
+            {
+                // Proceed to file fallback on stream failure
+            }
+
+            return ExtractTextFileFallback(image, psmConfig);
+        }
+
+        private string ExtractTextFileFallback(Bitmap image, string psmConfig)
+        {
             string tempImage = null;
             string tempOutputBase = null;
             try
@@ -937,8 +1003,6 @@ namespace WC3MapDeprotector.War3AI
                 tempImage = Path.Combine(Path.GetTempPath(), $"war3ai_ocr_{Guid.NewGuid():N}.png");
                 image.Save(tempImage);
                 tempOutputBase = Path.Combine(Path.GetTempPath(), $"war3ai_ocr_{Guid.NewGuid():N}");
-
-                var psmArgs = psmConfig.Replace("--psm ", "").Replace("--oem 3", "").Trim();
 
                 var psi = new ProcessStartInfo
                 {
