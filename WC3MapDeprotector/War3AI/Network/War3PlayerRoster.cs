@@ -242,10 +242,11 @@ namespace WC3MapDeprotector.War3AI.Network
                 return null;
             }
 
+            var cleanName = name.Trim();
             return _players.Values.FirstOrDefault(p =>
-                string.Equals(p.Name, name, StringComparison.OrdinalIgnoreCase) ||
-                p.Name.StartsWith(name, StringComparison.OrdinalIgnoreCase) ||
-                name.StartsWith(p.Name, StringComparison.OrdinalIgnoreCase));
+                string.Equals(p.Name, cleanName, StringComparison.OrdinalIgnoreCase) ||
+                (cleanName.Length >= 3 && p.Name.StartsWith(cleanName, StringComparison.OrdinalIgnoreCase)) ||
+                (p.Name.Length >= 3 && cleanName.StartsWith(p.Name, StringComparison.OrdinalIgnoreCase)));
         }
 
         /// <summary>

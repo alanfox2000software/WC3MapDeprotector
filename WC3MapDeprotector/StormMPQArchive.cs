@@ -662,6 +662,11 @@ public partial class StormMPQArchive : IDisposable
 
     public static T[] MarshalUnmanagedArrayToStruct<T>(IntPtr unmanagedArray, int length)
     {
+        if (unmanagedArray == IntPtr.Zero || length <= 0)
+        {
+            return Array.Empty<T>();
+        }
+
         var size = Marshal.SizeOf(typeof(T));
         var result = new T[length];
 
@@ -776,29 +781,36 @@ public partial class StormMPQArchive : IDisposable
             _logEvent("Extraction Completed");
 
 
-            uint hashTableEntryCount;
+            uint hashTableEntryCount = 0;
             IntPtr ptrHashtableSize = Marshal.AllocHGlobal(Marshal.SizeOf(typeof(uint)));
             try
             {
-                StormLibrary.SFileGetFileInfo(_archiveHandle, StormLibrary.SFileInfoClass.SFileMpqHashTableSize, ptrHashtableSize, (uint)Marshal.SizeOf(typeof(uint)), out var _);
-                hashTableEntryCount = (uint)Marshal.ReadInt32(ptrHashtableSize);
+                if (StormLibrary.SFileGetFileInfo(_archiveHandle, StormLibrary.SFileInfoClass.SFileMpqHashTableSize, ptrHashtableSize, (uint)Marshal.SizeOf(typeof(uint)), out var _))
+                {
+                    hashTableEntryCount = (uint)Marshal.ReadInt32(ptrHashtableSize);
+                }
             }
             finally
             {
                 Marshal.FreeHGlobal(ptrHashtableSize);
             }
 
-            StormLibrary.TMPQHash[] hashTable;
-            var hashTableMemorySize = (uint)(hashTableEntryCount * Marshal.SizeOf(typeof(StormLibrary.TMPQHash)));
-            IntPtr ptrHashtable = Marshal.AllocHGlobal((int)hashTableMemorySize);
-            try
+            StormLibrary.TMPQHash[] hashTable = Array.Empty<StormLibrary.TMPQHash>();
+            if (hashTableEntryCount > 0 && hashTableEntryCount <= 0x100000)
             {
-                StormLibrary.SFileGetFileInfo(_archiveHandle, StormLibrary.SFileInfoClass.SFileMpqHashTable, ptrHashtable, hashTableMemorySize, out var _);
-                hashTable = MarshalUnmanagedArrayToStruct<StormLibrary.TMPQHash>(ptrHashtable, (int)hashTableEntryCount);
-            }
-            finally
-            {
-                Marshal.FreeHGlobal(ptrHashtable);
+                var hashTableMemorySize = (uint)(hashTableEntryCount * Marshal.SizeOf(typeof(StormLibrary.TMPQHash)));
+                IntPtr ptrHashtable = Marshal.AllocHGlobal((int)hashTableMemorySize);
+                try
+                {
+                    if (StormLibrary.SFileGetFileInfo(_archiveHandle, StormLibrary.SFileInfoClass.SFileMpqHashTable, ptrHashtable, hashTableMemorySize, out var _))
+                    {
+                        hashTable = MarshalUnmanagedArrayToStruct<StormLibrary.TMPQHash>(ptrHashtable, (int)hashTableEntryCount);
+                    }
+                }
+                finally
+                {
+                    Marshal.FreeHGlobal(ptrHashtable);
+                }
             }
 
             var validHashEntries = hashTable.Where(x => _fileIndexToMd5.ContainsKey(x.dwBlockIndex)).ToList();

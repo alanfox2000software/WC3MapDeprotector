@@ -17,7 +17,7 @@ namespace WC3MapDeprotector.War3AI
     /// Tab UI for the ported War3AI monitor: process detection, screenshot capture, vision analysis,
     /// and network packet sniffing/analysis for Warcraft III.
     /// </summary>
-    public partial class ucWar3AIMonitor : UserControl
+    public partial class ucWar3AIMonitor : UserControl, IDisposable
     {
         private readonly War3Monitor _monitor = new();
         private readonly DispatcherTimer _monitorTimer = new();
@@ -40,6 +40,7 @@ namespace WC3MapDeprotector.War3AI
             _networkUiRefreshTimer.Tick += NetworkUiRefreshTimer_Tick;
 
             _monitor.NetworkMonitor.StatusChanged += OnNetworkStatusChanged;
+            Unloaded += ucWar3AIMonitor_Unloaded;
 
             _isInitialized = true;
             RefreshPacketList();
@@ -694,5 +695,18 @@ namespace WC3MapDeprotector.War3AI
         }
 
         #endregion
+
+        private void ucWar3AIMonitor_Unloaded(object sender, RoutedEventArgs e)
+        {
+            Dispose();
+        }
+
+        public void Dispose()
+        {
+            _monitorTimer.Stop();
+            _networkUiRefreshTimer.Stop();
+            _monitor.NetworkMonitor.StatusChanged -= OnNetworkStatusChanged;
+            _monitor.Dispose();
+        }
     }
 }

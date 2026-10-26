@@ -988,6 +988,96 @@ namespace WC3MapDeprotector.Tests
             return buffer;
         }
 
+        [Fact]
+        public void W3GSPacketParser_ReadNullTerminatedString_respects_max_offset()
+        {
+            var buffer = Encoding.UTF8.GetBytes("AlphaBetaGammaDelta");
+            
+            // Limit search to index 5 ("Alpha")
+            var str1 = W3GSPacketParser.ReadNullTerminatedString(buffer, 0, out var nextOffset1, 5);
+            Assert.Equal("Alpha", str1);
+            Assert.Equal(5, nextOffset1);
+
+            // Buffer containing null within boundary
+            var bufferWithNull = Encoding.UTF8.GetBytes("Hero\0UnusedTail");
+            bufferWithNull[4] = 0; // null byte
+            var str2 = W3GSPacketParser.ReadNullTerminatedString(bufferWithNull, 0, out var nextOffset2, 10);
+            Assert.Equal("Hero", str2);
+            Assert.Equal(5, nextOffset2);
+
+            // Offset beyond maxOffset
+            var str3 = W3GSPacketParser.ReadNullTerminatedString(buffer, 8, out var nextOffset3, 5);
+            Assert.Equal(string.Empty, str3);
+            Assert.Equal(8, nextOffset3);
+        }
+
+        [Fact]
+        public void War3PlayerRoster_FindPlayerByName_guards_against_short_substring_noise()
+        {
+            var roster = new War3PlayerRoster();
+            roster.RegisterPlayer(1, "TheAshes#3164", "Team 1", "Red", "Human", true, true);
+            roster.RegisterPlayer(2, "MalfY#2456", "Team 1", "Blue", "Orc", true, false);
+
+            // Full name match
+            Assert.NotNull(roster.FindPlayerByName("TheAshes#3164"));
+            
+            // Prefix match of length >= 3
+            Assert.NotNull(roster.FindPlayerByName("TheAshes"));
+            Assert.NotNull(roster.FindPlayerByName("MalfY"));
+
+            // Substring query longer than player name
+            Assert.NotNull(roster.FindPlayerByName("MalfY#2456_ExtraSuffix"));
+
+            // Short single/double character queries should return null to prevent false positive matches
+            Assert.Null(roster.FindPlayerByName("T"));
+            Assert.Null(roster.FindPlayerByName("Th"));
+            Assert.Null(roster.FindPlayerByName("M"));
+            Assert.Null(roster.FindPlayerByName(""));
+        }
+
+        [Fact]
+        public void FileFormatPredictor_predicts_extensions_without_allocating_on_large_buffers()
+        {
+            // MDX
+            var mdxBytes = Encoding.ASCII.GetBytes("MDLXVERS\0\0\0\0some content");
+            Assert.Equal(".mdx", FileFormatPredictor.PredictUnknownFileExtension(mdxBytes));
+
+            // BLP
+            var blpBytes = Encoding.ASCII.GetBytes("BLP1\0\0\0\0header");
+            Assert.Equal(".blp", FileFormatPredictor.PredictUnknownFileExtension(blpBytes));
+
+            // SLK
+            var slkBytes = Encoding.ASCII.GetBytes("ID;PWXL;N;E\nB;X1;Y1;D0\nC;X1;Y1;K\"Test\"\nE\n");
+            Assert.Equal(".slk", FileFormatPredictor.PredictUnknownFileExtension(slkBytes));
+
+            // MP3
+            var mp3Bytes = new byte[100];
+            mp3Bytes[0] = (byte)'I';
+            mp3Bytes[1] = (byte)'D';
+            mp3Bytes[2] = (byte)'3';
+            // Mark as binary so ID3 kicks in
+            for (var i = 10; i < 60; i++) mp3Bytes[i] = 0x88;
+            Assert.Equal(".mp3", FileFormatPredictor.PredictUnknownFileExtension(mp3Bytes));
+
+            // Plain text on larger buffer
+            var txtBytes = new byte[70000];
+            Array.Fill(txtBytes, (byte)'A');
+            Assert.Equal(".txt", FileFormatPredictor.PredictUnknownFileExtension(txtBytes));
+        }
+
+        [Fact]
+        public void StormMPQArchive_MarshalUnmanagedArrayToStruct_guards_null_or_invalid_counts()
+        {
+            var resNull = StormMPQArchive.MarshalUnmanagedArrayToStruct<int>(IntPtr.Zero, 10);
+            Assert.Empty(resNull);
+
+            var resZero = StormMPQArchive.MarshalUnmanagedArrayToStruct<int>((IntPtr)0x1234, 0);
+            Assert.Empty(resZero);
+
+            var resNeg = StormMPQArchive.MarshalUnmanagedArrayToStruct<int>((IntPtr)0x1234, -5);
+            Assert.Empty(resNeg);
+        }
+
         #endregion
     }
 }

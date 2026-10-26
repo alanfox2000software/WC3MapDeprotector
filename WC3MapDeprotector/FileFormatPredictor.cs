@@ -148,8 +148,9 @@ public static partial class FileFormatPredictor
             }
 
             //NOTE: When comparing binary files with String.StartsWith/etc, you need to use Ordinal if you don't want extra non-visible characters like \0 to skew the results
+            var sampleLength = Math.Min(bytes.Length, 65536);
             var nonReadableAsciiCount = 0;
-            for (var i = 0; i < bytes.Length; i++)
+            for (var i = 0; i < sampleLength; i++)
             {
                 var b = bytes[i];
                 if (b >= 127 || (b < 32 && b != 9 && b != 10 && b != 13))
@@ -157,31 +158,10 @@ public static partial class FileFormatPredictor
                     nonReadableAsciiCount++;
                 }
             }
-            var fileContents = Encoding.Latin1.GetString(bytes);
-            var isProbablyBinaryOrUnicode = nonReadableAsciiCount >= Math.Max(bytes.Length / 2, 1);
+            var stringSampleLength = Math.Min(bytes.Length, 4 * 1024 * 1024);
+            var fileContents = Encoding.Latin1.GetString(bytes, 0, stringSampleLength);
+            var isProbablyBinaryOrUnicode = nonReadableAsciiCount >= Math.Max(sampleLength / 2, 1);
             var isProbablyAscii = !isProbablyBinaryOrUnicode;
-
-            var utf8String = Encoding.UTF8.GetString(bytes);
-            var nonReadableUtf8Count = 0;
-            foreach (var character in utf8String)
-            {
-                if (character <= 0x7F)
-                {
-                    if (character >= 127 || (character < 32 && character != '\t' && character != '\n' && character != '\r'))
-                    {
-                        nonReadableUtf8Count++;
-                    }
-                }
-                else
-                {
-                    var category = char.GetUnicodeCategory(character);
-                    if (category == UnicodeCategory.OtherNotAssigned || category == UnicodeCategory.PrivateUse || category == UnicodeCategory.Control)
-                    {
-                        nonReadableUtf8Count++;
-                    }
-                }
-            }
-            var isProbablyUTF8 = isProbablyBinaryOrUnicode && (nonReadableUtf8Count <= Math.Max(utf8String.Length * .1, 1));
 
             //todo: detect w3m & w3x for nested campaign maps (test if StormLib can parse)
 
@@ -404,7 +384,7 @@ public static partial class FileFormatPredictor
                 return ".tga";
             }
 
-            if (isProbablyAscii || isProbablyUTF8)
+            if (isProbablyAscii || (isProbablyBinaryOrUnicode && IsProbablyUtf8(bytes)))
             {
                 return ".txt";
             }
@@ -412,5 +392,37 @@ public static partial class FileFormatPredictor
         catch { }
 
         return null;
+    }
+    private static bool IsProbablyUtf8(byte[] bytes)
+    {
+        try
+        {
+            var sampleLength = Math.Min(bytes.Length, 65536);
+            var utf8String = Encoding.UTF8.GetString(bytes, 0, sampleLength);
+            var nonReadableUtf8Count = 0;
+            foreach (var character in utf8String)
+            {
+                if (character <= 0x7F)
+                {
+                    if (character >= 127 || (character < 32 && character != '\t' && character != '\n' && character != '\r'))
+                    {
+                        nonReadableUtf8Count++;
+                    }
+                }
+                else
+                {
+                    var category = char.GetUnicodeCategory(character);
+                    if (category == UnicodeCategory.OtherNotAssigned || category == UnicodeCategory.PrivateUse || category == UnicodeCategory.Control)
+                    {
+                        nonReadableUtf8Count++;
+                    }
+                }
+            }
+            return nonReadableUtf8Count <= Math.Max(utf8String.Length * .1, 1);
+        }
+        catch
+        {
+            return false;
+        }
     }
 }

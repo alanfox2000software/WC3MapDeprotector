@@ -271,6 +271,7 @@ public static class UnitExcelExporter
     {
         private readonly List<string> _roots;
         private readonly Dictionary<string, string> _cache = new(StringComparer.InvariantCultureIgnoreCase);
+        private readonly Lazy<Dictionary<string, string>> _filesByName;
 
         public IconResolver(IEnumerable<string> roots)
         {
@@ -279,6 +280,27 @@ public static class UnitExcelExporter
                 .Select(Path.GetFullPath)
                 .Distinct(StringComparer.InvariantCultureIgnoreCase)
                 .ToList();
+
+            _filesByName = new Lazy<Dictionary<string, string>>(() =>
+            {
+                var dict = new Dictionary<string, string>(StringComparer.InvariantCultureIgnoreCase);
+                foreach (var root in _roots)
+                {
+                    try
+                    {
+                        foreach (var file in Directory.EnumerateFiles(root, "*.*", SearchOption.AllDirectories))
+                        {
+                            var name = Path.GetFileName(file);
+                            dict.TryAdd(name, file);
+                        }
+                    }
+                    catch
+                    {
+                        // Ignore permission or file system access exceptions
+                    }
+                }
+                return dict;
+            });
         }
 
         public string Resolve(GenericObjectData<FourCC> data)
@@ -298,10 +320,15 @@ public static class UnitExcelExporter
                 {
                     var directPath = Path.Combine(root, candidateName);
                     if (File.Exists(directPath)) return _cache[reference] = directPath;
+                }
+            }
 
-                    var fileName = Path.GetFileName(candidateName);
-                    var discovered = Directory.EnumerateFiles(root, fileName, SearchOption.AllDirectories).FirstOrDefault();
-                    if (discovered != null) return _cache[reference] = discovered;
+            foreach (var candidateName in fileNames)
+            {
+                var fileName = Path.GetFileName(candidateName);
+                if (_filesByName.Value.TryGetValue(fileName, out var discovered) && File.Exists(discovered))
+                {
+                    return _cache[reference] = discovered;
                 }
             }
 

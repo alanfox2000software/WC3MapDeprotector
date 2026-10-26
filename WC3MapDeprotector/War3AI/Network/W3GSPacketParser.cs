@@ -581,7 +581,7 @@ namespace WC3MapDeprotector.War3AI.Network
                     return "Decrease Speed";
 
                 case 0x06:
-                    var saveName = ReadNullTerminatedString(payload, offset, out offset);
+                    var saveName = ReadNullTerminatedString(payload, offset, out offset, blockEnd);
                     packet.Fields[$"{prefix}_SaveName"] = saveName;
                     return $"Save Game: '{saveName}'";
 
@@ -776,8 +776,8 @@ namespace WC3MapDeprotector.War3AI.Network
                 case 0x60:
                 case 0x77:
                     // Custom map sync data (BlzSendSyncData)
-                    var syncPrefix = ReadNullTerminatedString(payload, offset, out offset);
-                    var syncData = ReadNullTerminatedString(payload, offset, out offset);
+                    var syncPrefix = ReadNullTerminatedString(payload, offset, out offset, blockEnd);
+                    var syncData = ReadNullTerminatedString(payload, offset, out offset, blockEnd);
                     packet.Fields[$"{prefix}_SyncTag"] = syncPrefix;
                     packet.Fields[$"{prefix}_SyncValue"] = syncData;
                     var shortData = syncData.Length > 20 ? syncData[..20] + "..." : syncData;
@@ -890,7 +890,7 @@ namespace WC3MapDeprotector.War3AI.Network
             }
         }
 
-        public static string ReadNullTerminatedString(byte[] buffer, int offset, out int nextOffset)
+        public static string ReadNullTerminatedString(byte[] buffer, int offset, out int nextOffset, int maxOffset = -1)
         {
             if (buffer == null || offset < 0 || offset >= buffer.Length)
             {
@@ -898,14 +898,21 @@ namespace WC3MapDeprotector.War3AI.Network
                 return string.Empty;
             }
 
+            var limit = maxOffset >= 0 ? Math.Min(buffer.Length, maxOffset) : buffer.Length;
+            if (offset >= limit)
+            {
+                nextOffset = offset;
+                return string.Empty;
+            }
+
             var nullIndex = offset;
-            while (nullIndex < buffer.Length && buffer[nullIndex] != 0)
+            while (nullIndex < limit && buffer[nullIndex] != 0)
             {
                 nullIndex++;
             }
 
             var length = nullIndex - offset;
-            nextOffset = nullIndex < buffer.Length ? nullIndex + 1 : nullIndex;
+            nextOffset = nullIndex < limit && buffer[nullIndex] == 0 ? nullIndex + 1 : nullIndex;
 
             if (length == 0)
             {
