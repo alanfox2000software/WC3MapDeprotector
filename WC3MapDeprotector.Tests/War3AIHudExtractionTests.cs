@@ -342,4 +342,49 @@ Eastern Alive None
         Assert.Equal("Cyborg", HellhaltProphetUnitRecognizer.ResolveUnitName("BTNArmorGolem"));
         Assert.Equal("Nightmare", HellhaltProphetUnitRecognizer.ResolveUnitName("BTNFacelessOne"));
     }
+
+    [Fact]
+    public void HellhaltUnitDatabase_contains_acolyte_with_correct_stats()
+    {
+        var db = new HellhaltUnitDatabase();
+        var acolyte = db.GetUnit("Acolyte");
+
+        Assert.NotNull(acolyte);
+        Assert.Equal("Acolyte", acolyte.Name);
+        Assert.Equal("acolyte", acolyte.Id);
+        Assert.Equal(1, acolyte.Tier);
+        Assert.False(acolyte.IsUpgraded);
+        Assert.Equal("UNUPPED", acolyte.UpgradeStatus);
+        Assert.Equal("Human", acolyte.Race);
+        Assert.Equal(105, acolyte.HitPoints);
+        Assert.Equal(350, acolyte.Range);
+        Assert.Equal(8, acolyte.DamageMin);
+        Assert.Equal(9, acolyte.DamageMax);
+        Assert.Equal("Magic", acolyte.DamageType);
+        Assert.Equal(3, acolyte.Armor);
+        Assert.Equal("Light", acolyte.ArmorType);
+        Assert.Equal("Ranged", acolyte.AttackClassification);
+        Assert.Equal("missile", acolyte.WeaponType);
+        Assert.Equal(0.8, acolyte.AttackCooldown);
+        Assert.Equal(10.6, acolyte.Dps);
+        Assert.Equal(1600, acolyte.Sight);
+        Assert.Equal(20, acolyte.GoldCost);
+        Assert.Equal(3.01, acolyte.BuildTime);
+
+        // Hold Waves
+        Assert.NotNull(acolyte.HoldWaves);
+        Assert.Equal(20, acolyte.HoldWaves.Mid["1"].Amount);
+        Assert.Equal(400, acolyte.HoldWaves.Mid["1"].GoldValue);
+        Assert.Equal(29, acolyte.HoldWaves.Mid["2"].Amount);
+        Assert.Equal(580, acolyte.HoldWaves.Mid["2"].GoldValue);
+        Assert.Equal(53, acolyte.HoldWaves.Mid["4"].Amount);
+        Assert.Equal(1060, acolyte.HoldWaves.Mid["4"].GoldValue);
+
+        Assert.Equal(20, acolyte.HoldWaves.Corner["1"].Amount);
+        Assert.Equal(400, acolyte.HoldWaves.Corner["1"].GoldValue);
+        Assert.Equal(29, acolyte.HoldWaves.Corner["2"].Amount);
+        Assert.Equal(580, acolyte.HoldWaves.Corner["2"].GoldValue);
+        Assert.Equal(53, acolyte.HoldWaves.Corner["4"].Amount);
+        Assert.Equal(1060, acolyte.HoldWaves.Corner["4"].GoldValue);
+    }
 }

@@ -1,0 +1,42 @@
+[
+  {
+    "id": "acolyte",
+    "name": "Acolyte",
+    "tier": 1,
+    "isUpgraded": false,
+    "upgradeStatus": "UNUPPED",
+    "race": "Human",
+    "icon": "BTNAcolyte.png",
+    "hitPoints": 105,
+    "range": 350,
+    "damageMin": 8,
+    "damageMax": 9,
+    "damageType": "Magic",
+    "armor": 3,
+    "armorType": "Light",
+    "attackClassification": "Ranged",
+    "weaponType": "missile",
+    "attackCooldown": 0.8,
+    "dps": 10.6,
+    "sight": 1600,
+    "goldCost": 20,
+    "buildTime": 3.01,
+    "holdWaves": {
+      "mid": {
+        "1": { "amount": 20, "goldValue": 400 },
+        "2": { "amount": 29, "goldValue": 580 },
+        "4": { "amount": 53, "goldValue": 1060 }
+      },
+      "corner": {
+        "1": { "amount": 20, "goldValue": 400 },
+        "2": { "amount": 29, "goldValue": 580 },
+        "4": { "amount": 53, "goldValue": 1060 }
+      }
+    },
+    "upgradesTo": [
+      {
+        "icon": "BTNSpellBreaker.png"
+      }
+    ]
+  }
+]
