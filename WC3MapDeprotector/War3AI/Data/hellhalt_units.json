@@ -33,10 +33,184 @@
         "4": { "amount": 53, "goldValue": 1060 }
       }
     },
+    "abilities": [],
     "upgradesTo": [
       {
         "icon": "BTNSpellBreaker.png"
       }
     ]
+  },
+  {
+    "id": "ranger",
+    "name": "Ranger",
+    "tier": 2,
+    "isUpgraded": false,
+    "upgradeStatus": "UNUPPED",
+    "race": "Human",
+    "icon": "BTNArcher.png",
+    "hitPoints": 110,
+    "range": 750,
+    "damageMin": 15,
+    "damageMax": 18,
+    "damageType": "Piercing",
+    "armor": 3,
+    "armorType": "Medium",
+    "attackClassification": "Ranged",
+    "weaponType": "missile",
+    "attackCooldown": 0.9,
+    "dps": 18.3,
+    "sight": 1600,
+    "goldCost": 40,
+    "buildTime": 3.01,
+    "holdWaves": {
+      "mid": {},
+      "corner": {}
+    },
+    "abilities": [
+      {
+        "name": "Vulture Eye",
+        "description": "This unit has a 33% chance to do 160% damage. Affects air enemies only.",
+        "type": "Passive"
+      }
+    ],
+    "upgradesTo": []
+  },
+  {
+    "id": "cyborg",
+    "name": "Cyborg",
+    "tier": 5,
+    "isUpgraded": false,
+    "upgradeStatus": "UNUPPED",
+    "race": "Human",
+    "icon": "BTNArmorGolem.png",
+    "hitPoints": 1185,
+    "range": 180,
+    "damageMin": 121,
+    "damageMax": 135,
+    "damageType": "Normal",
+    "armor": 3,
+    "armorType": "Heavy",
+    "attackClassification": "Melee",
+    "weaponType": "normal",
+    "attackCooldown": 1.0,
+    "dps": 128.0,
+    "sight": 1600,
+    "goldCost": 210,
+    "buildTime": 3.01,
+    "holdWaves": {
+      "mid": {},
+      "corner": {}
+    },
+    "abilities": [],
+    "upgradesTo": []
+  },
+  {
+    "id": "moon-guard",
+    "name": "Moon Guard",
+    "tier": 6,
+    "isUpgraded": false,
+    "upgradeStatus": "UNUPPED",
+    "race": "Human",
+    "icon": "BTNAssassin.png",
+    "hitPoints": 1425,
+    "mana": 20,
+    "range": 90,
+    "damageMin": 79,
+    "damageMax": 89,
+    "damageType": "Normal",
+    "armor": 3,
+    "armorType": "Heavy",
+    "attackClassification": "Melee",
+    "weaponType": "normal",
+    "attackCooldown": 0.54,
+    "dps": 155.6,
+    "sight": 1600,
+    "goldCost": 300,
+    "buildTime": 3.01,
+    "holdWaves": {
+      "mid": {},
+      "corner": {}
+    },
+    "abilities": [
+      {
+        "name": "Fan of Knives",
+        "description": "The Moon Guard hurls a flurry of knives, damaging nearby enemies. Each knife does 60 spell damage. Max 7 targets.",
+        "type": "Active"
+      }
+    ],
+    "upgradesTo": []
+  },
+  {
+    "id": "disciple",
+    "name": "Disciple",
+    "tier": 5,
+    "isUpgraded": false,
+    "upgradeStatus": "UNUPPED",
+    "race": "Human",
+    "icon": "BTNBanditMage.png",
+    "hitPoints": 670,
+    "mana": 50,
+    "range": 550,
+    "damageMin": 57,
+    "damageMax": 71,
+    "damageType": "Piercing",
+    "armor": 3,
+    "armorType": "Light",
+    "attackClassification": "Ranged",
+    "weaponType": "missile",
+    "attackCooldown": 0.75,
+    "dps": 85.3,
+    "sight": 1600,
+    "goldCost": 200,
+    "buildTime": 3.01,
+    "holdWaves": {
+      "mid": {},
+      "corner": {}
+    },
+    "abilities": [
+      {
+        "name": "Mana Burst",
+        "description": "Uses mana to add 70 bonus damage to an attack.",
+        "type": "Active"
+      }
+    ],
+    "upgradesTo": []
+  },
+  {
+    "id": "specter",
+    "name": "Specter",
+    "tier": 1,
+    "isUpgraded": false,
+    "upgradeStatus": "UNUPPED",
+    "race": "Human",
+    "icon": "BTNBanshee.png",
+    "hitPoints": 75,
+    "range": 500,
+    "damageMin": 4,
+    "damageMax": 5,
+    "damageType": "Magic",
+    "armor": 3,
+    "armorType": "Unarmored",
+    "attackClassification": "Ranged",
+    "weaponType": "missile",
+    "attackCooldown": 0.33,
+    "dps": 13.6,
+    "sight": 1600,
+    "goldCost": 25,
+    "buildTime": 3.01,
+    "holdWaves": {
+      "mid": {
+        "1": { "amount": 18, "goldValue": 450 }
+      },
+      "corner": {}
+    },
+    "abilities": [
+      {
+        "name": "Phase Out",
+        "description": "Has a 15% chance to dodge an attack.",
+        "type": "Passive"
+      }
+    ],
+    "upgradesTo": []
   }
 ]

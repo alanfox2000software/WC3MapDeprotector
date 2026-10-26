@@ -386,5 +386,81 @@ Eastern Alive None
         Assert.Equal(580, acolyte.HoldWaves.Corner["2"].GoldValue);
         Assert.Equal(53, acolyte.HoldWaves.Corner["4"].Amount);
         Assert.Equal(1060, acolyte.HoldWaves.Corner["4"].GoldValue);
+
+        // Ranger
+        var ranger = db.GetUnit("Ranger");
+        Assert.NotNull(ranger);
+        Assert.Equal(2, ranger.Tier);
+        Assert.Equal(110, ranger.HitPoints);
+        Assert.Equal(750, ranger.Range);
+        Assert.Equal(15, ranger.DamageMin);
+        Assert.Equal(18, ranger.DamageMax);
+        Assert.Equal("Piercing", ranger.DamageType);
+        Assert.Equal(3, ranger.Armor);
+        Assert.Equal("Medium", ranger.ArmorType);
+        Assert.Equal(40, ranger.GoldCost);
+        Assert.Equal("Vulture Eye", ranger.Abilities.First().Name);
+
+        // Cyborg
+        var cyborg = db.GetUnit("Cyborg");
+        Assert.NotNull(cyborg);
+        Assert.Equal(5, cyborg.Tier);
+        Assert.Equal(1185, cyborg.HitPoints);
+        Assert.Equal(180, cyborg.Range);
+        Assert.Equal(121, cyborg.DamageMin);
+        Assert.Equal(135, cyborg.DamageMax);
+        Assert.Equal("Normal", cyborg.DamageType);
+        Assert.Equal(3, cyborg.Armor);
+        Assert.Equal("Heavy", cyborg.ArmorType);
+        Assert.Equal("Melee", cyborg.AttackClassification);
+        Assert.Equal(210, cyborg.GoldCost);
+
+        // Moon Guard
+        var moonGuard = db.GetUnit("Moon Guard");
+        Assert.NotNull(moonGuard);
+        Assert.Equal(6, moonGuard.Tier);
+        Assert.Equal(1425, moonGuard.HitPoints);
+        Assert.Equal(20, moonGuard.Mana);
+        Assert.Equal(90, moonGuard.Range);
+        Assert.Equal(79, moonGuard.DamageMin);
+        Assert.Equal(89, moonGuard.DamageMax);
+        Assert.Equal("Normal", moonGuard.DamageType);
+        Assert.Equal(3, moonGuard.Armor);
+        Assert.Equal("Heavy", moonGuard.ArmorType);
+        Assert.Equal(300, moonGuard.GoldCost);
+        Assert.Equal("Fan of Knives", moonGuard.Abilities.First().Name);
+
+        // Disciple
+        var disciple = db.GetUnit("Disciple");
+        Assert.NotNull(disciple);
+        Assert.Equal(5, disciple.Tier);
+        Assert.Equal(670, disciple.HitPoints);
+        Assert.Equal(50, disciple.Mana);
+        Assert.Equal(550, disciple.Range);
+        Assert.Equal(57, disciple.DamageMin);
+        Assert.Equal(71, disciple.DamageMax);
+        Assert.Equal("Piercing", disciple.DamageType);
+        Assert.Equal(3, disciple.Armor);
+        Assert.Equal("Light", disciple.ArmorType);
+        Assert.Equal(200, disciple.GoldCost);
+        Assert.Equal("Mana Burst", disciple.Abilities.First().Name);
+
+        // Specter
+        var specter = db.GetUnit("Specter");
+        Assert.NotNull(specter);
+        Assert.Equal(1, specter.Tier);
+        Assert.Equal(75, specter.HitPoints);
+        Assert.Equal(500, specter.Range);
+        Assert.Equal(4, specter.DamageMin);
+        Assert.Equal(5, specter.DamageMax);
+        Assert.Equal("Magic", specter.DamageType);
+        Assert.Equal(3, specter.Armor);
+        Assert.Equal("Unarmored", specter.ArmorType);
+        Assert.Equal(25, specter.GoldCost);
+        Assert.Equal(0.33, specter.AttackCooldown);
+        Assert.Equal(13.6, specter.Dps);
+        Assert.Equal("Phase Out", specter.Abilities.First().Name);
+        Assert.Equal(18, specter.HoldWaves.Mid["1"].Amount);
+        Assert.Equal(450, specter.HoldWaves.Mid["1"].GoldValue);
     }
 }
