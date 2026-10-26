@@ -73,6 +73,7 @@
       <CopyToOutputDirectory>Always</CopyToOutputDirectory>
     </None>
     <None Include="War3AI\Icons\**" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\hh_unit_icons\**" Link="hh_unit_icons\%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <None Update="RuntimeDependencies\listfile.zip">
       <CopyToOutputDirectory>Always</CopyToOutputDirectory>
     </None>

@@ -165,48 +165,50 @@ namespace WC3MapDeprotector.War3AI
 
             candidateDirs.Add(Path.Combine(AppContext.BaseDirectory, "War3AI", "Icons", "Hellhalt"));
             candidateDirs.Add(Path.Combine(AppContext.BaseDirectory, "Icons", "Hellhalt"));
+            candidateDirs.Add(Path.Combine(AppContext.BaseDirectory, "hh_unit_icons"));
+            candidateDirs.Add(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", "hh_unit_icons"));
+            candidateDirs.Add(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", "WC3MapDeprotector", "hh_unit_icons"));
             candidateDirs.Add(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", "WC3MapDeprotector", "War3AI", "Icons", "Hellhalt"));
 
-            string validDir = null;
+            var processedFiles = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
             foreach (var dir in candidateDirs)
             {
-                if (Directory.Exists(dir) && Directory.GetFiles(dir, "*.png").Length > 0)
-                {
-                    validDir = Path.GetFullPath(dir);
-                    break;
-                }
-            }
+                if (!Directory.Exists(dir)) continue;
 
-            if (validDir == null) return;
-
-            foreach (var file in Directory.GetFiles(validDir, "*.png"))
-            {
-                var unitName = Path.GetFileNameWithoutExtension(file);
-                try
+                foreach (var file in Directory.GetFiles(dir, "*.png"))
                 {
-                    using var bmp = new Bitmap(file);
-                    using var mat = BitmapConverter.ToMat(bmp);
-                    using var bgr = new Mat();
-                    if (mat.Channels() == 4)
-                    {
-                        Cv2.CvtColor(mat, bgr, ColorConversionCodes.BGRA2BGR);
-                    }
-                    else if (mat.Channels() == 1)
-                    {
-                        Cv2.CvtColor(mat, bgr, ColorConversionCodes.GRAY2BGR);
-                    }
-                    else
-                    {
-                        mat.CopyTo(bgr);
-                    }
+                    var unitName = Path.GetFileNameWithoutExtension(file);
+                    var fullPath = Path.GetFullPath(file);
+                    if (!processedFiles.Add(fullPath)) continue;
+                    if (_templates.ContainsKey(unitName)) continue;
 
-                    var resized = new Mat();
-                    Cv2.Resize(bgr, resized, new OpenCvSharp.Size(48, 48), interpolation: InterpolationFlags.Area);
-                    _templates[unitName] = resized;
-                }
-                catch
-                {
-                    // Ignore unreadable icon file
+                    try
+                    {
+                        using var bmp = new Bitmap(file);
+                        using var mat = BitmapConverter.ToMat(bmp);
+                        using var bgr = new Mat();
+                        if (mat.Channels() == 4)
+                        {
+                            Cv2.CvtColor(mat, bgr, ColorConversionCodes.BGRA2BGR);
+                        }
+                        else if (mat.Channels() == 1)
+                        {
+                            Cv2.CvtColor(mat, bgr, ColorConversionCodes.GRAY2BGR);
+                        }
+                        else
+                        {
+                            mat.CopyTo(bgr);
+                        }
+
+                        var resized = new Mat();
+                        Cv2.Resize(bgr, resized, new OpenCvSharp.Size(48, 48), interpolation: InterpolationFlags.Area);
+                        _templates[unitName] = resized;
+                    }
+                    catch
+                    {
+                        // Ignore unreadable icon file
+                    }
                 }
             }
         }
