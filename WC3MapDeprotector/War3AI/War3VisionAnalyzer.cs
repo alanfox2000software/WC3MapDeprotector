@@ -537,6 +537,7 @@ namespace WC3MapDeprotector.War3AI
             return rows;
         }
 
+        public static readonly (double X, double Y, double W, double H) CommandCard3x4Region = (0.691, 0.768, 0.172, 0.224);
         private static readonly (double X, double Y, double W, double H) SelectedUnitNameRegion = (0.41551247, 0.80374753, 0.13850416, 0.02958580);
         private static readonly (double X, double Y, double W, double H) UnitCommandCardRegion = (0.72022161, 0.76923077, 0.16066482, 0.13806706);
 
@@ -546,6 +547,72 @@ namespace WC3MapDeprotector.War3AI
             using var raw = image.Clone(GetPixelRegion(image, SelectedUnitNameRegion), image.PixelFormat);
             using var cropped = NormalizeForOcr(raw);
             return ExtractText(cropped, "--psm 7").Trim();
+        }
+
+        /// <summary>
+        /// Checks whether the currently selected unit in the bottom panel is the Prophet / Commander hero.
+        /// </summary>
+        public bool IsProphetSelected(Bitmap image)
+        {
+            var unitName = ExtractSelectedUnitName(image);
+            return unitName.Contains("Prophet", StringComparison.OrdinalIgnoreCase) ||
+                   unitName.Contains("Commander", StringComparison.OrdinalIgnoreCase);
+        }
+
+        /// <summary>
+        /// Slices the 3x4 command card into 12 individual cell bitmaps (indexed by row 0..2 and col 0..3).
+        /// The caller is responsible for disposing each bitmap.
+        /// </summary>
+        public List<(int Row, int Col, Bitmap Bitmap)> ExtractCommandCard3x4Cells(Bitmap image)
+        {
+            var cells = new List<(int Row, int Col, Bitmap Bitmap)>();
+            var gridRegion = GetPixelRegion(image, CommandCard3x4Region);
+            var cellWidth = gridRegion.Width / 4.0;
+            var cellHeight = gridRegion.Height / 3.0;
+
+            for (var r = 0; r < 3; r++)
+            {
+                for (var c = 0; c < 4; c++)
+                {
+                    var cx = gridRegion.X + (int)Math.Round(c * cellWidth);
+                    var cy = gridRegion.Y + (int)Math.Round(r * cellHeight);
+                    var cw = (int)Math.Round(cellWidth);
+                    var ch = (int)Math.Round(cellHeight);
+                    var cellRect = new Rectangle(cx, cy, Math.Min(cw, image.Width - cx), Math.Min(ch, image.Height - cy));
+                    var cellCrop = image.Clone(cellRect, image.PixelFormat);
+                    cells.Add((r, c, cellCrop));
+                }
+            }
+
+            return cells;
+        }
+
+        private HellhaltProphetUnitRecognizer _defaultProphetRecognizer;
+
+        /// <summary>
+        /// Detects buildable units offered by the Prophet builder on the 3x4 command card.
+        /// Returns empty list if Prophet is not selected.
+        /// </summary>
+        public List<ProphetBuildableUnit> DetectProphetBuildableUnits(Bitmap image, HellhaltProphetUnitRecognizer recognizer = null, double minConfidence = 0.50)
+        {
+            if (!IsProphetSelected(image))
+            {
+                return new List<ProphetBuildableUnit>();
+            }
+
+            var rec = recognizer ?? (_defaultProphetRecognizer ??= new HellhaltProphetUnitRecognizer());
+            var cells = ExtractCommandCard3x4Cells(image);
+            try
+            {
+                return rec.RecognizeCommandCardGrid(cells, minConfidence);
+            }
+            finally
+            {
+                foreach (var (_, _, bmp) in cells)
+                {
+                    bmp.Dispose();
+                }
+            }
         }
 
         public class PortraitSlot

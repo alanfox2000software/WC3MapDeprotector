@@ -211,12 +211,94 @@ Eastern Alive None
         Assert.Contains("8500", scoreboard);
 
         // Selected unit command panel: "Prophet" name, and its unit/portrait command card.
+        Assert.True(analyzer.IsProphetSelected(image));
         var selectedUnitName = analyzer.ExtractSelectedUnitName(image);
         Assert.Contains("Prophet", selectedUnitName);
+
+        var buildable = analyzer.DetectProphetBuildableUnits(image);
+        Assert.Equal(6, buildable.Count);
+        Assert.Equal("Harpy", buildable.First(u => u.Slot == "Q").UnitName);
+        Assert.Equal("Giant Spider", buildable.First(u => u.Slot == "W").UnitName);
+        Assert.Equal("Dark Priest", buildable.First(u => u.Slot == "E").UnitName);
+        Assert.Equal("Furbolg", buildable.First(u => u.Slot == "R").UnitName);
+        Assert.Equal("Warden", buildable.First(u => u.Slot == "A").UnitName);
+        Assert.Equal("Phantom", buildable.First(u => u.Slot == "S").UnitName);
 
         var slots = analyzer.ExtractUnitPortraitSlots(image);
         Assert.Equal(6, slots.Count);
         Assert.True(slots.Count(s => s.HasPortrait) >= 4, "Expected at least 4 filled unit portrait slots.");
+    }
+
+    [Fact]
+    public void ProphetCommanderUser_detects_prophet_and_buildable_units()
+    {
+        using var image = LoadTestScreenshot("prophet_commander_user.png");
+        var analyzer = new War3VisionAnalyzer();
+
+        Assert.True(analyzer.IsProphetSelected(image));
+
+        var units = analyzer.DetectProphetBuildableUnits(image);
+        _output?.WriteLine($"Detected {units.Count} buildable units:");
+        foreach (var u in units)
+        {
+            _output?.WriteLine($"  {u}");
+        }
+        Assert.Equal(6, units.Count);
+
+        var q = units.FirstOrDefault(u => u.Slot == "Q");
+        Assert.NotNull(q);
+        Assert.Equal("Troll Fighter", q.UnitName);
+        Assert.True(q.Confidence > 0.60, $"Expected confidence > 0.60, got {q.Confidence}");
+
+        var w = units.FirstOrDefault(u => u.Slot == "W");
+        Assert.NotNull(w);
+        Assert.Equal("Moon Guard", w.UnitName);
+        Assert.True(w.Confidence > 0.60, $"Expected confidence > 0.60, got {w.Confidence}");
+
+        var e = units.FirstOrDefault(u => u.Slot == "E");
+        Assert.NotNull(e);
+        Assert.Equal("Ranger", e.UnitName);
+        Assert.True(e.Confidence > 0.60, $"Expected confidence > 0.60, got {e.Confidence}");
+
+        var r = units.FirstOrDefault(u => u.Slot == "R");
+        Assert.NotNull(r);
+        Assert.Equal("Bowman", r.UnitName);
+        Assert.True(r.Confidence > 0.60, $"Expected confidence > 0.60, got {r.Confidence}");
+
+        var a = units.FirstOrDefault(u => u.Slot == "A");
+        Assert.NotNull(a);
+        Assert.Equal("Apparition", a.UnitName);
+        Assert.True(a.Confidence > 0.60, $"Expected confidence > 0.60, got {a.Confidence}");
+
+        var s = units.FirstOrDefault(u => u.Slot == "S");
+        Assert.NotNull(s);
+        Assert.Equal("Carrion Spitter", s.UnitName);
+        Assert.True(s.Confidence > 0.60, $"Expected confidence > 0.60, got {s.Confidence}");
+    }
+
+    [Fact]
+    public void NonProphetScreenshot_returns_no_buildable_units()
+    {
+        var screenshots = new[]
+        {
+            "screenshot_20260529_155339_369.png",
+            "screenshot_20260529_204846_214.png",
+            "screenshot_20260529_205529_943.png"
+        };
+
+        var analyzer = new War3VisionAnalyzer();
+        foreach (var sc in screenshots)
+        {
+            using var image = LoadTestScreenshot(sc);
+            var name = analyzer.ExtractSelectedUnitName(image);
+            _output?.WriteLine($"Screenshot '{sc}' selected unit: '{name}'");
+            if (!name.Contains("Prophet", StringComparison.OrdinalIgnoreCase))
+            {
+                Assert.False(analyzer.IsProphetSelected(image));
+                var units = analyzer.DetectProphetBuildableUnits(image);
+                Assert.Empty(units);
+            }
+        }
     }
 
     [Fact]

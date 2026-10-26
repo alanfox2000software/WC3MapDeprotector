@@ -72,6 +72,7 @@
     <None Update="RuntimeDependencies\GameVersionCompatability.rtf">
       <CopyToOutputDirectory>Always</CopyToOutputDirectory>
     </None>
+    <None Include="War3AI\Icons\**" CopyToOutputDirectory="PreserveNewest" />
     <None Update="RuntimeDependencies\listfile.zip">
       <CopyToOutputDirectory>Always</CopyToOutputDirectory>
     </None>

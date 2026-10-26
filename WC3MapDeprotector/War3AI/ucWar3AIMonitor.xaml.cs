@@ -130,6 +130,7 @@ namespace WC3MapDeprotector.War3AI
                 using var resourcesImage = new Bitmap(screenshot);
                 using var levelImage = _monitor.Analyzer.GetCloneLevelIndicator(screenshot);
                 using var scoreboardImage = _monitor.Analyzer.GetCloneScoreboard(screenshot);
+                using var prophetImage = new Bitmap(screenshot);
 
                 var resourcesTask = Task.Run(() => Measure(() =>
                     _monitor.Analyzer.ExtractHudResourceStats(resourcesImage)));
@@ -137,13 +138,16 @@ namespace WC3MapDeprotector.War3AI
                     _monitor.Analyzer.ExtractLevelIndicator(levelImage, shouldClone: false)));
                 var scoreboardTask = Task.Run(() => Measure(() =>
                     _monitor.Analyzer.ExtractScoreboardText(scoreboardImage, shouldClone: false)));
+                var prophetTask = Task.Run(() => Measure(() =>
+                    _monitor.Analyzer.DetectProphetBuildableUnits(prophetImage)));
 
-                await Task.WhenAll(resourcesTask, levelTask, scoreboardTask);
+                await Task.WhenAll(resourcesTask, levelTask, scoreboardTask, prophetTask);
 
                 totalStopwatch.Stop();
                 var resources = resourcesTask.Result;
                 var level = levelTask.Result;
                 var scoreboard = scoreboardTask.Result;
+                var prophet = prophetTask.Result;
 
                 var sb = new StringBuilder();
                 sb.AppendLine("=== Analysis Results ===");
@@ -151,6 +155,15 @@ namespace WC3MapDeprotector.War3AI
                 sb.AppendLine($"WoodOrCrystal: {resources.Result.WoodOrCrystal}");
                 sb.AppendLine($"Food: {resources.Result.FoodCurrent}/{resources.Result.FoodMax}");
                 sb.AppendLine($"Level: {level.Result}");
+                if (prophet.Result.Count > 0)
+                {
+                    sb.AppendLine("Prophet Commander Detected:");
+                    sb.AppendLine("Buildable Units:");
+                    foreach (var u in prophet.Result)
+                    {
+                        sb.AppendLine($"  [{u.Slot}] {u.UnitName} (Match: {u.Confidence:P0})");
+                    }
+                }
                 sb.AppendLine("Scoreboard:");
                 sb.AppendLine(scoreboard.Result);
                 sb.AppendLine();
@@ -158,6 +171,7 @@ namespace WC3MapDeprotector.War3AI
                 sb.AppendLine($"HudResourceStats: {resources.Elapsed.TotalMilliseconds:F0} ms");
                 sb.AppendLine($"LevelIndicator: {level.Elapsed.TotalMilliseconds:F0} ms");
                 sb.AppendLine($"ScoreboardText: {scoreboard.Elapsed.TotalMilliseconds:F0} ms");
+                sb.AppendLine($"ProphetUnits: {prophet.Elapsed.TotalMilliseconds:F0} ms");
                 sb.AppendLine($"Total: {totalStopwatch.Elapsed.TotalMilliseconds:F0} ms");
                 AppendOutput(sb.ToString());
 

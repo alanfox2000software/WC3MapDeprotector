@@ -18,6 +18,7 @@
     <ProjectReference Include="..\WC3MapDeprotector\WC3MapDeprotector.csproj" />
   </ItemGroup>
   <ItemGroup>
+    <None Include="..\WC3MapDeprotector\War3AI\Icons\**" Link="War3AI\Icons\%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <None Include="TestData\HELLHALT--v5.0.80fix.w3x" CopyToOutputDirectory="PreserveNewest" />
     <None Include="TestData\War3AI\*.png" CopyToOutputDirectory="PreserveNewest" />
     <None Include="..\WC3MapDeprotector\RuntimeDependencies\**" Link="RuntimeDependencies\%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
