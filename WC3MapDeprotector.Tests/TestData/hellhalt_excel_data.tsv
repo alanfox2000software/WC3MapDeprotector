@@ -1,0 +1,108 @@
+Units	Unup / Up	Gold	Upgrade	Upgrade 2	Total Gold Cost	Attack Type	Armor Type	Dmg Value m	Attack Speed	Range	Armour Value	Hp Value	Ability/Aura	DPS	DPS/Gold	Can hold lvl 1?	Dps for lvl 1	Value 1	Rank / Note
+Bone Warrior	Unup	15			15	Normal	Medium	4 - 5	0.6	90	3	70	Frenzy	6.7 - 8.3	0.45 - 0.55	maybe	124 - 155	465	465,675
+Nightcrawler	Unup	35	110		145	Pierce	Medium	32 - 38	0.35	500	3	465	Sticky Webs-  Attacks slow enemies' movement by 35% and attack by 35% for 6 seconds. Air units only.	91.4 - 108.6	0.63 - 0.75	maybe	96 - 114	435	3 up middle separated, 5 on 2
+Carrion spitter	Unup	35			35	Pierce	Medium	12 - 17	0.8	500	3	115	None	15 - 21.3	0.43 - 0.61	no	159.4 - 225.9	465	3 up middle separated, 5 on 2
+Admiral	Up	35	110		145	Normal	Medium	153 - 173	1.5	90	3	1235	Superiority - Increases nearby allied units damage by 12%	102 - 115.3	0.7 - 0.8	no	490.7 - 554.8	465	
+Alpha Male	Up	25	50	140	215	Pierce	Medium	76 - 87	0.7	325	3	900	Throw Net,Fury	108.6 - 124.3	0.51 - 0.58	no	164.4 - 188.2	465	
+Apparition (to Gravekeeper)	Unup	250	140		390	Pierce	Medium	120 - 160	1	500	3	665		120 - 160	0.31 - 0.41	no	143.1 - 190.8	465	
+Archmage (Hero)	Unup	350			350	Chaos	Hero	90 - 90	1.2	525		375	Brilliance Aura - Increase nearby friendly units' mana regeration by 2% of max mana per second (AoE 550)	75 - 75	0.21 - 0.21	no	119.6 - 119.6	465	
+Captain	Upup	110	190		300	Normal	Medium	60 - 72	1.5	90	3	585	Leadership - Increases nearby allied units damage by 7%	40 - 48	0.13 - 0.16	no	93 - 111.6	465	
+Colt	Upup	20	115		135	Normal	Unarmored	10 - 12	0.75	90	3	115		13.3 - 16	0.1 - 0.12	no	34.4 - 41.3	465	
+Gravekeeper (from Apparition)	Upup	250	200		450	Pierce	Medium	220 - 270	1	500	3	1025		220 - 270	0.49 - 0.6	no	227.3 - 279	465	
+Mines		10	70	125	205	Normal	Heavy	79 - 89			3			#DIV/0!	#DIV/0!	no	179.2 - 201.9	465	play until 15 at lvl 1 3 mines 70
+Moon Guard(Warden)		300	350		650	Normal	Heavy	79 - 89	0.54	90	3	1425	Fan of Knives - The Moon Guard hurls a flurry of knives, damaging nearby enemies. Each knife does 60 spell damage. Max 7 targets.	146.3 - 164.8	0.23 - 0.25	no	56.5 - 63.7	465	good until 6, bad 7+
+SteamRoller		305			305	Siege	Fortified	130 - 150	1	180		1350	Goblin Driver	130 - 150	0.43 - 0.49	no	198.2 - 228.7	465	
+Tempest	Unup	140			140	Siege	Heavy	30 - 40	0.44	300	3	600	n/a	68.2 - 90.9	0.49 - 0.65	no	99.6 - 132.9	465	11 ea rev better
+Tribeshunter (from Tribesman)		25	50	140	215	Pierce	Medium	35 - 46	0.75	325	3	385		46.7 - 61.3	0.22 - 0.29	no	75.7 - 99.5	465	
+Trident (from Komodo)		180	210		390	Normal	Medium	140 - 160	0.6	90	3	1900	"Submerge - Submerges itself into water, temporarily avoiding damage for 1.5 seconds. After resurfacing, gains 45% attack speed and 10% move speed for 4.5 seconds.
+
+Greater Concussion - Each attack has a 30% chance to deal 300 damage and stun for 4(1) seconds."	233.3 - 266.7	0.6 - 0.68	no	166.9 - 190.8	465	Good until 14
+Troll Champion	Up	135	220		355	Normal	Medium	105 - 117	0.95	500	3	1000	"Endurance Aura -
+Increases nearby friendly units' movement speed by <AOae,DataA1,%>% and attack rate by <AOae,DataB1,%>%."",""Increases nearby friendly units' movement speed by <AOae,DataA2,%>% and attack rate by <AOae,DataB2,%>%."",""Increases nearby friendly units' movement speed by <AOae,DataA3,%>% and attack rate by <AOae,DataB3,%>%."	110.5 - 123.2	0.31 - 0.35	no	137.5 - 153.3	465	
+Tuskarr Spearman (from Tuskarr )	Up	15	80		95	Pierce	Medium	16 - 17	0.4	650	3	280	Adds 12 cold damage to each attack, slowing a target enemy unit's movement by 60%	40 - 42.5	0.42 - 0.45	no	78.3 - 83.2	465	
+Warden (from Moon Guard)		300	350		650	Normal	Medium	110 - 140	0.45	90	3	2330	"Healing Herbs - Slashing through the battlefield the Warden uses healing herbs to mend her wounds faster. Gains 240 HP regeneration while using Shadow Operative
+
+Shadow Operative - Every time the Warden is attacked her knowledge of the battlefield broadens gaining 1 mana. When at full mana, the Warden disappears and reappears next to an enemy hurling a flurry of knives, damaging nearby enemies. Each knife does 80 spell damage. max 9 target. After 3 seconds she returns to her initial location.Passively provides Warden 10% chance to evade attacks against her.
+
+Ninjutsu - A Master Assassin, she has a 25%(10%) chance to deal 50%(20%) of the targets current HP as damage. The damage and chance is reduced vs Bosses and Champions"	244.4 - 311.1	0.38 - 0.48	no	78.7 - 100.2	465	good until 6, bad 7+
+Watcher (Violet)	Unup	80	120		200	Magic	Light	36 - 42	0.9	300	3	335	n/a	40 - 46.7	0.2 - 0.23	no	83.7 - 97.7	465	
+Wyvern		180	200		380	Pierce	Medium	 98 - 98	1	500	3	700	n/a	98 - 98	0.26 - 0.26	no	119.9 - 119.9	465	
+Yggdrasil	Unup	290	340		630	Magic	Fortified	91 - 102	0.8	180	3	1250	Sacred Blessing	113.8 - 127.5	0.18 - 0.2	no	67.2 - 75.3	465	
+Zeus (Infantry)	Up	60	155		215	Pierce	Light	16 - 18	0.22	800	3	450	Power Surge - Unleashes a bolt of deadly energy dealing 80 damage. Each time Zeus attacks, he gains 1 mana.	72.7 - 81.8	0.34 - 0.38	no	34.6 - 38.9	465	
+Pandaren (from FrostWolf )	Up	45	135		180	Normal	Medium	49 - 52	0.48	100	3	800		102.1 - 108.3	0.57 - 0.6	no	126.6 - 134.3	465	405 – 585(?) – 900(?) – 1035(?)
+Thunderbird (from Sprite)	Up	80	155		235	Magic	Heavy	170 - 190	2.1	300	3	1220	"Faerie Luck - Gives a 15% chance to dodge an attack
+Aftershock - Shocks a nearby enemy for 90 spell damage with each attack."	81 - 90.5	0.34 - 0.39	no	336.4 - 376	465	
+Dark Priest		325			325									#VALUE!		no	#VALUE!	465	
+Ranger		40	115		155									#VALUE!	#VALUE!	no	#VALUE!	465	
+Medicine Man		110			110									#VALUE!	#VALUE!	no	#VALUE!	465	
+Necromancer (Ghost)		135	425	S	560									#VALUE!	#VALUE!	no	#VALUE!	465	S, 3 hold 1 (can spawn 3 on lvl 1, 4 on 2, 7 on 3, 8+1up on 4, other 2 up for 5, on 6 back with ghost)
+Necromancer (Necrolite)		135	255	S	390									#VALUE!	#VALUE!	no	#VALUE!	465	2
+Dark Ranger (Hero)		135			135			55 - 55	0.85	500		425	Darkness Aura - Decreases the damage of nearby enemies by 8% (AoE 700)	64.7 - 64.7	0.48 - 0.48	no	189.4 - 189.4	465	
+Death Knight (Hero)		350			350			85 - 85	1.15	180		600	Unholy Aura - Increase nearby friendly units' movement speed by 15% and life regeneration rate by 7hp/s (AoE 600)	73.9 - 73.9	0.21 - 0.21	no	112.9 - 112.9	465	
+Destroyer (from Pyro -> Infantry)		60	185	170	415	Chaos	Heavy	64 - 68	0.45	235	3	5580	Triple Attack - Every 3 shot dealing trple attack with Fire ball. Every ball dealing 50 damage	142.2 - 151.1	0.34 - 0.36	no	71.7 - 76.2	465	
+Dragon aspect		265	320		585	Normal	Heavy	232 - 253	1.3	350	3	2575	Whitefire - attacks deal small splash damage to both ground and air units	178.5 - 194.6	0.31 - 0.33	no	184.4 - 201.1	465	
+GateGuard		80	150	270	500	Normal	Heavy	24 - 37	1	90		500	Conjure Fiend	24 - 37	0.05 - 0.07	no	22.3 - 34.4	465	4 hold 1
+Goblin Mechanic		40			40	Normal	Medium	15 - 17	0.8	90 (melee)		300		18.8 - 21.3	0.47 - 0.53	no	174.4 - 197.6	465	
+Flying Machine			185		185									#VALUE!	#VALUE!	no	#VALUE!	465	
+Goblin Scientist		80		200	280									#VALUE!	#VALUE!	no	#VALUE!	420	2 up, 1 unup
+Grizzly		180	205		385									#VALUE!	#VALUE!	no	#VALUE!	465	
+Halfbreed			350		350									#VALUE!	#VALUE!	no	#VALUE!	465	
+Harpy		70			70									#VALUE!	#VALUE!	no	#VALUE!	465	
+Helicopter					0	Magic	Medium	100 - 140			3	1200	Advanced Telescope - An aura that gives nearby friendly units a 24% bonus damage to their ranged attacks	#DIV/0!	#DIV/0!	no	#DIV/0!	465	
+Helicopter (unup)					0							600	Telescope - An aura that gives nearby friendly units a 11% bonus damage to their ranged attacks	#VALUE!	#VALUE!	no	#VALUE!	465	
+Ice Troll		80	150		230									#VALUE!	#VALUE!	no	#VALUE!	465	
+Mermaid					0									#VALUE!	#VALUE!	no	#VALUE!	465	
+NeoTank		360			360									#VALUE!	#VALUE!	no	#VALUE!	465	
+Priest		130			130									#VALUE!	#VALUE!	no	#VALUE!	465	
+Elite Archer	Up	50	160		210	Pierce	Light	16 - 18	0.77	600	3	650	Multishot - Fires arrows at multiple targets each time.	20.8 - 23.4	0.1 - 0.11	yes	35.4 - 39.9	465	push 1 wisp 1 ea, reset unup on 1, on 3 you need 5 esa up
+Infantry ( Zeus )		60	155		215	Pierce	Light	16 - 20	0.6	600	3	160	None	26.7 - 33.3	0.12 - 0.15	yes	34.6 - 43.3	465	2 pyros 1, 1 destroyer 1 pyro 2, 2 destroyer 3 (no sent), same 4 (no sent)
+Oceanus (Aqua Spirit )	Up	50	130		180	Normal	Medium	57 - 65	0.8	375	3	575		71.3 - 81.3	0.4 - 0.45	yes	147.3 - 167.9	465	lvl 1 410 (2 up, 1 unup);;2 up hold 1, 3 up hold 2
+Ogre Basher		30	105		135	Siege	Heavy	11 - 13	0.78	90	3	325	Club Smash - Each attack has a 25% chance to deal 20 bonus damage and stun for 1.5 seconds. Duration is reduced to 0.15sec on bosses.	14.1 - 16.7	0.1 - 0.12	yes	24.4 - 28.9	300	300, 390, 780, 900,1590 (no wall, no up)
+Tribesman		25	50	140	215	Normal	Unarmored	31 - 43	1	100		130	n/a	31 - 43	0.14 - 0.2	yes	43.3 - 60	300	300 spawn unup hold lvl 1, 475 lvl 2, 650 lvl 3
+Wanderer (soul of hero)		50	120		170	Normal	Medium	20 - 22	0.75	90	3	285	n/a	26.7 - 29.3	0.16 - 0.17	yes	41.2 - 45.3	350	350 hold 1 unup
+FrostWolf (to Pandaren)	Unup	45	135		180	Normal	Medium	25 - 30	1.5	100	3	375	Bleeding - Activates when HP falls below 50%. Bleeding deals 30 damage per second and reduce attack speed of target by 35%. Duration 6 seconds. Damage: Magic	16.7 - 20	0.09 - 0.11	yes	64.6 - 77.5	465	
+Violet (from Watcher )	Up	80	120		200	Magic	Medium	51 - 61	0.8	300	3	900	Blue Wind - Sends currents of wind at nearby enemies, dealing 15 spell damage each gust (4 gusts per second)	63.8 - 76.3	0.32 - 0.38	yes	118.6 - 141.8	465	
+Lord of Death ( Lod )		320	350		670	Chaos	Medium	35 - 45	0.5	400		845	Invoke Inferno	70 - 90	0.1 - 0.13	yes	16.7 - 21.5	320	S
+Guardian	Up	20	95		115	Normal	Heavy	53 - 64	1.4	120	3	765	Entangle - Entangles a neaby unit, immobilizing it and dealing 55 spell damage per second. Lasts 10(4) seconds	37.9 - 45.7	0.33 - 0.4	yes	175.1 - 211.5	380	Only lvl 1, 4 ups (don't build after)
+"Unleashed Spirit
+ (from Constrained Spirit)"	Unup	125	180		305	Chaos	Enchanted	148 - 158	0.9	350	3	920	Duality - Confuses the enemy by creating an illusion, illusion deal 50% and take 200% damage. Lasts 15 seconds.	164.4 - 175.6	0.54 - 0.58	yes	182 - 194.3	375	3 unup hold 1, 2 up hold 2, 3 up (total) on 3, same on 4
+Gnoll Warrior		10			10	Normal	Light	6 - 8	0.83	90	3	90		7.2 - 9.6	0.72 - 0.96	yes	186 - 248	310	310/360 1, 510 2, 700 3
+Peasant		15	95		110	Normal	Light	6 - 9	0.7	90	3	175		8.6 - 12.9	0.08 - 0.12	yes	19.6 - 29.5	360	360, 510, 765, 1400
+Proton		20			20	Chaos	Light	13 - 13	0.7	250	3	100		18.6 - 18.6	0.93 - 0.93	yes	234 - 234	360	360, 480(520), 800, 1200, 1460
+Archer (EA, Elite Archer)	Unup	50	160		210	Pierce	Light	12 - 13	0.5	600	3	180		24 - 26	0.11 - 0.12	yes	24 - 26	420	push 1 wisp 1 ea, reset unup on 1, on 3 you need 5 esa up
+Wild Boar (from Boar)	Up	25	125		150	Pierce	Heavy	88 - 92	0.7	315	3	595	n/a	125.7 - 131.4	0.84 - 0.88	yes	264 - 276	450	3 uped hold 1, same 2, 6 up (900) on 3, 7 up on 4
+Aqua Spirit (to Oceanus)	Unup	50	130		180	Normal	Medium	13 - 18	0.8	375	3	200		16.3 - 22.5	0.09 - 0.13	yes	29.6 - 41	410	lvl 1 410 (2 up, 1 unup);;2 up hold 1, 3 up hold 2
+Acolyte (to Revenant)	Unup	20	80		100			8 - 9	0.8	350	3	105		10 - 11.3	0.1 - 0.11	yes	32 - 36	400	400 unup should hold? 580 only up, 1060 only up
+Ent	Unup	20	95		115	Normal	Heavy	11 - 13	1.4	90	3	155		7.9 - 9.3	0.07 - 0.08	yes	36.3 - 43	380	Only lvl 1, 4 ups (don't build after)
+Constrained Spirit (to Unleashed Spirit)	Upup	125	180		305	Chaos	Fortified	41 - 47	0.8	300	3	550	None	51.3 - 58.8	0.17 - 0.19	yes	50.4 - 57.8	375	3 unup hold 1, 2 up hold 2
+Tuskarr (to Tuskarr Spearman)	Unup	15	80		95	Normal	Medium	16 - 17	0.4	100	3	95		40 - 42.5	0.42 - 0.45	yes	60.6 - 64.4	360	360 or 315 – 535 – 765 – ~1300 / 1260+ , 1560/1700
+Boar (to Wild Boar)	Unup	25	125		150	Siege	Unarmored	33 - 37	1.6	90	3	130		20.6 - 23.1	0.14 - 0.15	yes	99 - 111	450	3 uped hold 1, same 2, 6 up (900) on 3, 7 up on 4
+Furbolg		130	165	165	460									#VALUE!	#VALUE!	yes	#VALUE!	465	
+Ghoul (Frenzy Ghoul, scarecrow)		60	90	225	375									#VALUE!	#VALUE!	yes	#VALUE!	465	
+Giant Spider		360	440		800									#VALUE!	#VALUE!	yes	#VALUE!	465	
+Hatchling		10	50		60									#VALUE!	#VALUE!	yes	#VALUE!	360	
+Hawk					0									#VALUE!	#VALUE!	yes	#VALUE!	465	
+HedgeDog		65	135		200									#VALUE!	#VALUE!	yes	#VALUE!	465	5 325 value hold 1
+Peewee		15			15									#VALUE!	#VALUE!	yes	#VALUE!	255	only mid 255 on 1 (360 on solo), 390 2, 525 3, 855 4, 1260 5
+Sea Giant		280	340		620									#VALUE!	#VALUE!	yes	#VALUE!	465	not alone 1
+Sentry (saber)		80	160		240									#VALUE!	#VALUE!	yes	#VALUE!	400	400 value hold 1
+Guardian of death		320	380		700	Normal	Heavy	121 - 143			3	1550		#DIV/0!	#DIV/0!		80.4 - 95	465	
+Komodo(Tridents)		180	210		390	Normal	Medium	63 - 74			3	920		#DIV/0!	#DIV/0!		75.1 - 88.2	465	Good until 14
+Mudman		130	210	F	340	Normal	Heavy	75 - 81	1.1	90		1010		68.2 - 73.6	0.2 - 0.22		102.6 - 110.8	465	F
+NightMare		215	240		455	Normal	Unarmored	15 - 45	0.25	90		995	Shadow Walker	60 - 180	0.13 - 0.4		15.3 - 46	465	
+Orc Warlock		60	120		180	Magic	Light	42 - 46			3			#DIV/0!	#DIV/0!		108.5 - 118.8	465	
+Polar Bear(magnataur)		130	170		300	Siege	Medium	45 - 47			3	600		#DIV/0!	#DIV/0!		69.8 - 72.9	465	
+Priestess of the Moon (Hero)		350			350	Siege	Medium	75 - 75	1.05	475		400	Trueshot Aura - An Aura that gives friendly nearby units a 7% bonus damage to their ranged attacks (AoE 525)	71.4 - 71.4	0.2 - 0.2		99.6 - 99.6	465	
+Pyro (from Infantry)		60	170		230	Chaos	Heavy	48 - 52	0.45	235	3	3045	n/a	106.7 - 115.6	0.46 - 0.5		97 - 105.1	465	
+Spawn of dragon (Dragon aspect)		265	320		585	Normal	Heavy	141 - 159	1.44	90	3	1360	Circle Slash - Attack deal very small splash damage to ground units	97.9 - 110.4	0.17 - 0.19		112.1 - 126.4	465	
+Sprite (into Thunderbird)		80	155		235	Magic	Light	22 - 36	0.66	300	3	360	Faerie Luck - Gives a 15% chance to dodge an attack.	33.3 - 54.5	0.14 - 0.23		43.5 - 71.2	465	
+Death Dragon		320	380		700	Normal	Heavy	313 - 328			3	2600		#DIV/0!	#DIV/0!		207.9 - 217.9	465	
+Deploy Furbolg		130	165	165	460									#VALUE!	#VALUE!		#VALUE!	465	
+Meat wagon ( Plague )		70	140	285	495									#VALUE!	#VALUE!		#VALUE!	465	990
+Nightsaber		80	160		240									#VALUE!	#VALUE!		#VALUE!	465	
+Orc Warrior (Wolv)		20	80	150	250									#VALUE!	#VALUE!		#VALUE!	465	comb + Furb work within 17
+Phantom (hellraiser)		125	130	165	420									#VALUE!	#VALUE!		#VALUE!	465	3 should hold 1
+Raider		90	75		165									#VALUE!	#VALUE!		#VALUE!	465	F  360 don't hold 1
+Revenant (from Acolyte)	Up	20	80		100	Magic	Light	3			3			#VALUE!	#VALUE!		#VALUE!	465	
+Servant		35			35									#VALUE!	#VALUE!		#VALUE!	465	
+Skeleton		15	90	140	245									#VALUE!	#VALUE!		#VALUE!	465	

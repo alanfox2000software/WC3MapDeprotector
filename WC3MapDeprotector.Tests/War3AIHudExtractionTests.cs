@@ -463,4 +463,129 @@ Eastern Alive None
         Assert.Equal(18, specter.HoldWaves.Mid["1"].Amount);
         Assert.Equal(450, specter.HoldWaves.Mid["1"].GoldValue);
     }
+
+    [Fact]
+    public void HellhaltUnitDatabase_can_parse_tsv_and_import_excel_data()
+    {
+        var tsvPath = Path.Combine(AppContext.BaseDirectory, "TestData", "hellhalt_excel_data.tsv");
+        if (!File.Exists(tsvPath))
+        {
+            tsvPath = Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "TestData", "hellhalt_excel_data.tsv");
+        }
+        Assert.True(File.Exists(tsvPath), $"TSV file not found at {tsvPath}");
+
+        var tsvText = File.ReadAllText(tsvPath);
+        var rows = HellhaltUnitDatabase.ParseTsvRows(tsvText);
+        Assert.True(rows.Count >= 90, $"Expected >= 90 rows, got {rows.Count}");
+
+        // Multi-line cell check
+        var unleashedRow = rows.FirstOrDefault(r => r[0].Contains("Unleashed Spirit"));
+        Assert.NotNull(unleashedRow);
+        Assert.Contains("Constrained Spirit", unleashedRow[0]);
+
+        // Temporary JSON file for isolated import testing
+        var tempJsonPath = Path.Combine(Path.GetTempPath(), $"hellhalt_test_{Guid.NewGuid():N}.json");
+        try
+        {
+            var db = new HellhaltUnitDatabase(tempJsonPath);
+            int imported = db.ImportFromTsv(tsvText, autoSave: true);
+            Assert.True(imported >= 70, $"Expected at least 70 units imported, got {imported}");
+
+            // Verify Bone Warrior
+            var boneWarrior = db.GetUnit("Bone Warrior");
+            Assert.NotNull(boneWarrior);
+            Assert.Equal(15, boneWarrior.GoldCost);
+            Assert.Equal(0.6, boneWarrior.AttackCooldown);
+            Assert.Equal(90, boneWarrior.Range);
+            Assert.Equal(4, boneWarrior.DamageMin);
+            Assert.Equal(5, boneWarrior.DamageMax);
+            Assert.Equal("Normal", boneWarrior.DamageType);
+            Assert.Equal("Medium", boneWarrior.ArmorType);
+            Assert.Equal("maybe", boneWarrior.CanHoldLevel1);
+            Assert.Equal(465, boneWarrior.ValueForLevel1);
+            Assert.Equal("465,675", boneWarrior.StrategyNotes);
+            Assert.Equal("Frenzy", boneWarrior.AbilityAura);
+
+            // Verify Nightcrawler
+            var nightcrawler = db.GetUnit("Nightcrawler");
+            Assert.NotNull(nightcrawler);
+            Assert.Equal(35, nightcrawler.GoldCost);
+            Assert.Equal(110, nightcrawler.UpgradeCost);
+            Assert.Equal(145, nightcrawler.TotalGoldCost);
+            Assert.Equal("Piercing", nightcrawler.DamageType);
+            Assert.Equal(500, nightcrawler.Range);
+            Assert.Equal("maybe", nightcrawler.CanHoldLevel1);
+            Assert.Contains("Sticky Webs", nightcrawler.AbilityAura);
+
+            // Verify Apparition & Gravekeeper upgrade chain
+            var apparition = db.GetUnit("Apparition");
+            Assert.NotNull(apparition);
+            Assert.Contains(apparition.UpgradesTo, u => u.Name.Equals("Gravekeeper", StringComparison.OrdinalIgnoreCase));
+
+            var gravekeeper = db.GetUnit("Gravekeeper");
+            Assert.NotNull(gravekeeper);
+            Assert.Contains(gravekeeper.UpgradesFrom, u => u.Name.Equals("Apparition", StringComparison.OrdinalIgnoreCase));
+            Assert.Equal(250, gravekeeper.GoldCost);
+            Assert.Equal(200, gravekeeper.UpgradeCost);
+            Assert.Equal(450, gravekeeper.TotalGoldCost);
+
+            // Verify Warden & Moon Guard
+            var warden = db.GetUnit("Warden");
+            Assert.NotNull(warden);
+            Assert.Contains(warden.UpgradesFrom, u => u.Name.Equals("Moon Guard", StringComparison.OrdinalIgnoreCase));
+            Assert.Equal(2330, warden.HitPoints);
+            Assert.Equal("good until 6, bad 7+", warden.StrategyNotes);
+
+            // Verify handling of Excel error formulas
+            var helicopter = db.GetUnit("Helicopter");
+            Assert.NotNull(helicopter);
+            Assert.True(helicopter.Dps == 0 || helicopter.Dps > 0);
+            Assert.Null(helicopter.DpsText); // #DIV/0! was stripped
+        }
+        finally
+        {
+            if (File.Exists(tempJsonPath))
+            {
+                File.Delete(tempJsonPath);
+            }
+        }
+    }
+
+    [Fact]
+    public void HellhaltUnitDatabase_can_update_main_json_database_from_tsv()
+    {
+        var jsonPath = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", "WC3MapDeprotector", "War3AI", "Data", "hellhalt_units.json"));
+        if (!File.Exists(jsonPath))
+        {
+            jsonPath = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "War3AI", "Data", "hellhalt_units.json"));
+        }
+        Assert.True(File.Exists(jsonPath), $"jsonPath not found: {jsonPath}");
+
+        var tsvPath = Path.Combine(AppContext.BaseDirectory, "TestData", "hellhalt_excel_data.tsv");
+        if (!File.Exists(tsvPath))
+        {
+            tsvPath = Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "TestData", "hellhalt_excel_data.tsv");
+        }
+        Assert.True(File.Exists(tsvPath), $"tsvPath not found: {tsvPath}");
+
+        var db = new HellhaltUnitDatabase(jsonPath);
+        int initialCount = db.Count;
+        int imported = db.ImportFromTsvFile(tsvPath, autoSave: true);
+        _output?.WriteLine($"Imported {imported} rows into {jsonPath}, count was {initialCount}, now {db.Count}");
+
+        Assert.True(db.Count >= 70, $"Expected at least 70 distinct units in database, got {db.Count}");
+
+        // Ensure Acolyte still has its holdWaves
+        var acolyte = db.GetUnit("Acolyte");
+        Assert.NotNull(acolyte);
+        Assert.True(acolyte.HoldWaves.Mid.Count > 0, "Acolyte should preserve its hold waves");
+        Assert.Equal("yes", acolyte.CanHoldLevel1);
+        Assert.Equal(400, acolyte.ValueForLevel1);
+
+        // Ensure Moon Guard still has Fan of Knives ability
+        var moonGuard = db.GetUnit("Moon Guard");
+        Assert.NotNull(moonGuard);
+        Assert.Contains(moonGuard.Abilities, a => a.Name.Equals("Fan of Knives", StringComparison.OrdinalIgnoreCase));
+        Assert.Equal("good until 6, bad 7+", moonGuard.StrategyNotes);
+    }
 }
