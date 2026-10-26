@@ -51,6 +51,8 @@ namespace WC3MapDeprotector.War3AI
             { "BTNDeepLordRevenant", "Outcast" },
             { "BTNDemoness", "Harlot" },
             { "BTNDragonHawk", "Dragon Hawk" },
+            { "BTNGryphonAviary", "Dragon Hawk" },
+            { "BTNGryphonAviary-Reforged", "Dragon Hawk" },
             { "BTNDruidOfTheClaw", "Halfbreed" },
             { "BTNDruidOfTheTalon", "Druid" },
             { "BTNEnt", "Ent" },
@@ -136,8 +138,16 @@ namespace WC3MapDeprotector.War3AI
         }
 
         private readonly Dictionary<string, Mat> _templates = new(StringComparer.OrdinalIgnoreCase);
+        private readonly Mat _hotkeyCornerMask = CreateHotkeyCornerMask();
         private readonly object _lock = new();
         private bool _disposed;
+
+        private static Mat CreateHotkeyCornerMask()
+        {
+            var mask = new Mat(new OpenCvSharp.Size(48, 48), MatType.CV_8UC1, Scalar.All(255));
+            mask.SubMat(new OpenCvSharp.Rect(0, 0, 16, 16)).SetTo(Scalar.All(0));
+            return mask;
+        }
 
         public int TemplateCount
         {
@@ -202,8 +212,10 @@ namespace WC3MapDeprotector.War3AI
                         }
 
                         var resized = new Mat();
-                        Cv2.Resize(bgr, resized, new OpenCvSharp.Size(48, 48), interpolation: InterpolationFlags.Area);
-                        _templates[unitName] = resized;
+                        Cv2.Resize(bgr, resized, new OpenCvSharp.Size(64, 64), interpolation: InterpolationFlags.Area);
+                        var subMat = new Mat(resized, new OpenCvSharp.Rect(8, 8, 48, 48)).Clone();
+                        resized.Dispose();
+                        _templates[unitName] = subMat;
                     }
                     catch
                     {
@@ -241,8 +253,10 @@ namespace WC3MapDeprotector.War3AI
                 }
 
                 var resized = new Mat();
-                Cv2.Resize(bgr, resized, new OpenCvSharp.Size(48, 48), interpolation: InterpolationFlags.Area);
-                _templates[unitName] = resized;
+                Cv2.Resize(bgr, resized, new OpenCvSharp.Size(64, 64), interpolation: InterpolationFlags.Area);
+                var subMat = new Mat(resized, new OpenCvSharp.Rect(8, 8, 48, 48)).Clone();
+                resized.Dispose();
+                _templates[unitName] = subMat;
             }
         }
 
@@ -266,25 +280,29 @@ namespace WC3MapDeprotector.War3AI
             using var gray = new Mat();
             Cv2.CvtColor(cellMat, gray, ColorConversionCodes.BGRA2GRAY);
 
-            // Check if slot is empty (near black)
+            // Check if slot is empty (near black / unpopulated stone background)
             Cv2.MeanStdDev(gray, out Scalar mean, out Scalar stddev);
-            if (mean.Val0 < 18.0 || stddev.Val0 < 8.0)
+            if (mean.Val0 < 8.0 || stddev.Val0 < 10.0)
             {
                 return null;
             }
 
-            // Inset 8% from borders to remove button bevel/outer frame
-            var insetX = (int)Math.Round(cellBitmap.Width * 0.08);
-            var insetY = (int)Math.Round(cellBitmap.Height * 0.08);
-            var innerW = cellBitmap.Width - 2 * insetX;
-            var innerH = cellBitmap.Height - 2 * insetY;
-            if (innerW <= 0 || innerH <= 0) return null;
-
-            using var innerMat = new Mat(cellMat, new OpenCvSharp.Rect(insetX, insetY, innerW, innerH));
             using var bgr = new Mat();
-            Cv2.CvtColor(innerMat, bgr, ColorConversionCodes.BGRA2BGR);
+            if (cellMat.Channels() == 4)
+            {
+                Cv2.CvtColor(cellMat, bgr, ColorConversionCodes.BGRA2BGR);
+            }
+            else if (cellMat.Channels() == 1)
+            {
+                Cv2.CvtColor(cellMat, bgr, ColorConversionCodes.GRAY2BGR);
+            }
+            else
+            {
+                cellMat.CopyTo(bgr);
+            }
+
             using var candidate = new Mat();
-            Cv2.Resize(bgr, candidate, new OpenCvSharp.Size(48, 48), interpolation: InterpolationFlags.Area);
+            Cv2.Resize(bgr, candidate, new OpenCvSharp.Size(64, 64), interpolation: InterpolationFlags.Area);
 
             string bestMatch = null;
             double bestConfidence = -1.0;
@@ -293,9 +311,8 @@ namespace WC3MapDeprotector.War3AI
             {
                 foreach (var (name, template) in _templates)
                 {
-                    using var tSub = new Mat(template, new OpenCvSharp.Rect(6, 6, 36, 36));
                     using var result = new Mat();
-                    Cv2.MatchTemplate(candidate, tSub, result, TemplateMatchModes.CCoeffNormed);
+                    Cv2.MatchTemplate(candidate, template, result, TemplateMatchModes.CCoeffNormed, _hotkeyCornerMask);
                     Cv2.MinMaxLoc(result, out _, out double maxVal, out _, out _);
 
                     if (maxVal > bestConfidence)
@@ -339,6 +356,7 @@ namespace WC3MapDeprotector.War3AI
         {
             if (_disposed) return;
             _disposed = true;
+            _hotkeyCornerMask?.Dispose();
             lock (_lock)
             {
                 foreach (var mat in _templates.Values)

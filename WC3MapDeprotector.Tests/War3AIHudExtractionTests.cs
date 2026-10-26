@@ -1,5 +1,7 @@
 using System.Drawing;
 using System.Text.RegularExpressions;
+using OpenCvSharp;
+using OpenCvSharp.Extensions;
 using WC3MapDeprotector.War3AI;
 using Xunit.Abstractions;
 
@@ -217,12 +219,12 @@ Eastern Alive None
 
         var buildable = analyzer.DetectProphetBuildableUnits(image);
         Assert.Equal(6, buildable.Count);
-        Assert.Equal("Harpy", buildable.First(u => u.Slot == "Q").UnitName);
-        Assert.Equal("Giant Spider", buildable.First(u => u.Slot == "W").UnitName);
-        Assert.Equal("Dark Priest", buildable.First(u => u.Slot == "E").UnitName);
+        Assert.Equal("Specter", buildable.First(u => u.Slot == "Q").UnitName);
+        Assert.Equal("Carrion Spitter", buildable.First(u => u.Slot == "W").UnitName);
+        Assert.Equal("Phantom", buildable.First(u => u.Slot == "E").UnitName);
         Assert.Equal("Furbolg", buildable.First(u => u.Slot == "R").UnitName);
-        Assert.Equal("Warden", buildable.First(u => u.Slot == "A").UnitName);
-        Assert.Equal("Phantom", buildable.First(u => u.Slot == "S").UnitName);
+        Assert.Equal("Druid", buildable.First(u => u.Slot == "A").UnitName);
+        Assert.Equal("Moon Guard", buildable.First(u => u.Slot == "S").UnitName);
 
         var slots = analyzer.ExtractUnitPortraitSlots(image);
         Assert.Equal(6, slots.Count);
@@ -247,33 +249,33 @@ Eastern Alive None
 
         var q = units.FirstOrDefault(u => u.Slot == "Q");
         Assert.NotNull(q);
-        Assert.Equal("Troll Fighter", q.UnitName);
-        Assert.True(q.Confidence > 0.60, $"Expected confidence > 0.60, got {q.Confidence}");
+        Assert.Equal("Hatchling", q.UnitName);
+        Assert.True(q.Confidence > 0.70, $"Expected confidence > 0.70, got {q.Confidence}");
 
         var w = units.FirstOrDefault(u => u.Slot == "W");
         Assert.NotNull(w);
-        Assert.Equal("Moon Guard", w.UnitName);
-        Assert.True(w.Confidence > 0.60, $"Expected confidence > 0.60, got {w.Confidence}");
+        Assert.Equal("Novice", w.UnitName);
+        Assert.True(w.Confidence > 0.70, $"Expected confidence > 0.70, got {w.Confidence}");
 
         var e = units.FirstOrDefault(u => u.Slot == "E");
         Assert.NotNull(e);
         Assert.Equal("Ranger", e.UnitName);
-        Assert.True(e.Confidence > 0.60, $"Expected confidence > 0.60, got {e.Confidence}");
+        Assert.True(e.Confidence > 0.70, $"Expected confidence > 0.70, got {e.Confidence}");
 
         var r = units.FirstOrDefault(u => u.Slot == "R");
         Assert.NotNull(r);
         Assert.Equal("Bowman", r.UnitName);
-        Assert.True(r.Confidence > 0.60, $"Expected confidence > 0.60, got {r.Confidence}");
+        Assert.True(r.Confidence > 0.70, $"Expected confidence > 0.70, got {r.Confidence}");
 
         var a = units.FirstOrDefault(u => u.Slot == "A");
         Assert.NotNull(a);
-        Assert.Equal("Apparition", a.UnitName);
-        Assert.True(a.Confidence > 0.60, $"Expected confidence > 0.60, got {a.Confidence}");
+        Assert.Equal("Nightmare", a.UnitName);
+        Assert.True(a.Confidence > 0.70, $"Expected confidence > 0.70, got {a.Confidence}");
 
         var s = units.FirstOrDefault(u => u.Slot == "S");
         Assert.NotNull(s);
-        Assert.Equal("Carrion Spitter", s.UnitName);
-        Assert.True(s.Confidence > 0.60, $"Expected confidence > 0.60, got {s.Confidence}");
+        Assert.Equal("Guardian of Death", s.UnitName);
+        Assert.True(s.Confidence > 0.70, $"Expected confidence > 0.70, got {s.Confidence}");
     }
 
     [Fact]
@@ -587,5 +589,53 @@ Eastern Alive None
         Assert.NotNull(moonGuard);
         Assert.Contains(moonGuard.Abilities, a => a.Name.Equals("Fan of Knives", StringComparison.OrdinalIgnoreCase));
         Assert.Equal("good until 6, bad 7+", moonGuard.StrategyNotes);
+    }
+
+    [Fact]
+    public void Prophet_Level3_Screenshot101832_detects_all_six_buildable_units()
+    {
+        using var image = LoadTestScreenshot("screenshot_20261026_101832_991.png");
+        var analyzer = new War3VisionAnalyzer();
+
+        Assert.True(analyzer.IsProphetSelected(image));
+
+        var units = analyzer.DetectProphetBuildableUnits(image);
+        _output?.WriteLine($"Detected {units.Count} buildable units:");
+        foreach (var u in units)
+        {
+            _output?.WriteLine($"  {u}");
+        }
+
+        Assert.Equal(6, units.Count);
+
+        var q = units.FirstOrDefault(u => u.Slot == "Q");
+        Assert.NotNull(q);
+        Assert.Equal("Bone Warrior", q.UnitName);
+        Assert.True(q.Confidence > 0.80, $"Expected confidence > 0.80, got {q.Confidence}");
+
+        var w = units.FirstOrDefault(u => u.Slot == "W");
+        Assert.NotNull(w);
+        Assert.Equal("Goblin Mechanic", w.UnitName);
+        Assert.True(w.Confidence > 0.80, $"Expected confidence > 0.80, got {w.Confidence}");
+
+        var e = units.FirstOrDefault(u => u.Slot == "E");
+        Assert.NotNull(e);
+        Assert.Equal("Meat Wagon", e.UnitName);
+        Assert.True(e.Confidence > 0.80, $"Expected confidence > 0.80, got {e.Confidence}");
+
+        var r = units.FirstOrDefault(u => u.Slot == "R");
+        Assert.NotNull(r);
+        Assert.Equal("Constrained Spirit", r.UnitName);
+        Assert.True(r.Confidence > 0.80, $"Expected confidence > 0.80, got {r.Confidence}");
+
+        var a = units.FirstOrDefault(u => u.Slot == "A");
+        Assert.NotNull(a);
+        Assert.Equal("Knight", a.UnitName);
+        Assert.True(a.Confidence > 0.80, $"Expected confidence > 0.80, got {a.Confidence}");
+
+        var s = units.FirstOrDefault(u => u.Slot == "S");
+        Assert.NotNull(s);
+        Assert.Equal("Dragon Hawk", s.UnitName);
+        Assert.True(s.Confidence > 0.80, $"Expected confidence > 0.80, got {s.Confidence}");
     }
 }

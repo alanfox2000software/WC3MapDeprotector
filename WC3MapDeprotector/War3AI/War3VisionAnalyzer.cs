@@ -72,7 +72,7 @@ namespace WC3MapDeprotector.War3AI
         private static (double X, double Y, double W, double H) GetScoreboardRegion(Bitmap image) =>
             image.Width < 1600 ? ScoreboardRegionLowRes : ScoreboardRegion;
 
-        private static Rectangle GetPixelRegion(Bitmap image, (double X, double Y, double W, double H) region)
+        public static Rectangle GetPixelRegion(Bitmap image, (double X, double Y, double W, double H) region)
         {
             return new Rectangle(
                 (int)(image.Width * region.X),
@@ -561,26 +561,43 @@ namespace WC3MapDeprotector.War3AI
 
         /// <summary>
         /// Slices the 3x4 command card into 12 individual cell bitmaps (indexed by row 0..2 and col 0..3).
+        /// Button coordinates are accurately aligned within the stone HUD command card frame.
         /// The caller is responsible for disposing each bitmap.
         /// </summary>
         public List<(int Row, int Col, Bitmap Bitmap)> ExtractCommandCard3x4Cells(Bitmap image)
         {
             var cells = new List<(int Row, int Col, Bitmap Bitmap)>();
             var gridRegion = GetPixelRegion(image, CommandCard3x4Region);
-            var cellWidth = gridRegion.Width / 4.0;
-            var cellHeight = gridRegion.Height / 3.0;
+
+            // Normalized button placement relative to CommandCard3x4Region (calibrated on Warcraft 3 stone HUD)
+            // Left border padding: 36/440, top border padding: 18/323, pitch: 104/440 and 104/323, button size: 90/440 and 90/323
+            double padLeft = gridRegion.Width * (36.0 / 440.0);
+            double padTop = gridRegion.Height * (18.0 / 323.0);
+            double stepX = gridRegion.Width * (104.0 / 440.0);
+            double stepY = gridRegion.Height * (104.0 / 323.0);
+            double btnW = gridRegion.Width * (90.0 / 440.0);
+            double btnH = gridRegion.Height * (90.0 / 323.0);
 
             for (var r = 0; r < 3; r++)
             {
                 for (var c = 0; c < 4; c++)
                 {
-                    var cx = gridRegion.X + (int)Math.Round(c * cellWidth);
-                    var cy = gridRegion.Y + (int)Math.Round(r * cellHeight);
-                    var cw = (int)Math.Round(cellWidth);
-                    var ch = (int)Math.Round(cellHeight);
-                    var cellRect = new Rectangle(cx, cy, Math.Min(cw, image.Width - cx), Math.Min(ch, image.Height - cy));
-                    var cellCrop = image.Clone(cellRect, image.PixelFormat);
-                    cells.Add((r, c, cellCrop));
+                    var bx = gridRegion.X + (int)Math.Round(padLeft + c * stepX);
+                    var by = gridRegion.Y + (int)Math.Round(padTop + r * stepY);
+                    var bw = (int)Math.Round(btnW);
+                    var bh = (int)Math.Round(btnH);
+
+                    var cellRect = new Rectangle(
+                        Math.Max(0, Math.Min(bx, image.Width - 1)),
+                        Math.Max(0, Math.Min(by, image.Height - 1)),
+                        Math.Min(bw, image.Width - bx),
+                        Math.Min(bh, image.Height - by));
+
+                    if (cellRect.Width > 0 && cellRect.Height > 0)
+                    {
+                        var cellCrop = image.Clone(cellRect, image.PixelFormat);
+                        cells.Add((r, c, cellCrop));
+                    }
                 }
             }
 
