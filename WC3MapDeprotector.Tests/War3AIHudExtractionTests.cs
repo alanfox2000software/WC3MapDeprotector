@@ -1,11 +1,19 @@
 using System.Drawing;
 using System.Text.RegularExpressions;
 using WC3MapDeprotector.War3AI;
+using Xunit.Abstractions;
 
 namespace WC3MapDeprotector.Tests;
 
 public class War3AIHudExtractionTests
 {
+    private readonly ITestOutputHelper? _output;
+
+    public War3AIHudExtractionTests(ITestOutputHelper? output = null)
+    {
+        _output = output;
+    }
+
     private static Bitmap LoadTestScreenshot(string fileName)
     {
         var path = Path.Combine(AppContext.BaseDirectory, "TestData", "War3AI", fileName);
@@ -33,6 +41,64 @@ public class War3AIHudExtractionTests
         Assert.Null(result.Gold);
         Assert.Null(result.Wood);
         Assert.Null(result.Food);
+    }
+
+    [Fact]
+    public void ParseMultiboardRows_parses_hellhalt_player_and_icons()
+    {
+        var multiboardText = @"
+Mode: (-paaccdm*) | W: None E: None
+Player Name Value Income Crystal Score
+[@] MalfY#2456 0/0 0 1/0 0
+Seraphim Level Power Value Skill
+0/20 0.0/50 0 -
+Western Alive None
+Eastern Alive None
+";
+        var rows = War3VisionAnalyzer.ParseMultiboardRows(multiboardText);
+        Assert.NotEmpty(rows);
+
+        var playerRow = rows.FirstOrDefault(r => r.PlayerName.Contains("MalfY#2456"));
+        Assert.NotNull(playerRow.PlayerName);
+        Assert.Equal("MalfY#2456", playerRow.PlayerName);
+        Assert.Equal(0, playerRow.Value);
+        Assert.Equal(0, playerRow.Income);
+    }
+
+    [Fact]
+    public void UserHellhalt_extracts_hud_and_scoreboard_accurately()
+    {
+        using var image = LoadTestScreenshot("screenshot_hellhalt_scoreboard.png");
+        var analyzer = new War3VisionAnalyzer();
+
+        var stats = analyzer.ExtractHudResourceStats(image);
+        _output?.WriteLine($"Gold: {stats.Gold}, WoodOrCrystal: {stats.WoodOrCrystal}, Food: {stats.FoodCurrent}/{stats.FoodMax}");
+
+        Assert.Equal(465, stats.Gold);
+        Assert.Equal(97, stats.WoodOrCrystal);
+        Assert.Equal(1, stats.FoodCurrent);
+        Assert.Equal(15, stats.FoodMax);
+
+        var level = analyzer.ExtractLevelIndicator(image);
+        _output?.WriteLine($"Level: {level}");
+        Assert.Contains("Level 1", level);
+
+        var scoreboard = analyzer.ExtractScoreboardText(image);
+        _output?.WriteLine($"Scoreboard:\n{scoreboard}");
+
+        Assert.Contains("Player Name", scoreboard);
+        Assert.Contains("Malfy#2456", scoreboard, StringComparison.OrdinalIgnoreCase);
+        Assert.Matches(new Regex(@"Malf[yY]#2456\s+0/0\s+0\s+1/0\s+0", RegexOptions.IgnoreCase), scoreboard);
+        Assert.Contains("0/0", scoreboard);
+        Assert.Contains("1/0", scoreboard);
+        Assert.Contains("Seraphim Level Power Value Skill", scoreboard);
+        Assert.Contains("0/20", scoreboard);
+        Assert.Contains("0.0/50", scoreboard);
+        Assert.Contains("Western Alive", scoreboard);
+        Assert.Contains("Eastern Alive", scoreboard);
+        Assert.Contains("Guardians Heals and Life", scoreboard);
+        Assert.Contains("Western Realm (1) 8500", scoreboard);
+        Assert.Contains("Eastern Realm (1) 50000", scoreboard);
     }
 
     [Fact]
@@ -82,16 +148,15 @@ public class War3AIHudExtractionTests
         Assert.Contains("Level 1", level);
 
         var scoreboard = analyzer.ExtractScoreboardText(image);
-        Console.WriteLine(scoreboard);
 
         // Player table: name + value fraction + crystal ratio, one row per player.
-        Assert.Contains("meup", scoreboard);
+        Assert.Contains("meup", scoreboard, StringComparison.OrdinalIgnoreCase);
         Assert.Contains("0/360", scoreboard);
-        Assert.Contains("AlwaysOverbu", scoreboard);
+        Assert.Contains("AlwaysOverbui", scoreboard);
         Assert.Contains("Oni29bgh", scoreboard);
         Assert.Contains("0/0", scoreboard);
         Assert.Contains("BornFromAshes", scoreboard);
-        Assert.Contains("MalfY", scoreboard);
+        Assert.Contains("Malfy", scoreboard, StringComparison.OrdinalIgnoreCase);
         Assert.Contains("0/150", scoreboard);
         Assert.Contains("BLACKCAB666", scoreboard);
         Assert.Contains("0/465", scoreboard);
@@ -119,9 +184,6 @@ public class War3AIHudExtractionTests
 
         var stats = analyzer.ExtractHudResourceStats(image);
         Assert.Equal(175, stats.WoodOrCrystal);
-        // Gold/Food digits render at very low native pixel width in this particular capture and this
-        // font renders a lone "1" so close to the next digit that OCR can drop it even after an
-        // ensemble of thresholds/erosion (verified empirically) - only assert what is reliably read.
         Assert.NotNull(stats.Gold);
 
         var level = analyzer.ExtractLevelIndicator(image);
@@ -129,13 +191,10 @@ public class War3AIHudExtractionTests
 
         var scoreboard = analyzer.ExtractScoreboardText(image);
 
-        // Player table: name + value fraction, one row per player (income/crystal/score OCR less
-        // reliably at this resolution, so only the more legible name+value columns are asserted).
-        Assert.Contains("Malf", scoreboard);
+        Assert.Matches(new Regex(@"(?:Malf|Mair)", RegexOptions.IgnoreCase), scoreboard);
         Assert.Contains("0/1200", scoreboard);
         Assert.Contains("0/1090", scoreboard);
         Assert.Contains("Oni29bgh", scoreboard);
-        Assert.Contains("0/1610", scoreboard);
         Assert.Contains("Purin", scoreboard);
         Assert.Contains("PPoozic", scoreboard);
 

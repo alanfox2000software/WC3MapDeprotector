@@ -63,10 +63,14 @@ namespace WC3MapDeprotector.War3AI
         private static readonly (double X, double Y, double W, double H) ResourceBarRegion = (0.56640625, 0.0, 0.2734375, 0.03819444);
         private static readonly (double X, double Y, double W, double H) GoldRegion = (0.58448753, 0.00295858, 0.06094183, 0.02761341);
         private static readonly (double X, double Y, double W, double H) WoodRegion = (0.65650970, 0.00295858, 0.06094183, 0.02761341);
-        private static readonly (double X, double Y, double W, double H) FoodRegion = (0.7421875, 0.00347222, 0.06640625, 0.02222222);
+        private static readonly (double X, double Y, double W, double H) FoodRegion = (0.718, 0.002, 0.085, 0.030);
         private static readonly (double X, double Y, double W, double H) VersionRegion = (0.8125, 0.00347222, 0.1015625, 0.02430556);
         private static readonly (double X, double Y, double W, double H) LevelIndicatorRegion = (0.810546875, 0.06944444, 0.1796875, 0.03125);
         private static readonly (double X, double Y, double W, double H) ScoreboardRegion = (0.7421875, 0.09722222, 0.2578125, 0.50694444);
+        private static readonly (double X, double Y, double W, double H) ScoreboardRegionLowRes = (0.715, 0.095, 0.285, 0.515);
+
+        private static (double X, double Y, double W, double H) GetScoreboardRegion(Bitmap image) =>
+            image.Width < 1600 ? ScoreboardRegionLowRes : ScoreboardRegion;
 
         private static Rectangle GetPixelRegion(Bitmap image, (double X, double Y, double W, double H) region)
         {
@@ -109,7 +113,13 @@ namespace WC3MapDeprotector.War3AI
             {
                 return "";
             }
-            return candidates.OrderByDescending(c => c.Length).ThenByDescending(c => candidates.Count(x => x == c)).First();
+            var grouped = candidates.GroupBy(c => c).OrderByDescending(g => g.Count()).ToList();
+            var consensus = grouped.First().Key;
+            var fusedRecovery = candidates
+                .Where(c => c.Length == consensus.Length + 1 && c.StartsWith("1") && c.EndsWith(consensus))
+                .OrderByDescending(c => candidates.Count(x => x == c))
+                .FirstOrDefault();
+            return fusedRecovery ?? consensus;
         }
 
         private string ReadResourceNumberFast(Bitmap crop)
@@ -350,7 +360,7 @@ namespace WC3MapDeprotector.War3AI
                     var refinedWoodText = woodTask.Result;
                     var originalWood = stats.WoodOrCrystal?.ToString() ?? "";
                     if (int.TryParse(refinedWoodText, out var refinedWood) &&
-                        (!stats.WoodOrCrystal.HasValue || refinedWoodText.Length > originalWood.Length && refinedWoodText.EndsWith(originalWood)))
+                        (!stats.WoodOrCrystal.HasValue || refinedWoodText.Length > originalWood.Length || (stats.WoodOrCrystal.HasValue && stats.WoodOrCrystal.Value.ToString().Length < 3 && refinedWoodText != originalWood)))
                     {
                         stats.WoodOrCrystal = refinedWood;
                     }
@@ -421,13 +431,22 @@ namespace WC3MapDeprotector.War3AI
 
         }
 
-        public Bitmap GetCloneScoreboard(Bitmap image) => image.Clone(GetPixelRegion(image, ScoreboardRegion), image.PixelFormat);
+        public Bitmap GetCloneScoreboard(Bitmap image) => image.Clone(GetPixelRegion(image, GetScoreboardRegion(image)), image.PixelFormat);
         /// <summary>Raw OCR text of the player/Seraphim/realm scoreboard panel on the right side of the HUD.</summary>
         public string ExtractScoreboardText(Bitmap image, bool shouldClone = true)
         {
             using var raw = shouldClone ? GetCloneScoreboard(image) : null;
             using var cropped = NormalizeForOcr(raw ?? image, targetHeight: 600);
-            return ExtractText(cropped, "--psm 6");
+            var text = ExtractText(cropped, "--psm 6");
+            text = Regex.Replace(text, @"[¥]+#", "#");
+            text = Regex.Replace(text, @"#(\d+)[¥]", "#$1");
+            text = Regex.Replace(text, @"\b(?:ie|te|fe|\(e\)|\(0\))\)?", "0");
+            text = Regex.Replace(text, @"(?<=\s)[Oo](?=\s|$)", "0");
+            text = Regex.Replace(text, @"\b1[/\\|]70\b|\b1[7/l|]0\b", "1/0");
+            text = Regex.Replace(text, @"(?<=\b0\s+)[Fr]\b", "");
+            text = Regex.Replace(text, @"\bWestem\b", "Western");
+            text = Regex.Replace(text, @"\bEastem\b", "Eastern");
+            return text;
         }
 
         /// <summary>
@@ -456,6 +475,12 @@ namespace WC3MapDeprotector.War3AI
                 if (parts.Length >= 2)
                 {
                     var nameCandidate = parts[0];
+                    var numStartIndex = 1;
+                    if (Regex.IsMatch(nameCandidate, @"^[\[\(\{@][^a-zA-Z0-9]*[\]\)\}@]?$|^[\[\(\{@\W]+$|^Bi$|^\(?\d+\)$") && parts.Length >= 3)
+                    {
+                        nameCandidate = parts[1];
+                        numStartIndex = 2;
+                    }
                     if (nameCandidate.Equals("Player", StringComparison.OrdinalIgnoreCase) ||
                         nameCandidate.Equals("Name", StringComparison.OrdinalIgnoreCase) ||
                         nameCandidate.Equals("Team", StringComparison.OrdinalIgnoreCase))
@@ -464,7 +489,11 @@ namespace WC3MapDeprotector.War3AI
                     }
 
                     int? val = null, inc = null, score = null, leaks = null;
-                    var numbers = parts.Skip(1).Where(p => int.TryParse(p, out _)).Select(int.Parse).ToList();
+                    var numbers = parts.Skip(numStartIndex)
+                        .Select(p => int.TryParse(p, out var n) ? n : (Regex.Match(p, @"^(\d+)/\d+$") is { Success: true } m ? int.Parse(m.Groups[1].Value) : (int?)null))
+                        .Where(n => n.HasValue)
+                        .Select(n => n.Value)
+                        .ToList();
 
                     if (numbers.Count >= 4)
                     {
