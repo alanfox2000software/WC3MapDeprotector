@@ -184,6 +184,9 @@ namespace WC3MapDeprotector.War3AI
 
         private readonly Dictionary<string, HellhaltUnitStats> _unitsById = new(StringComparer.OrdinalIgnoreCase);
         private readonly Dictionary<string, HellhaltUnitStats> _unitsByName = new(StringComparer.OrdinalIgnoreCase);
+        private readonly Dictionary<string, HellhaltUnitStats> _unitsByAlphaNumeric = new(StringComparer.OrdinalIgnoreCase);
+
+        private static string ToAlphaNumericKey(string str) => Regex.Replace(str ?? "", @"[^a-zA-Z0-9]", "").ToLowerInvariant();
         private readonly object _lock = new();
         private string _activeFilePath;
 
@@ -211,6 +214,7 @@ namespace WC3MapDeprotector.War3AI
             {
                 _unitsById.Clear();
                 _unitsByName.Clear();
+                _unitsByAlphaNumeric.Clear();
 
                 var candidates = new List<string>();
                 if (!string.IsNullOrWhiteSpace(customJsonPath))
@@ -235,7 +239,12 @@ namespace WC3MapDeprotector.War3AI
                     foreach (var u in list)
                     {
                         if (!string.IsNullOrWhiteSpace(u.Id)) _unitsById[u.Id] = u;
-                        if (!string.IsNullOrWhiteSpace(u.Name)) _unitsByName[u.Name] = u;
+                        if (!string.IsNullOrWhiteSpace(u.Name))
+                        {
+                            _unitsByName[u.Name] = u;
+                            var alpha = ToAlphaNumericKey(u.Name);
+                            if (!string.IsNullOrEmpty(alpha)) _unitsByAlphaNumeric[alpha] = u;
+                        }
                     }
                 }
             }
@@ -253,6 +262,13 @@ namespace WC3MapDeprotector.War3AI
                 var resolved = HellhaltProphetUnitRecognizer.ResolveUnitName(nameOrSlug);
                 if (_unitsByName.TryGetValue(resolved, out u)) return u;
                 if (_unitsById.TryGetValue(resolved, out u)) return u;
+
+                // Alphanumeric normalization fallback (handles "NightCrawler" -> "Nightcrawler", "BoneWarrior" -> "Bone Warrior", etc.)
+                var alphaKey = ToAlphaNumericKey(nameOrSlug);
+                if (!string.IsNullOrEmpty(alphaKey) && _unitsByAlphaNumeric.TryGetValue(alphaKey, out u)) return u;
+
+                var alphaResolved = ToAlphaNumericKey(resolved);
+                if (!string.IsNullOrEmpty(alphaResolved) && _unitsByAlphaNumeric.TryGetValue(alphaResolved, out u)) return u;
 
                 return null;
             }
@@ -298,7 +314,12 @@ namespace WC3MapDeprotector.War3AI
             lock (_lock)
             {
                 if (!string.IsNullOrWhiteSpace(unit.Id)) _unitsById[unit.Id] = unit;
-                if (!string.IsNullOrWhiteSpace(unit.Name)) _unitsByName[unit.Name] = unit;
+                if (!string.IsNullOrWhiteSpace(unit.Name))
+                {
+                    _unitsByName[unit.Name] = unit;
+                    var alpha = ToAlphaNumericKey(unit.Name);
+                    if (!string.IsNullOrEmpty(alpha)) _unitsByAlphaNumeric[alpha] = unit;
+                }
 
                 if (autoSave && !string.IsNullOrWhiteSpace(_activeFilePath))
                 {

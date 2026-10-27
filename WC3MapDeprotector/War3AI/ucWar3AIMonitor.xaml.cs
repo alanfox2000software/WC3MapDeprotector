@@ -196,6 +196,12 @@ namespace WC3MapDeprotector.War3AI
                 sb.AppendLine($"Food: {resources.Result.FoodCurrent}/{resources.Result.FoodMax}");
                 sb.AppendLine($"Level: {level.Result}");
 
+                var detectedWave = War3VisionAnalyzer.ParseWaveNumber(level.Result);
+                if (detectedWave.HasValue && detectedWave.Value >= 1 && detectedWave.Value <= 20)
+                {
+                    cbWaveSelector.SelectedIndex = detectedWave.Value - 1;
+                }
+
                 ProphetRollRecommendation strategy = null;
                 if (prophet.Result.Count > 0)
                 {
@@ -300,7 +306,14 @@ namespace WC3MapDeprotector.War3AI
                 {
                     try
                     {
-                        System.Media.SystemSounds.Asterisk.Play();
+                        if (rec != null && rec.RecommendReroll)
+                        {
+                            System.Media.SystemSounds.Exclamation.Play();
+                        }
+                        else
+                        {
+                            System.Media.SystemSounds.Asterisk.Play();
+                        }
                     }
                     catch { }
                 }

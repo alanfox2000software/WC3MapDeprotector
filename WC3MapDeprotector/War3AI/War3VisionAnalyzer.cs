@@ -432,6 +432,20 @@ namespace WC3MapDeprotector.War3AI
 
         }
 
+        /// <summary>
+        /// Parses the wave/level number from HUD level indicator text (e.g. "Level 3 in 00:00:20" -> 3).
+        /// </summary>
+        public static int? ParseWaveNumber(string levelText)
+        {
+            if (string.IsNullOrWhiteSpace(levelText)) return null;
+            var match = Regex.Match(levelText, @"\bLevel\s*(\d+)", RegexOptions.IgnoreCase);
+            if (match.Success && int.TryParse(match.Groups[1].Value, out var wave) && wave >= 1 && wave <= 35)
+            {
+                return wave;
+            }
+            return null;
+        }
+
         public Bitmap GetCloneScoreboard(Bitmap image) => image.Clone(GetPixelRegion(image, GetScoreboardRegion(image)), image.PixelFormat);
         /// <summary>Raw OCR text of the player/Seraphim/realm scoreboard panel on the right side of the HUD.</summary>
         public string ExtractScoreboardText(Bitmap image, bool shouldClone = true)
@@ -627,16 +641,21 @@ namespace WC3MapDeprotector.War3AI
         /// </summary>
         public List<ProphetBuildableUnit> DetectProphetBuildableUnits(Bitmap image, HellhaltProphetUnitRecognizer recognizer = null, double minConfidence = 0.50)
         {
-            if (!IsProphetSelected(image))
-            {
-                return new List<ProphetBuildableUnit>();
-            }
-
+            var isProphet = IsProphetSelected(image);
             var rec = recognizer ?? (_defaultProphetRecognizer ??= new HellhaltProphetUnitRecognizer());
             var cells = ExtractCommandCard3x4Cells(image);
             try
             {
-                return rec.RecognizeCommandCardGrid(cells, minConfidence);
+                var recognized = rec.RecognizeCommandCardGrid(cells, minConfidence);
+
+                // If OCR confirmed Prophet, or if at least 2 buildable unit icons match with solid confidence,
+                // confirm as Prophet command card even if OCR was unavailable or failed.
+                if (isProphet || recognized.Count(u => u.Confidence >= 0.55) >= 2)
+                {
+                    return recognized;
+                }
+
+                return new List<ProphetBuildableUnit>();
             }
             finally
             {

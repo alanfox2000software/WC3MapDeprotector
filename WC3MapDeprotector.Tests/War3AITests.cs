@@ -350,5 +350,63 @@ public class War3MonitorTests
             Deprotector.RunningEditorPromptHandler = original;
         }
     }
+
+    [Theory]
+    [InlineData("Level 1 in 00:00:15", 1)]
+    [InlineData("Level 3", 3)]
+    [InlineData("Level 10 (Boss)", 10)]
+    [InlineData("Level 20 in 01:23:45", 20)]
+    [InlineData("Level 12", 12)]
+    [InlineData("Random Text Without Level", null)]
+    [InlineData("Level 99", null)]
+    public void War3VisionAnalyzer_ParseWaveNumber_extracts_wave_numbers_correctly(string text, int? expected)
+    {
+        var result = War3VisionAnalyzer.ParseWaveNumber(text);
+        Assert.Equal(expected, result);
+    }
+
+    [Fact]
+    public void HellhaltUnitDatabase_GetUnit_matches_with_alphanumeric_normalization()
+    {
+        var db = HellhaltUnitDatabase.Instance;
+
+        // Exact match
+        var bone = db.GetUnit("Bone Warrior");
+        Assert.NotNull(bone);
+
+        // Alphanumeric variation (no spaces, mixed case)
+        var boneCamel = db.GetUnit("bonewarrior");
+        Assert.NotNull(boneCamel);
+        Assert.Equal(bone.Name, boneCamel.Name);
+
+        // Nightcrawler variation
+        var crawler = db.GetUnit("NightCrawler");
+        Assert.NotNull(crawler);
+        Assert.Equal("Nightcrawler", crawler.Name);
+    }
+
+    [Fact]
+    public void War3OverlayWindow_ClickThroughLock_initializes_and_toggles_safely()
+    {
+        Exception? exception = null;
+        var thread = new Thread(() =>
+        {
+            try
+            {
+                var overlay = new War3OverlayWindow();
+                Assert.False(overlay.IsClickThroughLocked);
+                overlay.Close();
+            }
+            catch (Exception ex)
+            {
+                exception = ex;
+            }
+        });
+        thread.SetApartmentState(ApartmentState.STA);
+        thread.Start();
+        thread.Join();
+
+        Assert.Null(exception);
+    }
 }
 

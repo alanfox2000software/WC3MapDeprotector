@@ -24,6 +24,43 @@ namespace WC3MapDeprotector.War3AI
         [DllImport("user32.dll")]
         private static extern bool GetWindowRect(IntPtr hWnd, out RECT lpRect);
 
+        [DllImport("user32.dll", EntryPoint = "GetWindowLong")]
+        private static extern int GetWindowLong(IntPtr hWnd, int nIndex);
+
+        [DllImport("user32.dll", EntryPoint = "SetWindowLong")]
+        private static extern int SetWindowLong(IntPtr hWnd, int nIndex, int dwNewLong);
+
+        private const int GWL_EXSTYLE = -20;
+        private const int WS_EX_TRANSPARENT = 0x00000020;
+
+        public bool IsClickThroughLocked { get; private set; }
+
+        public void SetClickThroughLock(bool locked)
+        {
+            var helper = new System.Windows.Interop.WindowInteropHelper(this);
+            if (helper.Handle == IntPtr.Zero) return;
+
+            IsClickThroughLocked = locked;
+            var exStyle = GetWindowLong(helper.Handle, GWL_EXSTYLE);
+            if (locked)
+            {
+                SetWindowLong(helper.Handle, GWL_EXSTYLE, exStyle | WS_EX_TRANSPARENT);
+                btnOverlayLock.Content = "🔒 Locked";
+                btnOverlayLock.Background = new SolidColorBrush((Color)ColorConverter.ConvertFromString("#991B1B"));
+            }
+            else
+            {
+                SetWindowLong(helper.Handle, GWL_EXSTYLE, exStyle & ~WS_EX_TRANSPARENT);
+                btnOverlayLock.Content = "🔓 Lock";
+                btnOverlayLock.Background = new SolidColorBrush((Color)ColorConverter.ConvertFromString("#1E293B"));
+            }
+        }
+
+        private void btnOverlayLock_Click(object sender, RoutedEventArgs e)
+        {
+            SetClickThroughLock(!IsClickThroughLocked);
+        }
+
         public Action OnScanRequested { get; set; }
         private ProphetRollRecommendation _currentRecommendation;
         private int _currentWave = 1;

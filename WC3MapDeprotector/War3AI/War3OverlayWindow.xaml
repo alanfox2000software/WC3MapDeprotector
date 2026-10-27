@@ -37,6 +37,7 @@
                     </Border>
                 </StackPanel>
                 <StackPanel Grid.Column="1" Orientation="Horizontal">
+                    <Button x:Name="btnOverlayLock" Content="🔓 Lock" Background="#1E293B" Foreground="#E2E8F0" BorderBrush="#475569" Padding="6,1" FontSize="11" Margin="0,0,4,0" Click="btnOverlayLock_Click" ToolTip="Toggle click-through mode so mouse clicks pass through to Warcraft III"/>
                     <Button x:Name="btnOverlayCopy" Content="📋 Copy" Background="#1E293B" Foreground="#E2E8F0" BorderBrush="#475569" Padding="6,1" FontSize="11" Margin="0,0,4,0" Click="btnOverlayCopy_Click" ToolTip="Copy tactical advice to clipboard"/>
                     <Button x:Name="btnOverlayScan" Content="🔍 Scan (F9)" Background="#0284C7" Foreground="#FFFFFF" BorderBrush="#38BDF8" Padding="6,1" FontSize="11" Margin="0,0,6,0" Click="btnOverlayScan_Click" ToolTip="Trigger immediate screen scan and analysis"/>
                     <Button x:Name="btnOverlayClose" Content="✕" Width="22" Height="20" Background="#EF4444" Foreground="#FFFFFF" BorderThickness="0" FontWeight="Bold" FontSize="11" Click="btnOverlayClose_Click" ToolTip="Hide Overlay"/>
