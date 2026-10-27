@@ -262,6 +262,7 @@ namespace WC3MapDeprotector.War3AI
                 var subMat = new Mat(resized, new OpenCvSharp.Rect(8, 8, 48, 48)).Clone();
                 resized.Dispose();
                 _templates[unitName] = subMat;
+                _templateArray = _templates.ToArray();
             }
         }
 

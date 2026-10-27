@@ -164,6 +164,9 @@ namespace WC3MapDeprotector.War3AI
                     {
                         sb.AppendLine($"  [{u.Slot}] {u.UnitName} (Match: {u.Confidence:P0})");
                     }
+                    sb.AppendLine();
+                    var strategy = HellhaltStrategyEngine.EvaluateRoll(prophet.Result);
+                    sb.AppendLine(strategy.SummaryText);
                 }
                 sb.AppendLine("Scoreboard:");
                 sb.AppendLine(scoreboard.Result);
@@ -331,11 +334,10 @@ namespace WC3MapDeprotector.War3AI
                 return;
             }
 
-            var result = _monitor.CaptureScreenshot();
+            var result = _monitor.CaptureScreenshot(save: false);
             if (result.Image != null)
             {
                 ShowPreview(result.Image);
-                AppendOutput($"[Monitor] Screenshot captured: {result.FilePath}");
             }
         }
 

@@ -445,7 +445,7 @@ public partial class frmMain : Window
                 }
 
                 ForceWindowToFront();
-                System.Media.SystemSounds.Hand.Play();
+                System.Media.SystemSounds.Asterisk.Play();
                 if (!DebugSettings.BulkDeprotect)
                 {
                     System.Windows.MessageBox.Show(statusMessage);

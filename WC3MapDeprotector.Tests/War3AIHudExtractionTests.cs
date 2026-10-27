@@ -660,4 +660,69 @@ Eastern Alive None
         Assert.Equal("Dragon Hawk", s.UnitName);
         Assert.True(s.Confidence > 0.80, $"Expected confidence > 0.80, got {s.Confidence}");
     }
+
+    [Fact]
+    public void HellhaltStrategyEngine_evaluates_roll_with_viable_openers()
+    {
+        var units = new List<ProphetBuildableUnit>
+        {
+            new() { Slot = "Q", UnitName = "Bone Warrior", Confidence = 0.95 },
+            new() { Slot = "W", UnitName = "Goblin Mechanic", Confidence = 0.91 },
+            new() { Slot = "E", UnitName = "Meat Wagon", Confidence = 0.88 },
+            new() { Slot = "R", UnitName = "Constrained Spirit", Confidence = 0.92 },
+            new() { Slot = "A", UnitName = "Knight", Confidence = 0.89 },
+            new() { Slot = "S", UnitName = "Dragon Hawk", Confidence = 0.85 }
+        };
+
+        var rec = HellhaltStrategyEngine.EvaluateRoll(units);
+
+        Assert.False(rec.RecommendReroll);
+        Assert.NotNull(rec.BestOpener);
+        Assert.True(rec.BestOpener.CanHoldLevel1);
+        Assert.Contains("KEEP ROLL", rec.RerollVerdict);
+        Assert.NotEmpty(rec.ViableOpeners);
+        Assert.Contains("Bone Warrior", rec.SummaryText);
+    }
+
+    [Fact]
+    public void HellhaltStrategyEngine_recommends_reroll_when_no_hold_available()
+    {
+        var units = new List<ProphetBuildableUnit>
+        {
+            new() { Slot = "Q", UnitName = "Goblin Mechanic", Confidence = 0.90 },
+            new() { Slot = "W", UnitName = "Meat Wagon", Confidence = 0.90 },
+            new() { Slot = "E", UnitName = "Knight", Confidence = 0.90 },
+            new() { Slot = "R", UnitName = "Dragon Hawk", Confidence = 0.90 },
+            new() { Slot = "A", UnitName = "Harpy", Confidence = 0.90 },
+            new() { Slot = "S", UnitName = "Goblin Scientist", Confidence = 0.90 }
+        };
+
+        var rec = HellhaltStrategyEngine.EvaluateRoll(units);
+
+        Assert.True(rec.RecommendReroll);
+        Assert.Contains("REROLL RECOMMENDED", rec.RerollVerdict);
+        Assert.Empty(rec.ViableOpeners);
+        Assert.Contains("-reroll", rec.SummaryText);
+    }
+
+    [Fact]
+    public void HellhaltProphetUnitRecognizer_RegisterTemplate_updates_runtime_snapshot()
+    {
+        using var recognizer = new HellhaltProphetUnitRecognizer();
+        using var bmp = new System.Drawing.Bitmap(64, 64);
+        using (var g = System.Drawing.Graphics.FromImage(bmp))
+        {
+            g.Clear(System.Drawing.Color.Goldenrod);
+            g.FillEllipse(System.Drawing.Brushes.DarkRed, 10, 10, 44, 44);
+        }
+
+        recognizer.RegisterTemplate("CustomGoldenUnit", bmp);
+
+        // Test recognizing a cell with this newly registered bitmap
+        var matched = recognizer.RecognizeCell(bmp, 0, 0, minConfidence: 0.80);
+        Assert.NotNull(matched);
+        Assert.Equal("CustomGoldenUnit", matched.UnitName);
+        Assert.Equal("Q", matched.Slot);
+    }
+
 }

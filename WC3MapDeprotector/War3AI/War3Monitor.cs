@@ -67,7 +67,7 @@ namespace WC3MapDeprotector.War3AI
             return IsRunning;
         }
 
-        public (Bitmap Image, string FilePath) CaptureScreenshot()
+        public (Bitmap Image, string FilePath) CaptureScreenshot(bool save = true)
         {
             if (Detector == null)
             {
@@ -75,7 +75,7 @@ namespace WC3MapDeprotector.War3AI
             }
 
             var windowHandle = Detector.GetWindowHandle();
-            var result = Screenshot.CaptureWindow(windowHandle, save: true);
+            var result = Screenshot.CaptureWindow(windowHandle, save: save);
             if (result.Image != null)
             {
                 LastScreenshot?.Dispose();
