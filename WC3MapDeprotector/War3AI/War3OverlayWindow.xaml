@@ -1,0 +1,109 @@
+<Window x:Class="WC3MapDeprotector.War3AI.War3OverlayWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Hellhalt TD Tactical Overlay"
+        Width="720" Height="210"
+        WindowStyle="None"
+        AllowsTransparency="True"
+        Background="Transparent"
+        Topmost="True"
+        ShowInTaskbar="False"
+        WindowStartupLocation="Manual">
+    <Border Background="#E60F172A" BorderBrush="#38BDF8" BorderThickness="1.5" CornerRadius="10" Padding="8" Margin="4">
+        <Border.Effect>
+            <DropShadowEffect Color="#000000" BlurRadius="12" ShadowDepth="3" Opacity="0.85"/>
+        </Border.Effect>
+        <Grid>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="*"/>
+                <RowDefinition Height="Auto"/>
+            </Grid.RowDefinitions>
+
+            <!-- Header / Drag Bar -->
+            <Grid Grid.Row="0" Margin="0,0,0,6" MouseLeftButtonDown="Header_MouseLeftButtonDown" Background="Transparent" Cursor="SizeAll">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                    <TextBlock Text="⚔️ HELLHALT PROPHET ADVISOR" Foreground="#38BDF8" FontWeight="Bold" FontSize="12" Margin="0,0,10,0"/>
+                    <Border Background="#1E293B" CornerRadius="4" Padding="6,1" Margin="0,0,6,0">
+                        <TextBlock Text="Hotkey: F9" Foreground="#94A3B8" FontSize="11" FontWeight="SemiBold"/>
+                    </Border>
+                    <Border x:Name="bdWaveTag" Background="#334155" CornerRadius="4" Padding="6,1">
+                        <TextBlock x:Name="tbWaveTag" Text="Wave 1 Counter" Foreground="#CBD5E1" FontSize="11"/>
+                    </Border>
+                </StackPanel>
+                <StackPanel Grid.Column="1" Orientation="Horizontal">
+                    <Button x:Name="btnOverlayCopy" Content="📋 Copy" Background="#1E293B" Foreground="#E2E8F0" BorderBrush="#475569" Padding="6,1" FontSize="11" Margin="0,0,4,0" Click="btnOverlayCopy_Click" ToolTip="Copy tactical advice to clipboard"/>
+                    <Button x:Name="btnOverlayScan" Content="🔍 Scan (F9)" Background="#0284C7" Foreground="#FFFFFF" BorderBrush="#38BDF8" Padding="6,1" FontSize="11" Margin="0,0,6,0" Click="btnOverlayScan_Click" ToolTip="Trigger immediate screen scan and analysis"/>
+                    <Button x:Name="btnOverlayClose" Content="✕" Width="22" Height="20" Background="#EF4444" Foreground="#FFFFFF" BorderThickness="0" FontWeight="Bold" FontSize="11" Click="btnOverlayClose_Click" ToolTip="Hide Overlay"/>
+                </StackPanel>
+            </Grid>
+
+            <!-- Verdict Banner -->
+            <Border x:Name="bdVerdict" Grid.Row="1" Background="#1E293B" BorderBrush="#475569" BorderThickness="1" CornerRadius="6" Padding="8,4" Margin="0,0,0,6">
+                <TextBlock x:Name="tbOverlayVerdict" Text="Press F9 or 'Scan' when Prophet builder is selected" Foreground="#F8FAFC" FontWeight="Bold" FontSize="12" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"/>
+            </Border>
+
+            <!-- 6 Slot Cards -->
+            <ItemsControl x:Name="icOverlaySlots" Grid.Row="2" Margin="0,0,0,6">
+                <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate>
+                        <UniformGrid Columns="6"/>
+                    </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                        <Border Background="#1E293B" BorderBrush="#334155" BorderThickness="1" CornerRadius="6" Margin="2" Padding="4">
+                            <Grid>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto"/>
+                                    <RowDefinition Height="Auto"/>
+                                    <RowDefinition Height="Auto"/>
+                                    <RowDefinition Height="Auto"/>
+                                </Grid.RowDefinitions>
+                                <!-- Slot badge and cost -->
+                                <Grid Grid.Row="0">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto"/>
+                                        <ColumnDefinition Width="*"/>
+                                    </Grid.ColumnDefinitions>
+                                    <Border Background="#0284C7" CornerRadius="3" Padding="4,1">
+                                        <TextBlock Text="{Binding Slot}" Foreground="#FFFFFF" FontWeight="Bold" FontSize="10"/>
+                                    </Border>
+                                    <TextBlock Grid.Column="1" Text="{Binding CostSummary}" Foreground="#FBBF24" FontSize="10" FontWeight="SemiBold" HorizontalAlignment="Right"/>
+                                </Grid>
+                                <!-- Unit Name -->
+                                <TextBlock Grid.Row="1" Text="{Binding UnitName}" Foreground="#F1F5F9" FontWeight="Bold" FontSize="11" Margin="0,3,0,1" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"/>
+                                <!-- Dmg / Armor -->
+                                <TextBlock Grid.Row="2" Text="{Binding AttackAndArmorSummary}" Foreground="#94A3B8" FontSize="9" Margin="0,0,0,3" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"/>
+                                <!-- Hold Badge -->
+                                <Border Grid.Row="3" CornerRadius="3" Padding="3,1" HorizontalAlignment="Center">
+                                    <Border.Style>
+                                        <Style TargetType="Border">
+                                            <Setter Property="Background" Value="#334155"/>
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding IsRecommendedOpener}" Value="True">
+                                                    <Setter Property="Background" Value="#16A34A"/>
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </Border.Style>
+                                    <TextBlock Text="{Binding OpenerRole}" Foreground="#FFFFFF" FontSize="9" FontWeight="Bold"/>
+                                </Border>
+                            </Grid>
+                        </Border>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+
+            <!-- Bottom Counter Advice -->
+            <Grid Grid.Row="3">
+                <TextBlock x:Name="tbOverlayWaveAdvice" Text="Wave advice ready on Prophet detection." Foreground="#94A3B8" FontSize="10" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"/>
+            </Grid>
+        </Grid>
+    </Border>
+</Window>

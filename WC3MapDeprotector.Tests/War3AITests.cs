@@ -256,4 +256,99 @@ public class War3MonitorTests
 
         Assert.Null(exception);
     }
+
+    [Fact]
+    public void War3OverlayWindow_CanBeConstructed_And_Updated_OnSTAThread_WithoutException()
+    {
+        Exception? exception = null;
+        var thread = new Thread(() =>
+        {
+            try
+            {
+                var overlay = new War3OverlayWindow();
+                Assert.NotNull(overlay);
+
+                // Handle null recommendation gracefully
+                overlay.UpdateRecommendation(null, 1);
+                Assert.Contains("No Prophet roll analyzed yet", overlay.tbOverlayVerdict.Text);
+
+                // Handle populated recommendation
+                var rec = new ProphetRollRecommendation
+                {
+                    RerollVerdict = "★ BEST OPENER: Bone Warrior",
+                    RecommendReroll = false,
+                    BestOpener = new ProphetSlotAdvice
+                    {
+                        Slot = "Q",
+                        UnitName = "Bone Warrior",
+                        IsRecommendedOpener = true,
+                        Stats = new HellhaltUnitStats
+                        {
+                            Name = "Bone Warrior",
+                            DamageType = "Normal",
+                            ArmorType = "Medium",
+                            GoldCost = 15
+                        }
+                    },
+                    Slots = new List<ProphetSlotAdvice>
+                    {
+                        new()
+                        {
+                            Slot = "Q",
+                            UnitName = "Bone Warrior",
+                            IsRecommendedOpener = true,
+                            Stats = new HellhaltUnitStats
+                            {
+                                Name = "Bone Warrior",
+                                DamageType = "Normal",
+                                ArmorType = "Medium",
+                                GoldCost = 15
+                            }
+                        }
+                    }
+                };
+
+                overlay.UpdateRecommendation(rec, 2);
+                Assert.Equal("★ BEST OPENER: Bone Warrior", overlay.tbOverlayVerdict.Text);
+                Assert.Contains("Wave 2", overlay.tbWaveTag.Text);
+                Assert.Contains("Wave 2", overlay.tbOverlayWaveAdvice.Text);
+
+                overlay.Close();
+            }
+            catch (Exception ex)
+            {
+                exception = ex;
+            }
+        });
+        thread.SetApartmentState(ApartmentState.STA);
+        thread.Start();
+        thread.Join();
+
+        Assert.Null(exception);
+    }
+
+    [Fact]
+    public void Deprotector_RunningEditorPromptHandler_can_be_customized()
+    {
+        var original = Deprotector.RunningEditorPromptHandler;
+        try
+        {
+            var called = false;
+            Deprotector.RunningEditorPromptHandler = path =>
+            {
+                called = true;
+                return false;
+            };
+
+            Assert.NotNull(Deprotector.RunningEditorPromptHandler);
+            var result = Deprotector.RunningEditorPromptHandler("test_editor.exe");
+            Assert.True(called);
+            Assert.False(result);
+        }
+        finally
+        {
+            Deprotector.RunningEditorPromptHandler = original;
+        }
+    }
 }
+

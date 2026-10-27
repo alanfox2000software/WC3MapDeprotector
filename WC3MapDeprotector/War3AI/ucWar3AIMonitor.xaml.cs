@@ -4,9 +4,11 @@ using System.Collections.ObjectModel;
 using System.Diagnostics;
 using System.Drawing;
 using System.Drawing.Imaging;
+using System.Runtime.InteropServices;
 using System.Text;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Interop;
 using System.Windows.Media.Imaging;
 using System.Windows.Threading;
 using WC3MapDeprotector.War3AI.Network;
@@ -29,6 +31,22 @@ namespace WC3MapDeprotector.War3AI
         private bool _isMonitoring;
         private bool _isSniffing;
         private bool _isInitialized;
+        private bool _isAnalyzing;
+        private War3OverlayWindow _overlayWindow;
+
+        [DllImport("user32.dll")]
+        private static extern bool RegisterHotKey(IntPtr hWnd, int id, uint fsModifiers, uint vk);
+
+        [DllImport("user32.dll")]
+        private static extern bool UnregisterHotKey(IntPtr hWnd, int id);
+
+        private const int HOTKEY_ID_F9 = 9001;
+        private const uint MOD_NONE = 0x0000;
+        private const uint VK_F9 = 0x78;
+        private const int WM_HOTKEY = 0x0312;
+
+        private HwndSource _hwndSource;
+        private IntPtr _windowHandle = IntPtr.Zero;
 
         public ucWar3AIMonitor()
         {
@@ -42,6 +60,7 @@ namespace WC3MapDeprotector.War3AI
             _networkUiRefreshTimer.Tick += NetworkUiRefreshTimer_Tick;
 
             _monitor.NetworkMonitor.StatusChanged += OnNetworkStatusChanged;
+            Loaded += ucWar3AIMonitor_Loaded;
             Unloaded += ucWar3AIMonitor_Unloaded;
 
             _isInitialized = true;
@@ -128,6 +147,23 @@ namespace WC3MapDeprotector.War3AI
             }
 
             btnAnalyze.IsEnabled = false;
+            try
+            {
+                await ExecuteVisionAnalysisAsync(screenshot);
+            }
+            finally
+            {
+                btnAnalyze.IsEnabled = true;
+            }
+        }
+
+        public async Task<ProphetRollRecommendation> ExecuteVisionAnalysisAsync(Bitmap screenshot)
+        {
+            if (screenshot == null)
+            {
+                return null;
+            }
+
             var totalStopwatch = Stopwatch.StartNew();
             try
             {
@@ -159,6 +195,8 @@ namespace WC3MapDeprotector.War3AI
                 sb.AppendLine($"WoodOrCrystal: {resources.Result.WoodOrCrystal}");
                 sb.AppendLine($"Food: {resources.Result.FoodCurrent}/{resources.Result.FoodMax}");
                 sb.AppendLine($"Level: {level.Result}");
+
+                ProphetRollRecommendation strategy = null;
                 if (prophet.Result.Count > 0)
                 {
                     sb.AppendLine("Prophet Commander Detected:");
@@ -168,7 +206,7 @@ namespace WC3MapDeprotector.War3AI
                         sb.AppendLine($"  [{u.Slot}] {u.UnitName} (Match: {u.Confidence:P0})");
                     }
                     sb.AppendLine();
-                    var strategy = HellhaltStrategyEngine.EvaluateRoll(prophet.Result);
+                    strategy = HellhaltStrategyEngine.EvaluateRoll(prophet.Result);
                     _latestProphetRecommendation = strategy;
                     sb.AppendLine(strategy.SummaryText);
 
@@ -212,14 +250,72 @@ namespace WC3MapDeprotector.War3AI
                 }
 
                 RefreshPlayerRoster();
+
+                if (strategy != null && _overlayWindow != null && _overlayWindow.IsVisible)
+                {
+                    _overlayWindow.UpdateRecommendation(strategy, cbWaveSelector.SelectedIndex + 1);
+                }
+
+                return strategy;
             }
             catch (Exception ex)
             {
                 AppendOutput($"Analysis failed: {ex.Message}");
+                return null;
+            }
+        }
+
+        public async Task<ProphetRollRecommendation> TriggerScanWorkflowAsync(bool playAudioCue = false, bool isHotkey = false)
+        {
+            if (_isAnalyzing)
+            {
+                return _latestProphetRecommendation;
+            }
+
+            _isAnalyzing = true;
+            try
+            {
+                if (!_monitor.IsRunning && !_monitor.Initialize())
+                {
+                    AppendOutput(isHotkey ? "[Hotkey F9] Warcraft III is not running." : "Warcraft III is not running.");
+                    return null;
+                }
+
+                var capture = _monitor.CaptureScreenshot(save: false);
+                if (capture.Image == null)
+                {
+                    AppendOutput(isHotkey ? "[Hotkey F9] Failed to capture Warcraft III frame." : "Failed to capture screenshot.");
+                    return null;
+                }
+
+                ShowPreview(capture.Image);
+                if (isHotkey)
+                {
+                    AppendOutput("[Hotkey F9] Screen captured. Analyzing Prophet command card...");
+                }
+
+                var rec = await ExecuteVisionAnalysisAsync(capture.Image);
+
+                if (playAudioCue)
+                {
+                    try
+                    {
+                        System.Media.SystemSounds.Asterisk.Play();
+                    }
+                    catch { }
+                }
+
+                if (rec != null && _overlayWindow != null && _overlayWindow.IsVisible)
+                {
+                    _overlayWindow.SnapToWarcraftWindow(_monitor.Detector.GetWindowHandle());
+                    _overlayWindow.UpdateRecommendation(rec, cbWaveSelector.SelectedIndex + 1);
+                }
+
+                return rec;
             }
             finally
             {
-                btnAnalyze.IsEnabled = true;
+                _isAnalyzing = false;
             }
         }
 
@@ -350,6 +446,10 @@ namespace WC3MapDeprotector.War3AI
             if (result.Image != null)
             {
                 ShowPreview(result.Image);
+                if (cbAutoAnalyze?.IsChecked == true && !_isAnalyzing)
+                {
+                    _ = TriggerScanWorkflowAsync(playAudioCue: false);
+                }
             }
         }
 
@@ -781,8 +881,100 @@ namespace WC3MapDeprotector.War3AI
             }
         }
 
+        private void ucWar3AIMonitor_Loaded(object sender, RoutedEventArgs e)
+        {
+            try
+            {
+                var window = System.Windows.Window.GetWindow(this);
+                if (window != null)
+                {
+                    var helper = new WindowInteropHelper(window);
+                    _windowHandle = helper.Handle;
+                    if (_windowHandle != IntPtr.Zero)
+                    {
+                        _hwndSource = HwndSource.FromHwnd(_windowHandle);
+                        _hwndSource?.AddHook(HwndHook);
+                        RegisterHotKey(_windowHandle, HOTKEY_ID_F9, MOD_NONE, VK_F9);
+                    }
+                }
+            }
+            catch
+            {
+                // Hotkey registration can be ignored in unit test harnesses or restricted environments
+            }
+        }
+
+        private IntPtr HwndHook(IntPtr hwnd, int msg, IntPtr wParam, IntPtr lParam, ref bool handled)
+        {
+            if (msg == WM_HOTKEY && wParam.ToInt32() == HOTKEY_ID_F9)
+            {
+                handled = true;
+                _ = TriggerScanWorkflowAsync(playAudioCue: true, isHotkey: true);
+            }
+            return IntPtr.Zero;
+        }
+
+        private async void btnQuickProphetAnalyze_Click(object sender, RoutedEventArgs e)
+        {
+            btnQuickProphetAnalyze.IsEnabled = false;
+            try
+            {
+                await TriggerScanWorkflowAsync(playAudioCue: true);
+            }
+            finally
+            {
+                btnQuickProphetAnalyze.IsEnabled = true;
+            }
+        }
+
+        private void btnToggleOverlay_Click(object sender, RoutedEventArgs e)
+        {
+            if (_overlayWindow == null || !_overlayWindow.IsLoaded)
+            {
+                _overlayWindow = new War3OverlayWindow();
+                _overlayWindow.OnScanRequested = () => _ = TriggerScanWorkflowAsync(playAudioCue: true);
+                _overlayWindow.Closed += (s, ev) => _overlayWindow = null;
+            }
+
+            if (_overlayWindow.IsVisible)
+            {
+                _overlayWindow.Hide();
+                btnToggleOverlay.Content = "🖥️ In-Game Overlay";
+            }
+            else
+            {
+                if (_monitor.IsRunning)
+                {
+                    _overlayWindow.SnapToWarcraftWindow(_monitor.Detector.GetWindowHandle());
+                }
+                _overlayWindow.Show();
+                _overlayWindow.UpdateRecommendation(_latestProphetRecommendation, cbWaveSelector.SelectedIndex + 1);
+                btnToggleOverlay.Content = "🖥️ Hide Overlay";
+            }
+        }
+
         private void ucWar3AIMonitor_Unloaded(object sender, RoutedEventArgs e)
         {
+            try
+            {
+                if (_windowHandle != IntPtr.Zero)
+                {
+                    UnregisterHotKey(_windowHandle, HOTKEY_ID_F9);
+                    _windowHandle = IntPtr.Zero;
+                }
+                _hwndSource?.RemoveHook(HwndHook);
+                _hwndSource = null;
+            }
+            catch
+            {
+            }
+
+            if (_overlayWindow != null)
+            {
+                try { _overlayWindow.Close(); } catch { }
+                _overlayWindow = null;
+            }
+
             Dispose();
         }
 

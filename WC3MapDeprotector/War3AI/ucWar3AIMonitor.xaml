@@ -68,6 +68,7 @@
                     <TextBlock Text="Interval (s)" VerticalAlignment="Center"/>
                     <TextBox x:Name="tbMonitorInterval" Grid.Column="1" Text="5" Margin="4,0,0,0"/>
                 </Grid>
+                <CheckBox x:Name="cbAutoAnalyze" Content="Auto-Analyze Screen" Margin="0,0,0,4" IsChecked="False" ToolTip="Runs Vision OCR and Prophet unit recognition automatically on each captured frame"/>
                 <Button x:Name="btnToggleMonitoring" Content="Start Monitoring" Margin="0,0,0,8" Click="btnToggleMonitoring_Click"/>
             </StackPanel>
         </ScrollViewer>
@@ -200,10 +201,12 @@
                                 <ColumnDefinition Width="*"/>
                                 <ColumnDefinition Width="Auto"/>
                                 <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="Auto"/>
                             </Grid.ColumnDefinitions>
-                            <TextBlock x:Name="tbProphetVerdict" Text="No Prophet roll analyzed yet. Click 'Analyze Screenshot' or 'Analyze Prophet Roll'." FontWeight="SemiBold" FontSize="12" VerticalAlignment="Center" TextWrapping="Wrap"/>
-                            <Button x:Name="btnQuickProphetAnalyze" Grid.Column="1" Content="🔍 Analyze Now" Width="105" Height="26" Margin="6,0,6,0" Click="btnAnalyze_Click" ToolTip="Captures current screen and analyzes Prophet command card"/>
-                            <Button x:Name="btnCopyAdvice" Grid.Column="2" Content="📋 Copy Chat Advice" Width="135" Height="26" Click="btnCopyAdvice_Click" ToolTip="Copies Prophet roll and starter advice to clipboard for game chat"/>
+                            <TextBlock x:Name="tbProphetVerdict" Text="No Prophet roll analyzed yet. Click 'Analyze Screenshot' or 'Analyze Prophet Roll' (or press F9 in-game)." FontWeight="SemiBold" FontSize="12" VerticalAlignment="Center" TextWrapping="Wrap"/>
+                            <Button x:Name="btnToggleOverlay" Grid.Column="1" Content="🖥️ In-Game Overlay" Width="130" Height="26" Margin="4,0" Click="btnToggleOverlay_Click" ToolTip="Toggles transparent click-through in-game HUD overlay"/>
+                            <Button x:Name="btnQuickProphetAnalyze" Grid.Column="2" Content="🔍 Analyze (F9)" Width="105" Height="26" Margin="4,0" Click="btnQuickProphetAnalyze_Click" ToolTip="Captures current screen and analyzes Prophet command card"/>
+                            <Button x:Name="btnCopyAdvice" Grid.Column="3" Content="📋 Copy Chat Advice" Width="135" Height="26" Click="btnCopyAdvice_Click" ToolTip="Copies Prophet roll and starter advice to clipboard for game chat"/>
                         </Grid>
                     </Border>
 

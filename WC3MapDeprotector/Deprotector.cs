@@ -53,6 +53,13 @@ public partial class Deprotector(string inMapFile, string outMapFile, Deprotecti
     protected DeprotectionResult _deprotectionResult;
     protected ObjectEditor _objectEditor;
 
+    /// <summary>
+    /// Optional handler for prompting the user when World Editor is running during deprotection.
+    /// Arguments: (worldEditExePath). Returns true to force close, false to abort/ignore.
+    /// Allows headless/automated environments to bypass blocking GUI modal dialogs.
+    /// </summary>
+    public static Func<string, bool> RunningEditorPromptHandler { get; set; } = null;
+
     protected void ReportProgress(int percentage, string stage)
     {
         _progressEvent?.Invoke(Math.Clamp(percentage, 0, 100), stage);
@@ -469,6 +476,20 @@ public partial class Deprotector(string inMapFile, string outMapFile, Deprotecti
 
         while (WorldEditor.GetRunningInstanceOfEditor() != null)
         {
+            if (RunningEditorPromptHandler != null)
+            {
+                if (RunningEditorPromptHandler(UserSettings.WorldEditExePath))
+                {
+                    WorldEditor.GetRunningInstanceOfEditor()?.Kill();
+                    continue;
+                }
+                else
+                {
+                    _logEvent("World Editor is running. Deprotection cannot proceed safely.");
+                    break;
+                }
+            }
+
             System.Windows.MessageBox.Show("A running \"World Editor.exe\" process has been detected. Please close it while performing deprotection");
 
             var process = WorldEditor.GetRunningInstanceOfEditor();
@@ -478,6 +499,10 @@ public partial class Deprotector(string inMapFile, string outMapFile, Deprotecti
                 if (dialogResult == MessageBoxResult.Yes)
                 {
                     process.Kill();
+                }
+                else
+                {
+                    break;
                 }
             }
         }
