@@ -556,8 +556,13 @@ namespace WC3MapDeprotector.War3AI
         public bool IsProphetSelected(Bitmap image)
         {
             var unitName = ExtractSelectedUnitName(image);
+            if (string.IsNullOrWhiteSpace(unitName))
+            {
+                return false;
+            }
             return unitName.Contains("Prophet", StringComparison.OrdinalIgnoreCase) ||
-                   unitName.Contains("Commander", StringComparison.OrdinalIgnoreCase);
+                   unitName.Contains("Commander", StringComparison.OrdinalIgnoreCase) ||
+                   Regex.IsMatch(unitName, @"\b(?:Pr[o0]ph|Comm?and)", RegexOptions.IgnoreCase);
         }
 
         /// <summary>

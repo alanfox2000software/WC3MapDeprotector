@@ -725,4 +725,48 @@ Eastern Alive None
         Assert.Equal("Q", matched.Slot);
     }
 
+
+    [Theory]
+    [InlineData("Pierce", "Light", 2.00)]
+    [InlineData("Magic", "Heavy", 2.00)]
+    [InlineData("Normal", "Light", 1.50)]
+    [InlineData("Siege", "Fortified", 1.50)]
+    [InlineData("Normal", "Fortified", 0.70)]
+    [InlineData("Pierce", "Fortified", 0.35)]
+    [InlineData("Chaos", "Hero", 1.00)]
+    public void HellhaltWaveMatrix_damage_multipliers_match_warcraft3_rules(string attack, string armor, double expected)
+    {
+        var mult = HellhaltWaveMatrix.GetDamageMultiplier(attack, armor);
+        Assert.Equal(expected, mult, precision: 2);
+    }
+
+    [Fact]
+    public void HellhaltWaveMatrix_evaluates_wave_matchup_correctly()
+    {
+        var piercer = new HellhaltUnitStats
+        {
+            Name = "Archer",
+            DamageType = "Pierce",
+            ArmorType = "Medium"
+        };
+
+        // Wave 2 is Harpies (Light armor, Pierce attack)
+        var m2 = HellhaltWaveMatrix.EvaluateMatchup(piercer, 2);
+        Assert.Equal(2.00, m2.OffensiveMultiplier, precision: 2);
+        Assert.Equal(0.75, m2.DefensiveMultiplier, precision: 2);
+        Assert.Equal("Hard Counter", m2.Rating);
+        Assert.Contains("Hard Counter", m2.Summary);
+
+        // Fragile Light armor unit against Wave 6 (Mud Golems - Pierce attack)
+        var lightUnit = new HellhaltUnitStats
+        {
+            Name = "FragileCaster",
+            DamageType = "Magic",
+            ArmorType = "Light"
+        };
+        var m6 = HellhaltWaveMatrix.EvaluateMatchup(lightUnit, 6);
+        Assert.Equal(2.00, m6.DefensiveMultiplier, precision: 2);
+        Assert.Equal("Vulnerable", m6.Rating);
+    }
+
 }

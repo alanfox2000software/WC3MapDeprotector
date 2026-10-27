@@ -183,6 +183,63 @@
                              FontFamily="Consolas"/>
                 </Grid>
             </TabItem>
-        </TabControl>
+                    <TabItem Header="Prophet Advisor &amp; Waves">
+                <Grid Margin="8">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="2*"/>
+                        <RowDefinition Height="5"/>
+                        <RowDefinition Height="1*"/>
+                    </Grid.RowDefinitions>
+
+                    <!-- Top Verdict & Action Bar -->
+                    <Border Grid.Row="0" Background="#F4F8FA" BorderBrush="#BCE8F1" BorderThickness="1" CornerRadius="4" Padding="8,6" Margin="0,0,0,8">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <TextBlock x:Name="tbProphetVerdict" Text="No Prophet roll analyzed yet. Click 'Analyze Screenshot' or 'Analyze Prophet Roll'." FontWeight="SemiBold" FontSize="12" VerticalAlignment="Center" TextWrapping="Wrap"/>
+                            <Button x:Name="btnQuickProphetAnalyze" Grid.Column="1" Content="🔍 Analyze Now" Width="105" Height="26" Margin="6,0,6,0" Click="btnAnalyze_Click" ToolTip="Captures current screen and analyzes Prophet command card"/>
+                            <Button x:Name="btnCopyAdvice" Grid.Column="2" Content="📋 Copy Chat Advice" Width="135" Height="26" Click="btnCopyAdvice_Click" ToolTip="Copies Prophet roll and starter advice to clipboard for game chat"/>
+                        </Grid>
+                    </Border>
+
+                    <!-- Wave Weakness Selector Bar -->
+                    <Border Grid.Row="1" Background="#FAF8F0" BorderBrush="#FAEBCC" BorderThickness="1" CornerRadius="4" Padding="8,4" Margin="0,0,0,8">
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <TextBlock Text="Target Wave:" FontWeight="Bold" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                            <ComboBox x:Name="cbWaveSelector" Width="160" Height="24" SelectionChanged="cbWaveSelector_SelectionChanged" VerticalAlignment="Center"/>
+                            <TextBlock x:Name="tbWaveCreepDetails" Text="Select a wave to view creep armor/attack matchups" VerticalAlignment="Center" Margin="12,0,0,0" FontStyle="Italic"/>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- 6 Rolled Prophet Unit Cards -->
+                    <ListView Grid.Row="2" x:Name="lvProphetSlots" SelectionMode="Single">
+                        <ListView.View>
+                            <GridView>
+                                <GridViewColumn Header="Key" Width="36" DisplayMemberBinding="{Binding Slot}"/>
+                                <GridViewColumn Header="Unit Name" Width="140" DisplayMemberBinding="{Binding UnitName}"/>
+                                <GridViewColumn Header="Cost" Width="85" DisplayMemberBinding="{Binding CostSummary}"/>
+                                <GridViewColumn Header="Attack / Armor" Width="150" DisplayMemberBinding="{Binding AttackAndArmorSummary}"/>
+                                <GridViewColumn Header="L1 Hold" Width="70" DisplayMemberBinding="{Binding HoldLevel1Status}"/>
+                                <GridViewColumn Header="DPS/Gold" Width="80" DisplayMemberBinding="{Binding Stats.DpsPerGold}"/>
+                                <GridViewColumn Header="Starter Status" Width="130" DisplayMemberBinding="{Binding OpenerRole}"/>
+                                <GridViewColumn Header="Build Notes &amp; Tips" Width="260" DisplayMemberBinding="{Binding BuildNotes}"/>
+                            </GridView>
+                        </ListView.View>
+                    </ListView>
+
+                    <GridSplitter Grid.Row="3" Height="5" HorizontalAlignment="Stretch" Background="#E0E0E0" Cursor="SizeNS"/>
+
+                    <!-- Wave Matchups and Counter Matrix View -->
+                    <TextBox Grid.Row="4" x:Name="tbWaveMatchupSummary" IsReadOnly="True" AcceptsReturn="True"
+                             TextWrapping="Wrap" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto"
+                             FontFamily="Consolas" FontSize="11" Margin="0,4,0,0"/>
+                </Grid>
+            </TabItem>
+</TabControl>
     </Grid>
 </UserControl>

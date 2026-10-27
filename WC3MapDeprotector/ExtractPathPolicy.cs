@@ -21,5 +21,7 @@ internal static class ExtractPathPolicy
         }
         catch (ArgumentException) { return false; }
         catch (NotSupportedException) { return false; }
+        catch (IOException) { return false; }
+        catch (System.Security.SecurityException) { return false; }
     }
 }

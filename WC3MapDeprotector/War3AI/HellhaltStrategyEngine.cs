@@ -14,6 +14,10 @@ namespace WC3MapDeprotector.War3AI
         public bool CanHoldLevel1 { get; set; }
         public string HoldLevel1Status { get; set; } = "no"; // "yes", "maybe", "no"
         public string BuildNotes { get; set; } = "";
+        public UnitWaveMatchup Wave1Matchup { get; set; }
+        public List<int> HardCounterWaves { get; set; } = new();
+        public List<int> VulnerableWaves { get; set; } = new();
+
         public string AttackAndArmorSummary => Stats != null
             ? $"{Stats.DamageType} Dmg / {Stats.ArmorType} Armor"
             : "";
@@ -21,6 +25,7 @@ namespace WC3MapDeprotector.War3AI
             ? $"{Stats.GoldCost}g" + (Stats.UpgradeCost.HasValue ? $" (+{Stats.UpgradeCost}g up)" : "")
             : "";
         public bool IsRecommendedOpener { get; set; }
+        public string OpenerRole => IsRecommendedOpener ? "★ BEST OPENER" : (CanHoldLevel1 ? "✔ Holds L1" : "Late Game");
     }
 
     /// <summary>
@@ -35,12 +40,13 @@ namespace WC3MapDeprotector.War3AI
         public string RerollVerdict { get; set; } = "";
         public ProphetSlotAdvice BestOpener { get; set; }
         public List<ProphetSlotAdvice> ViableOpeners { get; set; } = new();
+        public string WaveCountersSummary { get; set; } = "";
         public string SummaryText { get; set; } = "";
     }
 
     /// <summary>
     /// Strategy engine that computes Prophet build advice, opener rankings,
-    /// and wave counter guidance using the Hellhalt TD unit database.
+    /// and wave counter guidance using the Hellhalt TD unit database and wave matrix.
     /// </summary>
     public static class HellhaltStrategyEngine
     {
@@ -77,8 +83,25 @@ namespace WC3MapDeprotector.War3AI
                     Stats = stats,
                     CanHoldLevel1 = canHold,
                     HoldLevel1Status = holdStatus,
-                    BuildNotes = stats?.StrategyNotes ?? ""
+                    BuildNotes = stats?.StrategyNotes ?? "",
+                    Wave1Matchup = HellhaltWaveMatrix.EvaluateMatchup(stats, 1)
                 };
+
+                if (stats != null)
+                {
+                    for (var w = 1; w <= 20; w++)
+                    {
+                        var m = HellhaltWaveMatrix.EvaluateMatchup(stats, w);
+                        if (m.Rating == "Hard Counter")
+                        {
+                            advice.HardCounterWaves.Add(w);
+                        }
+                        else if (m.Rating == "Vulnerable")
+                        {
+                            advice.VulnerableWaves.Add(w);
+                        }
+                    }
+                }
 
                 slotList.Add(advice);
             }
@@ -103,7 +126,6 @@ namespace WC3MapDeprotector.War3AI
             }
             else
             {
-                // Check if any low cost unit is available at all
                 var cheapUnits = slotList.Where(s => s.Stats != null && s.Stats.GoldCost <= MaxStartingGold).ToList();
                 if (cheapUnits.Count == 0)
                 {
@@ -117,8 +139,31 @@ namespace WC3MapDeprotector.War3AI
                 }
             }
 
+            recommendation.WaveCountersSummary = ComputeKeyWaveCounters(slotList);
             recommendation.SummaryText = FormatSummary(recommendation);
             return recommendation;
+        }
+
+        private static string ComputeKeyWaveCounters(List<ProphetSlotAdvice> slots)
+        {
+            var sb = new StringBuilder();
+            var keyWaves = new[] { 2, 3, 4, 7, 9, 10, 14, 19, 20 };
+
+            foreach (var waveNum in keyWaves)
+            {
+                var wave = HellhaltWaveMatrix.GetWave(waveNum);
+                var counters = slots
+                    .Where(s => s.Stats != null && HellhaltWaveMatrix.GetDamageMultiplier(s.Stats.DamageType, wave.ArmorType) >= 1.25)
+                    .Select(s => $"[{s.Slot}] {s.UnitName} ({HellhaltWaveMatrix.GetDamageMultiplier(s.Stats.DamageType, wave.ArmorType):P0})")
+                    .ToList();
+
+                if (counters.Count > 0)
+                {
+                    sb.AppendLine($"  • Wave {waveNum} ({wave.CreepName} - {wave.ArmorType}): {string.Join(", ", counters)}");
+                }
+            }
+
+            return sb.ToString().TrimEnd();
         }
 
         private static string FormatSummary(ProphetRollRecommendation rec)
@@ -144,6 +189,13 @@ namespace WC3MapDeprotector.War3AI
             {
                 sb.AppendLine();
                 sb.AppendLine($"Alternative Starters: {string.Join(", ", rec.ViableOpeners.Skip(1).Select(v => $"[{v.Slot}] {v.UnitName} ({v.CostSummary})"))}");
+            }
+
+            if (!string.IsNullOrWhiteSpace(rec.WaveCountersSummary))
+            {
+                sb.AppendLine();
+                sb.AppendLine("Key Wave Counter Defenses:");
+                sb.AppendLine(rec.WaveCountersSummary);
             }
 
             return sb.ToString().TrimEnd();

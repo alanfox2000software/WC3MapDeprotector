@@ -24,6 +24,8 @@ namespace WC3MapDeprotector.War3AI
         private readonly DispatcherTimer _networkUiRefreshTimer = new();
         private readonly ObservableCollection<W3GSPacket> _displayedPackets = new();
         private readonly ObservableCollection<PlayerProfile> _displayedPlayers = new();
+        private readonly ObservableCollection<ProphetSlotAdvice> _displayedProphetSlots = new();
+        private ProphetRollRecommendation _latestProphetRecommendation;
         private bool _isMonitoring;
         private bool _isSniffing;
         private bool _isInitialized;
@@ -44,6 +46,7 @@ namespace WC3MapDeprotector.War3AI
 
             _isInitialized = true;
             RefreshPacketList();
+            InitializeProphetAdvisorUi();
         }
 
         private void OnNetworkStatusChanged(string message)
@@ -166,7 +169,16 @@ namespace WC3MapDeprotector.War3AI
                     }
                     sb.AppendLine();
                     var strategy = HellhaltStrategyEngine.EvaluateRoll(prophet.Result);
+                    _latestProphetRecommendation = strategy;
                     sb.AppendLine(strategy.SummaryText);
+
+                    _displayedProphetSlots.Clear();
+                    foreach (var s in strategy.Slots)
+                    {
+                        _displayedProphetSlots.Add(s);
+                    }
+                    tbProphetVerdict.Text = strategy.RerollVerdict;
+                    UpdateWaveMatchupSummary(cbWaveSelector.SelectedIndex + 1);
                 }
                 sb.AppendLine("Scoreboard:");
                 sb.AppendLine(scoreboard.Result);
@@ -697,6 +709,77 @@ namespace WC3MapDeprotector.War3AI
         }
 
         #endregion
+
+        private void InitializeProphetAdvisorUi()
+        {
+            lvProphetSlots.ItemsSource = _displayedProphetSlots;
+            cbWaveSelector.Items.Clear();
+            for (var w = 1; w <= 20; w++)
+            {
+                var wave = HellhaltWaveMatrix.GetWave(w);
+                cbWaveSelector.Items.Add($"Wave {w}: {wave.CreepName} ({wave.AttackType}/{wave.ArmorType})" + (wave.IsAir ? " [AIR]" : ""));
+            }
+            cbWaveSelector.SelectedIndex = 0;
+        }
+
+        private void cbWaveSelector_SelectionChanged(object sender, SelectionChangedEventArgs e)
+        {
+            var waveNum = cbWaveSelector.SelectedIndex + 1;
+            if (waveNum <= 0) waveNum = 1;
+            UpdateWaveMatchupSummary(waveNum);
+        }
+
+        private void UpdateWaveMatchupSummary(int waveNum)
+        {
+            var wave = HellhaltWaveMatrix.GetWave(waveNum);
+            tbWaveCreepDetails.Text = $"Creeps: {wave.CreepCount}x {wave.CreepName} | Atk: {wave.AttackType} | Def: {wave.ArmorType} | Rec. Value: ~{wave.RecommendedHoldValue}g" + (wave.IsAir ? " [AIR]" : "");
+
+            var sb = new StringBuilder();
+            sb.AppendLine($"=== Tactical Breakdown for Wave {waveNum}: {wave.CreepName} ({wave.AttackType} Attack / {wave.ArmorType} Armor) ===");
+            sb.AppendLine(wave.Notes);
+            sb.AppendLine();
+
+            if (_displayedProphetSlots.Count == 0)
+            {
+                sb.AppendLine("Analyze a screenshot to see how your rolled Prophet units match up against this wave.");
+            }
+            else
+            {
+                sb.AppendLine("Your Rolled Units vs This Wave:");
+                foreach (var slot in _displayedProphetSlots)
+                {
+                    if (slot.Stats == null)
+                    {
+                        sb.AppendLine($"  [{slot.Slot}] {slot.UnitName}: Stats unavailable");
+                        continue;
+                    }
+
+                    var matchup = HellhaltWaveMatrix.EvaluateMatchup(slot.Stats, waveNum);
+                    sb.AppendLine($"  [{slot.Slot}] {slot.UnitName,-18} (Atk: {slot.Stats.DamageType}, Def: {slot.Stats.ArmorType}) => {matchup.Summary}");
+                }
+            }
+
+            tbWaveMatchupSummary.Text = sb.ToString();
+        }
+
+        private void btnCopyAdvice_Click(object sender, RoutedEventArgs e)
+        {
+            if (_latestProphetRecommendation == null || _latestProphetRecommendation.Slots.Count == 0)
+            {
+                AppendOutput("No Prophet roll available to copy. Run analysis first.");
+                return;
+            }
+
+            try
+            {
+                Clipboard.SetText(_latestProphetRecommendation.SummaryText);
+                AppendOutput("Prophet tactical evaluation copied to clipboard!");
+            }
+            catch (Exception ex)
+            {
+                AppendOutput($"Failed to copy to clipboard: {ex.Message}");
+            }
+        }
 
         private void ucWar3AIMonitor_Unloaded(object sender, RoutedEventArgs e)
         {
