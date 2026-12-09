@@ -1,498 +1,501 @@
 # WC3 Map Deprotector
 
-`WC3MapDeprotector` este o aplicație Windows WPF care încearcă să reconstruiască hărți Warcraft III protejate, astfel încât acestea să poată fi deschise și întreținute în World Editor.
+`WC3MapDeprotector` is a Windows WPF application that attempts to reconstruct protected Warcraft III maps so they can be opened and maintained in World Editor.
 
-Proiectul nu este un editor de hărți. Este un pipeline de recuperare care combină analiza arhivelor MPQ, detectarea formatelor de fișiere, parsarea JASS/Lua și reconstrucția formatelor interne Warcraft III.
+This project is not a map editor. It is a recovery pipeline that combines MPQ archive analysis, file-format detection, JASS/Lua parsing, and reconstruction of Warcraft III's internal formats.
 
-> **Important:** deprotejarea nu este perfectă și rezultatul trebuie verificat manual în World Editor și în joc. Unele hărți pot necesita corecții manuale.
+> **Important:** deprotection is not perfect, and the result should be checked manually in World Editor and in-game. Some maps may require manual fixes.
 
-## Cuprins
+## Table of Contents
 
-- [Scopul proiectului](#scopul-proiectului)
-- [Funcționalități](#funcționalități)
-- [Cum funcționează pe scurt](#cum-funcționează-pe-scurt)
-- [Cerințe](#cerințe)
-- [Rulare](#rulare)
-- [Dezvoltare și build](#dezvoltare-și-build)
-- [Arhitectura proiectului](#arhitectura-proiectului)
-- [Pipeline-ul tehnic](#pipeline-ul-tehnic)
-- [Formatele Warcraft III](#formatele-warcraft-iii)
-- [Recuperarea fișierelor necunoscute](#recuperarea-fișierelor-necunoscute)
-- [Reconstrucția Object Editor-ului](#reconstrucția-object-editor-ului)
-- [Decompilarea scripturilor](#decompilarea-scripturilor)
-- [Conversia JASS în Lua](#conversia-jass-în-lua)
-- [Structura directoarelor temporare](#structura-directoarelor-temporare)
-- [Limitări cunoscute](#limitări-cunoscute)
-- [Depanare](#depanare)
-- [Contribuții și îmbunătățiri](#contribuții-și-îmbunătățiri)
-- [Utilizare responsabilă](#utilizare-responsabilă)
-- [Licență](#licență)
+- [Project Purpose](#project-purpose)
+- [Features](#features)
+- [How It Works at a Glance](#how-it-works-at-a-glance)
+- [Requirements](#requirements)
+- [Running the Application](#running-the-application)
+- [Development and Build](#development-and-build)
+- [Project Architecture](#project-architecture)
+- [Technical Pipeline](#technical-pipeline)
+- [Warcraft III File Formats](#warcraft-iii-file-formats)
+- [Recovering Unknown Files](#recovering-unknown-files)
+- [Reconstructing the Object Editor](#reconstructing-the-object-editor)
+- [Script Decompilation](#script-decompilation)
+- [JASS-to-Lua Conversion](#jass-to-lua-conversion)
+- [Live Game Scanning](#live-game-scanning)
+- [Temporary Directory Structure](#temporary-directory-structure)
+- [Known Limitations](#known-limitations)
+- [Troubleshooting](#troubleshooting)
+- [Contributing and Future Improvements](#contributing-and-future-improvements)
+- [Responsible Use](#responsible-use)
+- [License](#license)
+- [Resources](#resources)
 
-## Scopul proiectului
+## Project Purpose
 
-O hartă Warcraft III este o arhivă MPQ care conține scripturi, date de editor și resurse. Un protector poate elimina numele fișierelor, poate șterge fișiere necesare World Editor-ului și poate obfusca scriptul JASS.
+A Warcraft III map is an MPQ archive containing scripts, editor data, and resources. A protector may remove file names, delete files required by World Editor, and obfuscate the JASS script.
 
-Jocul poate rula încă o astfel de hartă folosind hash-uri interne, dar World Editor-ul are nevoie de numele reale și de fișierele în formatele așteptate. Acest proiect încearcă să refacă acea structură.
+The game may still be able to run such a map using internal hashes, but World Editor needs the actual names and files in the expected formats. This project attempts to restore that structure.
 
-Utilizări intenționate:
+Intended uses:
 
-- recuperarea codului sursă pierdut;
-- întreținerea unei hărți abandonate;
-- învățare și analiză tehnică;
-- corectarea unor probleme pentru uz personal sau single-player.
+- recovering lost source code;
+- maintaining an abandoned map;
+- learning and technical analysis;
+- fixing issues for personal or single-player use.
 
-## Funcționalități
+## Features
 
-- deschidere și extragere din arhive MPQ/W3X/W3M;
-- identificarea fișierelor cunoscute și necunoscute;
-- recuperarea numelor prin listfile și hash-uri MPQ;
-- scanare a scripturilor, modelelor, texturilor și fișierelor de configurare;
-- predicția extensiei reale a fișierelor fără nume;
-- scanare live a accesului la fișiere în timpul rulării Warcraft III;
-- reconstruirea datelor Object Editor din SLK/TXT și script;
-- recuperarea unităților, item-urilor, doodad-urilor, camerelor și regiunilor;
-- reconstruirea trigger-elor și a codului custom;
-- conversie JASS în Lua;
-- upgrade la formatele folosite de Warcraft III Reforged;
-- generarea unei arhive MPQ/W3X noi;
-- export opțional Excel cu definițiile unităților și unitățile plasate;
-- loguri și avertismente pentru operațiile nereușite sau incomplete.
+- opening and extracting MPQ/W3X/W3M archives;
+- identifying known and unknown files;
+- recovering names using listfiles and MPQ hashes;
+- scanning scripts, models, textures, and configuration files;
+- predicting the actual extension of files without names;
+- live scanning of file access while Warcraft III is running;
+- reconstructing Object Editor data from SLK/TXT and scripts;
+- recovering units, items, doodads, cameras, and regions;
+- reconstructing triggers and custom code;
+- JASS-to-Lua conversion;
+- upgrading to formats used by Warcraft III Reforged;
+- generating a new MPQ/W3X archive;
+- optional Excel export of unit definitions and placed units;
+- logs and warnings for failed or incomplete operations.
 
-## Cum funcționează pe scurt
+## How It Works at a Glance
 
 ```mermaid
 flowchart TD
-	A[Hartă protejată W3X/W3M] --> B[Deschidere arhivă MPQ]
-	B --> C[Enumerare fișiere și hash-uri]
-	C --> D[Extragere în known/discovered și unknowns]
-	D --> E[Recuperare nume prin listfile]
-	E --> F[Scanare scripturi și resurse]
-	F --> G[Recuperare iterativă a fișierelor]
-	G --> H[Reconstrucție Object Editor]
-	H --> I[Decompilare JASS/Lua]
-	I --> J[Refacere trigger-e și obiecte]
-	J --> K[Patch-uri și upgrade Reforged]
-	K --> L[Construire hartă MPQ rezultată]
+A[Protected W3X/W3M map] --> B[Open MPQ archive]
+B --> C[Enumerate files and hashes]
+C --> D[Extract to known/discovered and unknowns]
+D --> E[Recover names using listfile]
+E --> F[Scan scripts and resources]
+F --> G[Iteratively recover files]
+G --> H[Reconstruct Object Editor]
+H --> I[Decompile JASS/Lua]
+I --> J[Restore triggers and objects]
+J --> K[Apply patches and upgrade to Reforged]
+K --> L[Build the resulting MPQ map]
 ```
 
-Fluxul principal este implementat în `Deprotector.Deprotect()`.
+The main workflow is implemented in `Deprotector.Deprotect()`.
 
-## Cerințe
+## Requirements
 
-### Pentru rularea aplicației
+### To Run the Application
 
 - Windows;
 - [.NET Desktop Runtime 10.0 – Windows x64](https://dotnet.microsoft.com/en-us/download/dotnet/thank-you/runtime-desktop-10.0.0-windows-x64-installer);
-- Warcraft III instalat, dacă se dorește scanarea live;
-- World Editor instalat, pentru verificarea și salvarea hărții rezultate.
+- Warcraft III installed, if you want to use live scanning;
+- World Editor installed, to verify and save the resulting map.
 
-### Pentru dezvoltare
+### For Development
 
-- Visual Studio 2022 sau VS Code cu suport C# și WPF;
+- Visual Studio 2022 or VS Code with C# and WPF support;
 - .NET 10 SDK;
-- acces la DLL-urile și binarele locale din directoarele `External\War3Net`, `External\Jass2Lua` și `External\NAudio`;
-- Windows, deoarece proiectul folosește WPF, StormLib și API-uri Windows.
+- access to the local DLLs and binaries in `External\\War3Net`, `External\\Jass2Lua`, and `External\\NAudio`;
+- Windows, because the project uses WPF, StormLib, and Windows APIs.
 
-## Rulare
+## Running the Application
 
-Distribuția conține folderul `v1.3.0.4`; pornește `WC3MapDeprotector.exe` direct din acest folder. Workflow-ul de release verifică existența .NET 10 Desktop Runtime și testează pornirea aplicației înainte de împachetare.
+The distribution contains the `v1.3.0.4` folder; run `WC3MapDeprotector.exe` directly from that folder. The release workflow checks that the .NET 10 Desktop Runtime is present and tests that the application starts before packaging.
 
-Arhiva programului poate fi descărcată de pe [ultima versiune GitHub](https://github.com/speige/WC3MapDeprotector/releases/latest/download/WC3MapDeprotector.zip). Nu selectați **Source code**; descărcați `WC3MapDeprotector.zip`.
+Download the application archive from the [latest GitHub release](https://github.com/speige/WC3MapDeprotector/releases/latest/download/WC3MapDeprotector.zip). Do not select **Source code**; download `WC3MapDeprotector.zip`.
 
-La prima rulare, aplicația cere căile către:
+On first launch, the application asks for the paths to:
 
 - `Warcraft III.exe`;
 - `World Editor.exe`.
 
-În interfață se selectează harta sursă și fișierul de ieșire, apoi se apasă **Rebuild Map**. Numele implicit al hărții rezultate este de forma:
+In the interface, select the source map and output file, then click **Rebuild Map**. By default, the resulting map is saved as:
 
 ```text
-<directorul hărții>\deprotected\<nume>_deprotected.w3x
+<map directory>\\deprotected\\<name>_deprotected.w3x
 ```
 
-Butonul **Explore** de lângă output deschide în Windows Explorer folderul în care va fi creată harta.
+The **Explore** button beside the output path opens in Windows Explorer the folder where the map will be created.
 
-Dacă este bifată opțiunea **Export units to Excel**, aplicația creează lângă hartă și fișierul `<nume>_deprotected.xlsx`. Workbook-ul conține foile `UnitDefinitions` (date tehnice complete), `PlacedUnits` (unitățile plasate și valorile lor de instanță), `Simplified Units` (listă simplificată, doar unități cu cost gold pozitiv, damage în format min-max și range numeric) și `Abilities` (ID, nume, tooltip, descriere și area of effect pe niveluri). Unitățile cu gold cost zero sau fără gold cost sunt excluse din foaia simplificată, iar informațiile de splash apar în coloana `Abilities` doar când există valori reale. Abilitățile `A774` și `A008` sunt ignorate intenționat.
+If **Export units to Excel** is selected, the application also creates a `<name>_deprotected.xlsx` file next to the map. The workbook contains the `UnitDefinitions` sheet (complete technical data), `PlacedUnits` (placed units and their instance values), `Simplified Units` (a simplified list containing only units with a positive gold cost, damage in min–max format, and numeric range), and `Abilities` (ID, name, tooltip, description, and area of effect by level). Units with zero or no gold cost are excluded from the simplified sheet. Splash information appears in the `Abilities` column only when actual values are available. Abilities `A774` and `A008` are intentionally ignored.
 
-Bifează **Only map units** pentru ca `Simplified Units` să excludă catalogul implicit Warcraft III și să păstreze unitățile plasate efectiv pe hartă, împreună cu unitățile custom/override ale hărții. Astfel sunt incluse și unități standard precum `Seraphim` dacă apar efectiv în `war3mapUnits.doo`. Pentru unitățile plasate efectiv și valorile lor de instanță, consultă foaia `PlacedUnits`.
+Select **Only map units** to exclude the default Warcraft III catalog from `Simplified Units` and keep units actually placed on the map, together with the map's custom/overridden units. This also includes standard units such as `Seraphim` if they actually appear in `war3mapUnits.doo`. For the actual placed units and their instance values, see the `PlacedUnits` sheet.
 
-Hărțile de campanie `.w3n` nu sunt procesate direct. Misiunile trebuie mai întâi extrase ca hărți `.w3x`.
+Campaign maps (`.w3n`) are not processed directly. Their missions must first be extracted as `.w3x` maps.
 
-## Dezvoltare și build
+## Development and Build
 
-Soluția `WC3MapDeprotector.sln` conține proiectul aplicației și proiectul de teste:
+The `WC3MapDeprotector.sln` solution contains the application project and the test project:
 
 ```text
-WC3MapDeprotector\WC3MapDeprotector.csproj
-WC3MapDeprotector.Tests\WC3MapDeprotector.Tests.csproj
+WC3MapDeprotector\\WC3MapDeprotector.csproj
+WC3MapDeprotector.Tests\\WC3MapDeprotector.Tests.csproj
 ```
 
-Proprietăți importante ale proiectului:
+Important project properties:
 
-- tip: `WinExe`;
+- type: `WinExe`;
 - framework: `net10.0-windows10.0.26100.0`;
-- WPF activat prin `UseWPF=true`;
-- `AllowUnsafeBlocks=true`, necesar pentru interop cu StormLib;
-- assembly version curentă: `1.3.0.4`;
-- manifest Windows inclus.
+- WPF enabled with `UseWPF=true`;
+- `AllowUnsafeBlocks=true`, required for StormLib interop;
+- current assembly version: `1.3.0.4`;
+- Windows manifest included.
 
-Resursele necesare build-ului și rulării sunt copiate în output, printre care:
+Resources required for building and running are copied to the output, including:
 
-- DLL-urile locale de runtime (`FastMDX.dll`, `MdxLib.dll`, `StormLib_x64.dll` și `StormLib_x86.dll`);
-- arhivele runtime din `RuntimeDependencies\`;
-- fișierele JASS auxiliare `Blizzard.j` și `common.j`;
-- documentul runtime `GameVersionCompatability.rtf`;
-- arhivele cu date de bază Warcraft III;
+- local runtime DLLs (`FastMDX.dll`, `MdxLib.dll`, `StormLib_x64.dll`, and `StormLib_x86.dll`);
+- runtime archives from `RuntimeDependencies\\`;
+- auxiliary JASS files `Blizzard.j` and `common.j`;
+- the runtime document `GameVersionCompatability.rtf`;
+- Warcraft III base-data archives;
 - `listfile.zip`;
-- șabloane Lua și fișiere RTF pentru interfață.
+- Lua templates and RTF files for the interface.
 
-Build-ul și testele se pot rula din Visual Studio sau cu .NET CLI folosind soluția existentă. Proiectul `WC3MapDeprotector.Tests` conține teste unitare headless și un test de integrare pentru `TestData\HELLHALT--v5.0.80fix.w3x`. Testul de integrare setează `BulkDeprotect=true` și `SkipExternalEditorAutomation=true`, deci verifică deprotejarea fără să pornească Warcraft III sau World Editor, confirmă crearea Excel-ului și verifică detectarea unității `Seraphim`.
-Testul de integrare verifică și abilitățile `Soul Transfer` și `Sell` în foaia `Abilities`; pentru `Soul Transfer` verifică descrierea `Transfer Soul to Seraphim`, iar pentru `Sell` validează textul real recuperat de hartă, inclusiv valoarea `50%`.
+The solution can be built and tested from Visual Studio or with the .NET CLI. `WC3MapDeprotector.Tests` contains headless unit tests and an integration test for `TestData\\HELLHALT--v5.0.80fix.w3x`. The integration test sets `BulkDeprotect=true` and `SkipExternalEditorAutomation=true`, so it verifies deprotection without launching Warcraft III or World Editor, confirms that the Excel file is created, and checks detection of the `Seraphim` unit.
 
-## Arhitectura proiectului
+The integration test also checks the `Soul Transfer` and `Sell` abilities in the `Abilities` sheet. For `Soul Transfer`, it verifies the description `Transfer Soul to Seraphim`; for `Sell`, it validates the actual text recovered from the map, including the `50%` value.
 
-Aplicația este un monolit desktop cu separare logică pe componente:
+## Project Architecture
 
-| Fișier / componentă | Responsabilitate |
+The application is a desktop monolith with logical separation into components:
+
+| File / component | Responsibility |
 |---|---|
-| `Program.cs` | Inițializează aplicația și lansează `frmMain`. |
-| `frmMain.cs` | UI, selectarea fișierelor, loguri, cancel, update și conversie JASS/Lua. |
-| `Deprotector.cs` | Orchestratorul întregului proces de deprotejare. |
-| `StormMPQArchive.cs` | Enumeră, extrage și corelează fișierele din MPQ. |
-| `StormLibrary.cs` | Declarațiile P/Invoke către StormLib. |
-| `MapUtils.cs` | Operații MPQ și conversia unei hărți JASS în Lua. |
-| `ObjectEditor.cs` | Parsează, combină și repară date SLK/TXT/Object Editor. |
-| `ObjectManagerDecompiler_Lua.cs` | Procesează AST-ul și reconstruiește datele din script. |
-| `MapUnitsDecompiler_Lua.cs` | Unități, item-uri, inventare, atribute și item drops. |
-| `MapCamerasDecompiler_Lua.cs` | Camere și proprietățile lor. |
-| `MapRegionsDecompiler_Lua.cs` | Regiuni, efecte meteo și sunete ambientale. |
-| `FileFormatPredictor.cs` | Recunoaște formate prin semnături binare și parsere. |
-| `WorldEditor.cs` | Automatizează încărcarea și salvarea în World Editor. |
-| `ProcessFileAccessScanner.cs` | Monitorizează accesul jocului la fișiere prin ETW. |
-| `DeprotectionResult.cs` | Numără avertismentele, protecțiile și fișierele necunoscute. |
-| `DeprotectionSettings.cs` | Opțiuni pentru proces și brute-force recovery. |
+| `Program.cs` | Initializes the application and launches `frmMain`. |
+| `frmMain.cs` | UI, file selection, logs, cancellation, updates, and JASS/Lua conversion. |
+| `Deprotector.cs` | Orchestrates the entire deprotection process. |
+| `StormMPQArchive.cs` | Enumerates, extracts, and correlates files in MPQ archives. |
+| `StormLibrary.cs` | P/Invoke declarations for StormLib. |
+| `MapUtils.cs` | MPQ operations and conversion of a JASS map to Lua. |
+| `ObjectEditor.cs` | Parses, combines, and repairs SLK/TXT/Object Editor data. |
+| `ObjectManagerDecompiler_Lua.cs` | Processes the AST and reconstructs data from scripts. |
+| `MapUnitsDecompiler_Lua.cs` | Units, items, inventories, attributes, and item drops. |
+| `MapCamerasDecompiler_Lua.cs` | Cameras and their properties. |
+| `MapRegionsDecompiler_Lua.cs` | Regions, weather effects, and ambient sounds. |
+| `FileFormatPredictor.cs` | Recognizes formats using binary signatures and parsers. |
+| `WorldEditor.cs` | Automates loading and saving in World Editor. |
+| `ProcessFileAccessScanner.cs` | Monitors game file access using ETW. |
+| `DeprotectionResult.cs` | Counts warnings, protections, and unknown files. |
+| `DeprotectionSettings.cs` | Process and brute-force recovery options. |
 
-## Pipeline-ul tehnic
+## Technical Pipeline
 
-### 1. Pregătirea mediului
+### 1. Environment Preparation
 
 `Deprotector.Deprotect()`:
 
-- normalizează numele fișierelor;
-- verifică dacă World Editor este deschis și cere închiderea lui;
-- șterge directoarele temporare vechi;
-- extrage arhivele cu date de bază;
-- creează un `ObjectEditor` pe baza datelor Warcraft III.
+- normalizes file names;
+- checks whether World Editor is open and asks the user to close it;
+- deletes old temporary directories;
+- extracts base-data archives;
+- creates an `ObjectEditor` based on Warcraft III data.
 
-### 2. Extragerea arhivei
+### 2. Archive Extraction
 
-`StormMPQArchive` deschide harta în mod read-only și enumeră fișierele cu StormLib.
+`StormMPQArchive` opens the map in read-only mode and enumerates files using StormLib.
 
-Pentru fiecare intrare sunt urmărite:
+For each entry, it tracks:
 
 - file index;
 - hash index;
-- cele două hash-uri parțiale;
-- hash-ul complet;
-- cheia de criptare;
-- MD5-ul conținutului;
-- fuzzy hash-ul conținutului.
+- both partial hashes;
+- full hash;
+- encryption key;
+- content MD5;
+- content fuzzy hash.
 
-Fișierele sunt separate în `discovered` și `unknowns`. Pentru cele fără nume verificabil se generează nume de forma `File00001234.ext`.
+Files are separated into `discovered` and `unknowns`. For files without a verifiable name, names such as `File00001234.ext` are generated.
 
-### 3. Hash-uri, duplicate și fake names
+### 3. Hashes, Duplicates, and Fake Names
 
-În unele MPQ-uri există intrări hash multiple sau nume artificiale. De aceea, proiectul nu folosește doar hash-ul MPQ ca identificator unic.
+Some MPQ archives contain multiple hash entries or artificial names. Therefore, the project does not use the MPQ hash alone as a unique identifier.
 
-Conținutul extras este corelat și prin:
+Extracted content is also correlated using:
 
-- MD5, pentru identificarea conținutului identic;
-- fuzzy hash, pentru gruparea fișierelor aproape identice;
-- extensia prezisă, pentru diferențierea numelor reale de nume false;
-- file index și encryption key, pentru verificarea extragerii.
+- MD5, to identify identical content;
+- fuzzy hashes, to group nearly identical files;
+- the predicted extension, to distinguish real names from fake names;
+- file index and encryption key, to verify extraction.
 
-Această logică se află în `StormMPQArchive.DiscoverFile()` și metodele asociate.
+This logic is in `StormMPQArchive.DiscoverFile()` and its related methods.
 
-### 4. Recuperarea numelor
+### 4. Name Recovery
 
-`ProcessListFile()` calculează hash-uri parțiale pentru o listă de nume candidate și păstrează numai numele care corespund arhivei.
+`ProcessListFile()` calculates partial hashes for a list of candidate names and keeps only the names that match the archive.
 
-Sursele de nume candidate sunt:
+Candidate name sources include:
 
-- `(listfile)` din hartă;
-- listfile-ul global din `%APPDATA%\WC3MapDeprotector`;
-- listfile-ul inclus în distribuție;
-- referințe din Object Editor;
-- string-uri din fișiere binare și text;
-- referințe interne din modele MDX/MDL;
-- nume accesate de Warcraft III în timpul rulării.
+- `(listfile)` in the map;
+- the global listfile in `%APPDATA%\\WC3MapDeprotector`;
+- the listfile included in the distribution;
+- references in the Object Editor;
+- strings in binary and text files;
+- internal references in MDX/MDL models;
+- names accessed by Warcraft III while running.
 
-### 5. Scanarea iterativă
+### 5. Iterative Scanning
 
-După fiecare grup de fișiere descoperite, conținutul este rescannat. Procesul continuă până când nu mai apar:
+After each group of discovered files, the content is scanned again. The process continues until no more of the following are found:
 
-- nume noi;
-- MD5-uri noi;
-- directoare noi;
-- fișiere descoperite noi.
+- new names;
+- new MD5 hashes;
+- new directories;
+- newly discovered files.
 
-Acest mecanism este necesar deoarece o textură poate fi referită de un model, iar modelul poate fi referit de Object Editor sau de script.
+This is necessary because a texture may be referenced by a model, and the model may be referenced by the Object Editor or a script.
 
-### 6. Patch-uri și reconstrucție
+### 6. Patches and Reconstruction
 
-În etapa finală aplicația:
+In the final stage, the application:
 
-- repară anumite valori din `war3map.w3i`;
-- elimină fișierele de semnătură și atribute ale protecției;
-- reconstruiește `war3map.imp`;
-- reface fișierele native lipsă din harta blank;
-- activează JassHelper în `war3mapExtra.txt`;
-- face upgrade la formatele Reforged;
-- păstrează conținutul hărții fără watermark-uri sau marcaje adăugate de aplicație;
-- construiește arhiva MPQ finală.
+- repairs certain values in `war3map.w3i`;
+- removes signature files and protection attributes;
+- rebuilds `war3map.imp`;
+- restores missing native files from the blank map;
+- enables JassHelper in `war3mapExtra.txt`;
+- upgrades to Reforged formats;
+- preserves the map content without watermarks or markers added by the application;
+- builds the final MPQ archive.
 
-## Formatele Warcraft III
+## Warcraft III File Formats
 
-Fișiere întâlnite frecvent în hartă:
+Common files found in a map:
 
-| Fișier | Conținut |
+| File | Contents |
 |---|---|
-| `war3map.w3i` | Numele, descrierea, versiunea și setările hărții. |
-| `war3map.j` | Script JASS compilabil. |
-| `war3map.lua` | Script Lua pentru hărțile Reforged. |
-| `war3map.wtg` | Trigger-e grafice. |
-| `war3map.wct` | Trigger-e text și custom script. |
-| `war3mapUnits.doo` | Unități și obiecte plasate pe hartă. |
-| `war3map.w3u` | Modificări de unități. |
-| `war3map.w3a` | Modificări de abilități. |
-| `war3map.w3d` | Modificări de destructible-uri. |
-| `war3map.w3t` | Modificări de item-uri. |
-| `war3map.w3b` | Modificări de destructible/doodad, în funcție de versiune. |
-| `war3map.w3c` | Camere. |
-| `war3map.w3r` | Regiuni. |
-| `war3map.imp` | Lista resurselor importate. |
-| `war3mapSkin.txt` | Setări de afișare folosite de editor. |
-| `war3mapExtra.txt` | Opțiuni suplimentare, inclusiv JassHelper. |
+| `war3map.w3i` | Map name, description, version, and settings. |
+| `war3map.j` | Compilable JASS script. |
+| `war3map.lua` | Lua script for Reforged maps. |
+| `war3map.wtg` | GUI triggers. |
+| `war3map.wct` | Text triggers and custom script. |
+| `war3mapUnits.doo` | Units and objects placed on the map. |
+| `war3map.w3u` | Unit modifications. |
+| `war3map.w3a` | Ability modifications. |
+| `war3map.w3d` | Destructible modifications. |
+| `war3map.w3t` | Item modifications. |
+| `war3map.w3b` | Destructible/doodad modifications, depending on the version. |
+| `war3map.w3c` | Cameras. |
+| `war3map.w3r` | Regions. |
+| `war3map.imp` | List of imported resources. |
+| `war3mapSkin.txt` | Display settings used by the editor. |
+| `war3mapExtra.txt` | Additional options, including JassHelper. |
 
-## Recuperarea fișierelor necunoscute
+## Recovering Unknown Files
 
-Un fișier „unknown” nu înseamnă neapărat că este corupt sau lipsă. Înseamnă că numele original nu a putut fi determinat.
+An “unknown” file is not necessarily corrupt or missing. It means that the original name could not be determined.
 
-`FileFormatPredictor` încearcă să identifice tipul fișierului folosind:
+`FileFormatPredictor` attempts to identify file types using:
 
-- magic bytes și semnături binare;
-- parsare de imagini cu ImageSharp;
-- parsare audio cu NAudio;
-- identificare fonturi;
-- regex pentru JASS, Lua, FDF, INI și SLK;
-- parsare MDX/MDL cu FastMDX și MdxLib;
-- semnături Warcraft III precum `W3E!`, `W3do`, `WTG!` și `MP3W`.
+- magic bytes and binary signatures;
+- image parsing with ImageSharp;
+- audio parsing with NAudio;
+- font identification;
+- regex for JASS, Lua, FDF, INI, and SLK;
+- MDX/MDL parsing with FastMDX and MdxLib;
+- Warcraft III signatures such as `W3E!`, `W3do`, `WTG!`, and `MP3W`.
 
-Dacă numele nu este recuperat, fișierul rămâne în `unknowns` sub forma `File########.ext`. Aceste fișiere pot necesita recuperare manuală în MPQ Editor sau în World Editor.
+If a name cannot be recovered, the file remains in `unknowns` as `File########.ext`. These files may need to be recovered manually in MPQ Editor or World Editor.
 
-## Reconstrucția Object Editor-ului
+## Reconstructing the Object Editor
 
-`ObjectEditor.cs` combină datele de bază Blizzard cu modificările extrase din hartă.
+`ObjectEditor.cs` combines Blizzard base data with modifications extracted from the map.
 
-Procesarea include:
+Processing includes:
 
-1. citirea metadatelor Object Editor;
-2. citirea fișierelor SLK și TXT;
-3. asocierea proprietăților cu identificatori FourCC;
-4. combinarea valorilor de bază și override;
-5. rezolvarea obiectelor părinte;
-6. completarea valorilor implicite;
-7. umplerea golurilor la proprietățile pe niveluri;
-8. eliminarea proprietăților incompatibile cu părintele;
-9. conversia în structurile binare War3Net.
+1. reading Object Editor metadata;
+2. reading SLK and TXT files;
+3. associating properties with FourCC identifiers;
+4. combining base values and overrides;
+5. resolving parent objects;
+6. filling in default values;
+7. filling gaps in level-based properties;
+8. removing properties incompatible with the parent;
+9. converting the data into War3Net binary structures.
 
-Sunt tratate obiecte precum unități, item-uri, abilități, buff-uri, doodad-uri, destructible-uri și upgrade-uri.
+It handles objects such as units, items, abilities, buffs, doodads, destructibles, and upgrades.
 
-## Decompilarea scripturilor
+## Script Decompilation
 
 ### JASS
 
-JASS este procesat ca arbore sintactic prin War3Net. Aplicația încearcă să:
+JASS is processed as an abstract syntax tree using War3Net. The application attempts to:
 
-- deobfuscheze FourCC-uri ascunse în expresii sau valori hexazecimale;
-- separe variabilele generate (`gg_`) de variabilele utilizatorului (`udg_`);
-- urmărească apelurile pornind din `main` și funcțiile de inițializare;
-- identifice funcții native ale World Editor-ului redenumite de protector;
-- reconstruiască trigger-e, regiuni, camere și obiecte;
-- păstreze codul nerecunoscut ca custom script text.
+- deobfuscate FourCCs hidden in expressions or hexadecimal values;
+- distinguish generated variables (`gg_`) from user variables (`udg_`);
+- trace calls starting from `main` and initialization functions;
+- identify World Editor native functions renamed by a protector;
+- reconstruct triggers, regions, cameras, and objects;
+- preserve unrecognized code as custom script text.
 
-Instrucțiunile recuperate sunt apoi transformate în fișiere War3Net, precum `war3map.wtg`, `war3map.wct` și `war3mapUnits.doo`.
+The recovered instructions are then transformed into War3Net files such as `war3map.wtg`, `war3map.wct`, and `war3mapUnits.doo`.
 
-Pentru a permite repararea manuală, codul decompilat poate conține funcții redenumite cu sufixul `_old` și comentarii explicative.
+To allow manual repair, the decompiled code may contain functions renamed with the `_old` suffix and explanatory comments.
 
 ### Lua
 
-Proiectul poate detecta și parsa scripturi Lua, dar suportul de deprotejare Lua este incomplet. Metode precum `DeObfuscateLuaScript()`, `DecompileLuaScriptMetaData()` și `RenameLuaFunctions()` conțin încă implementări parțiale sau `todo`.
+The project can detect and parse Lua scripts, but Lua deprotection support is incomplete. Methods such as `DeObfuscateLuaScript()`, `DecompileLuaScriptMetaData()`, and `RenameLuaFunctions()` still contain partial implementations or `todo` items.
 
-De aceea, hărțile Lua generează avertismente și pot necesita intervenție manuală.
+Therefore, Lua maps generate warnings and may require manual intervention.
 
-## Conversia JASS în Lua
+## JASS-to-Lua Conversion
 
-`MapUtils.ConvertJassToLua()` este o funcționalitate separată de deprotejarea generală.
+`MapUtils.ConvertJassToLua()` is separate from general deprotection.
 
-Procesul:
+The process:
 
-1. extrage `war3map.w3i` și `war3map.j`;
-2. verifică dacă harta nu este deja Lua;
-3. convertește scriptul principal;
-4. convertește custom text triggers;
-5. convertește codul `CustomScriptCode` din trigger-ele grafice;
-6. modifică `war3map.w3i` pentru formatul Lua/Reforged;
-7. elimină scriptul JASS;
-8. adaugă `war3map.lua`;
-9. reconstruiește arhiva MPQ.
+1. extracts `war3map.w3i` and `war3map.j`;
+2. checks that the map is not already Lua;
+3. converts the main script;
+4. converts custom text triggers;
+5. converts `CustomScriptCode` in GUI triggers;
+6. modifies `war3map.w3i` for the Lua/Reforged format;
+7. removes the JASS script;
+8. adds `war3map.lua`;
+9. rebuilds the MPQ archive.
 
-Interfața creează automat un fișier cu sufixul `_lua`.
+The interface automatically creates a file with the `_lua` suffix.
 
-## Scanarea live a jocului
+## Live Game Scanning
 
-`ProcessFileAccessScanner` folosește ETW și `KernelTraceEventParser` pentru a urmări operațiile de creare/deschidere a fișierelor.
+`ProcessFileAccessScanner` uses ETW and `KernelTraceEventParser` to track file creation/open operations.
 
-Aplicația pornește o hartă temporară cu opțiunea Warcraft III de folosire a fișierelor locale și capturează căile accesate de proces. Numele găsite sunt trimise înapoi către `StormMPQArchive` pentru validare prin hash.
+The application launches a temporary map with Warcraft III's option to use local files and captures the paths accessed by the process. Discovered names are sent back to `StormMPQArchive` for hash validation.
 
-Această etapă este dependentă de versiunea instalată a jocului și poate necesita privilegii Windows sau configurare manuală.
+This step depends on the installed game version and may require Windows privileges or manual configuration.
 
-## Structura directoarelor temporare
+## Temporary Directory Structure
 
-În timpul procesării sunt folosite directoare de forma:
-
-```text
-%TEMP%\WC3MapDeprotector\<harta>.work\
-├── files\
-│   ├── discovered\   # Fișiere cu nume recuperat/verificat
-│   ├── unknowns\      # Fișiere cu nume necunoscut
-│   └── Deleted\      # Fișiere înlocuite sau eliminate din output
-└── ObjectEditorDataFiles\
-```
-
-Listfile-ul global este stocat în:
+During processing, directories similar to the following are used:
 
 ```text
-%APPDATA%\WC3MapDeprotector\listfile.txt
+%TEMP%\\WC3MapDeprotector\\<map>.work\\
+├── files\\
+│   ├── discovered\\   # Files with recovered/verified names
+│   ├── unknowns\\      # Files with unknown names
+│   └── Deleted\\      # Files replaced or removed from the output
+└── ObjectEditorDataFiles\\
 ```
 
-Resursele externe de runtime sunt păstrate în `WC3MapDeprotector\RuntimeDependencies\` și sunt copiate în `RuntimeDependencies\` lângă executabil la build. Programul caută acolo arhivele `BlankMapFiles_2.0.0.22389.zip`, `GameDataFiles_2.0.0.22389.zip`, `listfile.zip`, DLL-urile native/managed și documentele RTF.
+The global listfile is stored in:
 
-`fdf.g` nu este o resursă runtime folosită de aplicația actuală. Este o gramatică păstrată pentru dezvoltare și cercetare, menționată doar în comentarii ca posibil punct de pornire pentru un parser FDF viitor. Fișierul este păstrat în `RuntimeDependencies\fdf.g` pentru a rămâne împreună cu celelalte resurse auxiliare.
+```text
+%APPDATA%\\WC3MapDeprotector\\listfile.txt
+```
 
-În mod normal, fișierele temporare sunt șterse la începutul unei procesări noi. În caz de avertismente sau erori, calea către folderul de lucru poate fi afișată în log.
+External runtime resources are kept in `WC3MapDeprotector\\RuntimeDependencies\\` and copied to `RuntimeDependencies\\` beside the executable during build. The program looks there for the `BlankMapFiles_2.0.0.22389.zip`, `GameDataFiles_2.0.0.22389.zip`, and `listfile.zip` archives, native/managed DLLs, and RTF documents.
 
-## Limitări cunoscute
+`fdf.g` is not a runtime resource used by the current application. It is a grammar retained for development and research, mentioned only in comments as a possible starting point for a future FDF parser. The file is kept in `RuntimeDependencies\\fdf.g` alongside the other auxiliary resources.
 
-- Rezultatul nu este garantat pentru orice hartă.
-- Hărțile Lua nu sunt suportate complet pentru deprotejare.
-- Campaniile `.w3n` trebuie împărțite mai întâi în hărți `.w3x`.
-- Unele fișiere criptate pot fi extrase cu date incorecte dacă cheia nu poate fi determinată.
-- Pot rămâne fișiere cu nume `File########`.
-- Pot apărea unități, item-uri, camere sau regiuni duplicate.
-- Unele atribute ale unităților pot fi greșite sau lipsă.
-- Trigger-ele GUI pot necesita corecții manuale.
-- World Editor poate produce crash-uri, în special în modul HD; modul SD este mai stabil pentru editare.
-- Codul JASS recuperat poate avea erori de compilare sau poate necesita JassHelper/VJASS.
-- Unele metode Lua și unele detecții de formate sunt încă marcate `todo`.
-- Proiectul conține cod unsafe și DLL-uri native, deci este practic dependent de Windows.
+Normally, temporary files are deleted at the start of a new processing run. If warnings or errors occur, the working folder path may be shown in the log.
 
-## Depanare
+## Known Limitations
 
-Deprotejarea nu este perfectă. Testează întotdeauna harta rezultată manual în World Editor și apoi în joc. Cele mai frecvente probleme sunt erorile de compilare JASS, obiectele duplicate sau lipsă, valorile incorecte ale obiectelor pre-plasate și resursele cu nume nerecuperate.
+- Results are not guaranteed for every map.
+- Lua maps are not fully supported for deprotection.
+- `.w3n` campaigns must first be split into `.w3x` maps.
+- Some encrypted files may be extracted with incorrect data if the key cannot be determined.
+- Some files may remain named `File########`.
+- Duplicate units, items, cameras, or regions may occur.
+- Some unit attributes may be wrong or missing.
+- GUI triggers may need manual fixes.
+- World Editor may crash, especially in HD mode; SD mode is more stable for editing.
+- Recovered JASS code may have compilation errors or require JassHelper/VJASS.
+- Some Lua methods and some format detections are still marked `todo`.
+- The project contains unsafe code and native DLLs, so it is effectively Windows-dependent.
 
-### Crash-uri în World Editor
+## Troubleshooting
 
-World Editor poate produce crash-uri mai ales în modul HD. Pentru editare, deschide `File > Preferences` și selectează `SD` la `Asset Mode`. Această setare afectează doar editorul; harta poate fi jucată în continuare în modul HD.
+Deprotection is not perfect. Always test the resulting map manually in World Editor and then in-game. The most common problems are JASS compilation errors, duplicate or missing objects, incorrect values on pre-placed objects, and resources whose names could not be recovered.
 
-### JASS și JassHelper
+### World Editor Crashes
 
-Codul JASS deprotejat este disponibil ca text simplu din editorul de triggere. Înainte de modificări, activează JassHelper; acesta ajută la identificarea erorilor și la depanare. Pentru erori, copiază mesajul și codul generat de JassHelper într-un instrument de analiză a codului, apoi înlocuiește codul afectat în secțiunea `Custom Script Code`. Procesul poate necesita mai multe iterații.
+World Editor may crash, especially in HD mode. For editing, open `File > Preferences` and select `SD` under `Asset Mode`. This setting affects only the editor; the map can still be played in HD mode.
 
-### Fișiere necunoscute
+### JASS and JassHelper
 
-Formatul MPQ folosește hash-uri în locul numelor de fișiere. Protectorii pot șterge numele, iar rezultatul apare ca `File########.blp`, `.mdx`, `.wav` sau `.mp3`. Un fișier „unknown” nu este neapărat lipsă sau corupt; poate fi deschis cu un editor de imagini sau un vizualizator de modele. Modelele necunoscute apar de obicei ca pătrate verzi, iar texturile ca unități complet albe; pătratele mov sunt blocatoare de pathing și pot fi ignorate.
+Deprotected JASS code is available as plain text in the trigger editor. Before making changes, enable JassHelper; it helps identify errors and troubleshoot them. If errors occur, copy the message and code generated by JassHelper into a code-analysis tool, then replace the affected code in the `Custom Script Code` section. This process may require several iterations.
 
-Pentru recuperare manuală:
+### Unknown Files
 
-1. exportă `(listfile)` din harta deprotejat cu MPQEditor și importă-l în harta originală;
-2. extrage fișierele rămase `File########` și inspectează-le cu un vizualizator, cum este [Hive Model Checker](https://www.hiveworkshop.com/pages/model-checker);
-3. alege nume noi în `Module > Asset Manager` și actualizează referințele din Object Editor sau JASS;
-4. pentru modele MDX, actualizează și referințele către texturi;
-5. dacă numele original poate fi găsit, [Hive Asset Scanner](https://www.hiveworkshop.com/asset-scanner) poate identifica hărți cu date identice.
+The MPQ format uses hashes instead of file names. Protectors may remove the names, resulting in files such as `File########.blp`, `.mdx`, `.wav`, or `.mp3`. An “unknown” file is not necessarily missing or corrupt; it may be opened with an image editor or model viewer. Unknown models often appear as green squares, and textures as completely white units; purple squares are pathing blockers and can be ignored.
 
-Pentru mai multe nume recuperate, folosește listfile merging în MPQEditor: `Tools > W3X Name Scanner > Scan > Merge Listfiles`, indicând listfile-ul din `%APPDATA%\WC3MapDeprotector`. Repornește apoi deprotejarea. Listfile-ul inclus este cuprinzător, dar nu poate acoperi toate resursele hărților noi.
+For manual recovery:
 
-În timpul scanării live, copia temporară a hărții este creată în `%TEMP%\WC3MapDeprotector\LiveGameScan\` și calea exactă apare în `Debug Log`. Scannerul pornește executabilul `Warcraft III.exe` ales în dialog cu argumentul `-loadfile "<calea hărții temporare>"`; nu folosește `World Editor.exe`. Această copie este ștearsă automat după închiderea scannerului; copiaz-o în alt folder dacă vrei să o deschizi manual.
+1. export `(listfile)` from the deprotected map using MPQEditor and import it into the original map;
+2. extract the remaining `File########` files and inspect them with a viewer such as [Hive Model Checker](https://www.hiveworkshop.com/pages/model-checker);
+3. choose new names in `Module > Asset Manager` and update references in the Object Editor or JASS;
+4. for MDX models, also update references to textures;
+5. if the original name can be found, [Hive Asset Scanner](https://www.hiveworkshop.com/asset-scanner) can identify maps with identical data.
 
-### Unități duplicate
+To recover more names, use listfile merging in MPQEditor: `Tools > W3X Name Scanner > Scan > Merge Listfiles`, specifying the listfile in `%APPDATA%\\WC3MapDeprotector`. Then run deprotection again. The included listfile is comprehensive, but cannot cover every resource in new maps.
 
-World Editor generează obiectele pre-plasate din `war3mapUnits.doo` și funcția `CreateAllUnits` din `war3map.j`. Dacă protectorul a alterat scriptul, ambele surse pot rămâne active. Caută în triggere funcția `main_old` și apelurile către ea, apoi comentează manual crearea duplicată. Aceeași problemă poate apărea la item-uri, camere, sunete și regiuni.
+During live scanning, a temporary copy of the map is created in `%TEMP%\\WC3MapDeprotector\\LiveGameScan\\`, and the exact path appears in `Debug Log`. The scanner launches the `Warcraft III.exe` selected in the dialog with the `-loadfile "<temporary map path>"` argument; it does not use `World Editor.exe`. This copy is automatically deleted when the scanner closes; copy it to another folder if you want to open it manually.
+
+### Duplicate Units
+
+World Editor creates pre-placed objects from `war3mapUnits.doo` and the `CreateAllUnits` function in `war3map.j`. If the protector altered the script, both sources may remain active. Search the triggers for the `main_old` function and calls to it, then manually comment out the duplicate creation. The same issue may occur with items, cameras, sounds, and regions.
 
 ### Object Manager
 
-Protectorii pot goli Object Manager-ul și pot redenumi funcții precum `CreateUnitsForPlayer1`. Deprotectorul încearcă să le descifreze și să reconstruiască obiectele, dar unele unități sau atribute pot lipsi ori pot reveni la valori implicite. Compară codul JASS recuperat cu obiectele din editor și re-adaugă manual obiectele necesare.
+Protectors may empty the Object Manager and rename functions such as `CreateUnitsForPlayer1`. The deprotector attempts to decipher them and reconstruct the objects, but some units or attributes may be missing or may revert to default values. Compare the recovered JASS code with the objects in the editor and manually re-add any required objects.
 
-Pentru verificare, extrage `war3map.j` din harta deprotejat și compară-l cu triggerele salvate de World Editor folosind WinMerge. Zonele comentate parțial indică adesea o descifrare nereușită. Reține că atributele din Object Manager aparțin unei instanțe plasate, nu valorilor implicite din Object Editor.
+To verify, extract `war3map.j` from the deprotected map and compare it with the triggers saved by World Editor using WinMerge. Partially commented sections often indicate an unsuccessful decryption. Note that Object Manager attributes belong to a placed instance, not to the default values in the Object Editor.
 
-### Campanii `.w3n`
+### `.w3n` Campaigns
 
-Campaniile folosesc același format MPQ, dar conțin mai multe hărți `.w3x`. Aplicația procesează direct doar hărți `.w3x`; folosește [Xetanth87's Campaign Splitter](https://www.hiveworkshop.com/threads/xetanth87s-campaign-splitter-turn-custom-campaigns-into-separate-maps-now-with-archon-mode.340521) pentru a separa misiunile, apoi deprotejează fiecare fișier rezultat.
+Campaigns use the same MPQ format but contain multiple `.w3x` maps. The application processes only `.w3x` maps directly; use [Xetanth87's Campaign Splitter](https://www.hiveworkshop.com/threads/xetanth87s-campaign-splitter-turn-custom-campaigns-into-separate-maps-now-with-archon-mode.340521) to split the missions, then deprotect each resulting file.
 
-După generarea hărții:
+After generating the map:
 
-1. deschide harta în World Editor;
-2. dacă apar crash-uri, încearcă modul SD în `File > Preferences > Asset Mode`;
-3. activează JassHelper și VJASS;
-4. verifică tab-urile de log și avertismente;
-5. caută fișierele rămase în `unknowns`;
-6. verifică trigger-ele și Object Manager-ul;
-7. testează harta în joc înainte de orice distribuire.
+1. open it in World Editor;
+2. if it crashes, try SD mode under `File > Preferences > Asset Mode`;
+3. enable JassHelper and VJASS;
+4. check the log and warning tabs;
+5. look for remaining files in `unknowns`;
+6. check the triggers and Object Manager;
+7. test the map in-game before distributing it.
 
-Probleme tipice:
+Typical issues:
 
-- **unități duplicate** – codul original din `CreateAllUnits` poate coexista cu `war3mapUnits.doo` recuperat;
-- **unități lipsă** – protectorul poate fi obfuscat apelurile pe care decompilatorul nu le recunoaște;
-- **texturi albe sau modele verzi** – numele resurselor nu au fost recuperate corect;
-- **trigger-e invalide** – scriptul are erori JASS sau depinde de extensii neacceptate;
-- **harta nu se încarcă** – una dintre operațiile de upgrade sau reconstrucție a eșuat.
+- **duplicate units** – the original code in `CreateAllUnits` may coexist with recovered `war3mapUnits.doo`;
+- **missing units** – the protector may have obfuscated calls the decompiler does not recognize;
+- **white textures or green models** – resource names were not recovered correctly;
+- **invalid triggers** – the script has JASS errors or depends on unsupported extensions;
+- **the map will not load** – an upgrade or reconstruction operation failed.
 
-Pentru defecte reproductibile, folosește butonul **Bug Report** din aplicație și atașează logurile relevante, fără date personale sau hărți pe care nu ai dreptul să le distribui.
+For reproducible bugs, use the application's **Bug Report** button and attach relevant logs, without personal data or maps you are not authorized to distribute.
 
-## Contribuții și îmbunătățiri
+## Contributing and Future Improvements
 
-Zone bune pentru dezvoltare ulterioară:
+Good areas for future development:
 
-- finalizarea suportului de deprotejare Lua;
-- adăugarea de teste unitare pentru parsere și `FileFormatPredictor`;
-- teste de integrare pe hărți de referință;
-- separarea pipeline-ului din `Deprotector.cs` în servicii mai mici;
-- înlocuirea excepțiilor înghițite cu logare structurată;
-- îmbunătățirea anulării și a procesării asincrone;
-- actualizarea pachetelor, în special a `SixLabors.ImageSharp`;
-- documentarea și automatizarea distribuției DLL-urilor native;
-- suport pentru mai multe locale decât `enus.w3mod`.
+- completing Lua deprotection support;
+- adding unit tests for parsers and `FileFormatPredictor`;
+- integration tests on reference maps;
+- splitting the pipeline in `Deprotector.cs` into smaller services;
+- replacing swallowed exceptions with structured logging;
+- improving cancellation and asynchronous processing;
+- updating packages, especially `SixLabors.ImageSharp`;
+- documenting and automating distribution of native DLLs;
+- supporting more locales than `enus.w3mod`.
 
-## Utilizare responsabilă
+## Responsible Use
 
-Hărțile Warcraft III reprezintă muncă intelectuală protejată. Folosește proiectul numai pentru hărți pe care ai dreptul să le analizezi sau să le întreții.
+Warcraft III maps are protected intellectual works. Use this project only for maps that you are authorized to analyze or maintain.
 
-Nu distribui pe Battle.net versiuni modificate sau hack-uite care pot afecta comunitatea. Pentru o hartă abandonată:
+Do not distribute modified or hacked versions on Battle.net if they may harm the community. For an abandoned map:
 
-- schimbă numele hărții pentru a evita confuzia cu originalul;
-- menționează autorul original;
-- testează extensiv modificările;
-- explică faptul că este o versiune reconstruită/deprotejată.
+- change the map name to avoid confusion with the original;
+- credit the original author;
+- thoroughly test your changes;
+- explain that it is a reconstructed/deprotected version.
 
-Proiectul adaugă intenționat marcaje vizibile și subtile în harta rezultată pentru a indica faptul că aceasta a fost deprotejată.
+The project intentionally adds visible and subtle markers to the resulting map to indicate that it has been deprotected.
 
-## Licență
+## License
 
-Proiectul este distribuit sub [MIT License](LICENSE).
+This project is distributed under the [MIT License](LICENSE).
 
-## Resurse
+## Resources
 
-- [Tutorial video](https://www.youtube.com/watch?v=MiIXexjbcQ0)
-- [Ultima versiune pentru descărcare](https://github.com/speige/WC3MapDeprotector/releases/latest/download/WC3MapDeprotector.zip)
+- [Video tutorial](https://www.youtube.com/watch?v=MiIXexjbcQ0)
+- [Latest download](https://github.com/speige/WC3MapDeprotector/releases/latest/download/WC3MapDeprotector.zip)
 - [Issue tracker](https://github.com/speige/WC3MapDeprotector/issues)
 - [War3Net](https://github.com/Drake53/War3Net)
