@@ -71,9 +71,9 @@ jobs:
         fetch-depth: 0
 
     - name: Install .NET SDK
-      uses: actions/setup-dotnet@v3
+      uses: actions/setup-dotnet@v4
       with:
-        dotnet-version: 10.0.x
+        dotnet-version: 11.0.x
 
     # Add  MSBuild to the PATH: https://github.com/microsoft/setup-msbuild
     - name: Setup MSBuild.exe
@@ -97,13 +97,13 @@ jobs:
 
     - name: Setup and validate publish folder
       run: |
-        $dotnetFound = dotnet --list-runtimes | Where-Object { $_ -match 'Microsoft\.WindowsDesktop\.App 10\.' }
+        $dotnetFound = dotnet --list-runtimes | Where-Object { $_ -match 'Microsoft\.WindowsDesktop\.App 11\.' }
         if (-not $dotnetFound) {
-          Write-Error 'Please install .NET 10 Desktop Runtime before running WC3MapDeprotector.'
+          Write-Error 'Please install .NET 11 Desktop Runtime before running WC3MapDeprotector.'
           exit 1
         }
 
-        ren WC3MapDeprotector\bin\Release\net10.0-windows10.0.26100.0 v1.3.0.4
+        ren WC3MapDeprotector\bin\Release\net11.0-windows10.0.26100.0 v1.3.0.4
 
         $applicationPath = Join-Path $PWD 'WC3MapDeprotector\bin\Release\v1.3.0.4\WC3MapDeprotector.exe'
         $process = Start-Process -FilePath $applicationPath -WorkingDirectory (Split-Path $applicationPath) -PassThru

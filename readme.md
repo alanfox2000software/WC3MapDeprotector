@@ -84,20 +84,20 @@ The main workflow is implemented in `Deprotector.Deprotect()`.
 ### To Run the Application
 
 - Windows;
-- [.NET Desktop Runtime 10.0 – Windows x64](https://dotnet.microsoft.com/en-us/download/dotnet/thank-you/runtime-desktop-10.0.0-windows-x64-installer);
+- [.NET Desktop Runtime 11.0 – Windows x64](https://dotnet.microsoft.com/en-us/download/dotnet/thank-you/runtime-desktop-11.0.0-windows-x64-installer);
 - Warcraft III installed, if you want to use live scanning;
 - World Editor installed, to verify and save the resulting map.
 
 ### For Development
 
-- Visual Studio 2022 or VS Code with C# and WPF support;
-- .NET 10 SDK;
+- Visual Studio 2026 or VS Code with C# and WPF support;
+- .NET 11 SDK;
 - access to the local DLLs and binaries in `External\\War3Net`, `External\\Jass2Lua`, and `External\\NAudio`;
 - Windows, because the project uses WPF, StormLib, and Windows APIs.
 
 ## Running the Application
 
-The distribution contains the `v1.3.0.4` folder; run `WC3MapDeprotector.exe` directly from that folder. The release workflow checks that the .NET 10 Desktop Runtime is present and tests that the application starts before packaging.
+The distribution contains the `v1.3.0.4` folder; run `WC3MapDeprotector.exe` directly from that folder. The release workflow checks that the .NET 11 Desktop Runtime is present and tests that the application starts before packaging.
 
 Download the application archive from the [latest GitHub release](https://github.com/speige/WC3MapDeprotector/releases/latest/download/WC3MapDeprotector.zip). Do not select **Source code**; download `WC3MapDeprotector.zip`.
 
@@ -132,7 +132,7 @@ WC3MapDeprotector.Tests\\WC3MapDeprotector.Tests.csproj
 Important project properties:
 
 - type: `WinExe`;
-- framework: `net10.0-windows10.0.26100.0`;
+- framework: `net11.0-windows10.0.26100.0`;
 - WPF enabled with `UseWPF=true`;
 - `AllowUnsafeBlocks=true`, required for StormLib interop;
 - current assembly version: `1.3.0.4`;
