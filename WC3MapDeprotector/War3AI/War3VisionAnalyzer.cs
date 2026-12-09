@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.Drawing;
+using System.Text;
 using System.Text.RegularExpressions;
 using OpenCvSharp;
 using OpenCvSharp.Extensions;
@@ -457,6 +458,7 @@ namespace WC3MapDeprotector.War3AI
             text = Regex.Replace(text, @"#(\d+)[¥]", "#$1");
             text = Regex.Replace(text, @"\b(?:ie|te|fe|\(e\)|\(0\))\)?", "0");
             text = Regex.Replace(text, @"(?<=\s)[Oo](?=\s|$)", "0");
+            text = Regex.Replace(text, @"(?<=\s)°(?=\s)", "0");
             text = Regex.Replace(text, @"\b1[/\\|]70\b|\b1[7/l|]0\b", "1/0");
             text = Regex.Replace(text, @"(?<=\b0\s+)[Fr]\b", "");
             text = Regex.Replace(text, @"\bWestem\b", "Western");
@@ -975,6 +977,8 @@ namespace WC3MapDeprotector.War3AI
                     RedirectStandardInput = true,
                     RedirectStandardOutput = true,
                     RedirectStandardError = true,
+                    StandardOutputEncoding = Encoding.UTF8,
+                    StandardErrorEncoding = Encoding.UTF8,
                     CreateNoWindow = true
                 };
 
