@@ -461,7 +461,7 @@ namespace WC3MapDeprotector.War3AI
             text = Regex.Replace(text, @"(?<=\s)°(?=\s)", "0");
             text = Regex.Replace(text, @"\b1[/\\|]70\b|\b1[7/l|]0\b", "1/0");
             text = Regex.Replace(text, @"(?<=\b0\s+)[Fr]\b", "");
-            text = Regex.Replace(text, @"\bWestem\b", "Western");
+            text = Regex.Replace(text, @"\bWestem\b|\bWester(?=\s+Alive\b)", "Western");
             text = Regex.Replace(text, @"\bEastem\b", "Eastern");
             return text;
         }
